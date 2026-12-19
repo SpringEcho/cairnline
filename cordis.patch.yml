@@ -1,0 +1,9 @@
+# Cairnline bundle patch (M1 / 0.1.0-alpha).
+# Inserts one Host plugin; all defaults live in src/config.js and can be
+# overridden under `config` in your profile patch layer.
+- insert:
+    - id: cairnline
+      name: "@cairnline/bundle"
+      config:
+        context:
+          progressiveTools: true

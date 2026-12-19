@@ -23,6 +23,7 @@ npm-debug.log*
 !.env.example
 
 # Test / eval scratch
+.tmp-dsh-home/
 .eval-runs/
 tmp/
 temp/

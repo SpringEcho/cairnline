@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Cairnline",
+    "description": "The durable mission layer for DSH (M1 alpha). Adds a budget ledger with hard caps and sub-accounts, CJK-aware token accounting, progressive tool disclosure, persistent scoped approvals, a policy engine with SSRF guard, and a deterministic eval harness.",
+    "detail": "docs/DETAIL.md"
+  }
+}

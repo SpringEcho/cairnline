@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M0——设计冻结。** 当前仓库只包含设计文档、治理文件与决策记录，尚无可安装代码；实现从 M1（`0.1.0-alpha`）开始。
+> 状态：**M1——`0.1.0-alpha.0` 已可用。** 首个可安装的 DSH bundle 交付了预算账本、token 计量、工具渐进披露、策略授权记忆、SSRF 守卫与确定性 eval harness。下一步 M2（Mission Runtime）。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -64,12 +64,33 @@ L0 DSH 内核    Cordis · Session log · AgentLoop · Tools pipeline（不修�
 | 工作流引擎 | 自研最小持久状态机 | [ADR-0007](docs/adr/0007-workflow-engine.md) |
 | 能力清单 | 显式声明能力，委派严格衰减 | [ADR-0008](docs/adr/0008-capability-manifest.md) |
 
+## 试用 M1 alpha
+
+要求：DSH 0.3.x（已在 `0.3.0-rc.2` 上验证）、Node `>=24.22.3`。bundle 除 Node 内建模块外**零运行时依赖**，是单一包（`@cairnline/bundle`）。
+
+```powershell
+git clone https://github.com/SpringEcho/cairnline.git
+dsh plugin --profile web add .\cairnline
+```
+
+想先在隔离环境评估？用 `dsh --profile smoke --from-default-profile headless` 建一个 profile 再安装；在仓库里跑 `node scripts/eval.mjs` 与 `node --test tests`。默认配置在 [`src/config.js`](src/config.js)，可在 profile patch 的 `cairnline` 行下覆盖（见 [`docs/DETAIL.md`](docs/DETAIL.md) 与 [`cordis.patch.yml`](cordis.patch.yml)）。
+
+M1 实际交付（均有测试与离线 eval 验证）：
+
+- **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算；硬上限失败即关闭（fail closed）；按路由价目表；执行/评估子账户拆分工具。工具：`cairnline_budget`。
+- **CJK 感知的 token 计量**——内建估算器（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔的精确 tokenizer 适配器与用量校准；提供方上报用量仍是记账真值。
+- **工具渐进披露**——默认只暴露核心工具；隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活（基于 DSH scoped `tools.restrict`）。在隔离 headless profile 中，常驻工具从 27 降到 22，估算 schema token 从 5583 降到 4360。
+- **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
+- **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。
+
+alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：skill 目录压缩目前是库级实现，重定向跳未逐跳复检，预算是按会话的，真实 agent 轨迹基准随 M2 交付。
+
 ## 路线图
 
 | 里程碑 | 重点 | 状态 |
 |---|---|---|
 | **M0** | 设计冻结、命名、治理、公开仓库 | ✅ 完成（本提交） |
-| **M1** `0.1.0-alpha` | 预算账本、精确计量、工具/技能渐进披露、审批记忆、SSRF 守卫、最小 eval harness | 下一步 |
+| **M1** `0.1.0-alpha` | 预算账本、CJK 感知 token 计量、工具渐进披露、审批记忆、SSRF 守卫、确定性 eval harness（skill 压缩仅库级） | ✅ alpha.0 已交付 |
 | **M2** `0.2.0-alpha` | Mission Runtime、评估器、崩溃恢复、结构化 compaction | 计划中 |
 | **M3** `0.3.0-beta` | 持久工作流、租约/围栏、worktree + **必选容器隔离**、合并队列、首批非 DSH worker 适配器 | 计划中 |
 | **M4** `1.0.0` | 记忆服务、评估/学习闭环、模型路由、强化策略引擎 | 计划中 |
@@ -78,7 +99,7 @@ L0 DSH 内核    Cordis · Session log · AgentLoop · Tools pipeline（不修�
 
 ## 参与贡献
 
-M1 开放代码库后欢迎贡献。请先读 [CONTRIBUTING.md](CONTRIBUTING.md)、[GOVERNANCE.md](GOVERNANCE.md)、[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。提交需 DCO 签署（`git commit -s`）。安全问题只走 [SECURITY.md](SECURITY.md) 的私下渠道，不要开公开 issue。
+代码库已随 M1 开放，欢迎贡献。请先读 [CONTRIBUTING.md](CONTRIBUTING.md)、[GOVERNANCE.md](GOVERNANCE.md)、[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。提交需 DCO 签署（`git commit -s`）。安全问题只走 [SECURITY.md](SECURITY.md) 的私下渠道，不要开公开 issue。
 
 ## 许可与致谢
 

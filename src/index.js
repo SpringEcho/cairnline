@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: MIT
+// Cairnline DSH bundle entry (M1 / 0.1.0-alpha).
+// Wires budget ledger, CJK-aware token accounting, progressive tool
+// disclosure, declarative policy + approval memory + SSRF guard into DSH
+// through public extension points only (no core fork, no install patching).
+
+import os from 'node:os'
+import path from 'node:path'
+import { lookup as dnsLookup } from 'node:dns/promises'
+import { JsonlLog } from './core/jsonl-log.js'
+import { SqliteProjection } from './core/sqlite-projection.js'
+import { BudgetLedger } from './budget/ledger.js'
+import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
+import { PolicyEngine } from './policy/engine.js'
+import { GrantStore } from './policy/grants.js'
+import { normalizeConfig, DEFAULT_CORE_TOOLS } from './config.js'
+import { DshToolExposure } from './runtime/dsh-tool-exposure.js'
+
+export const name = 'cairnline'
+export const inject = ['tools']
+
+export { normalizeConfig, defaultConfig, DEFAULT_CORE_TOOLS } from './config.js'
+export { JsonlLog, parseJsonlEvents } from './core/jsonl-log.js'
+export { SqliteProjection } from './core/sqlite-projection.js'
+export { BudgetLedger, splitLimits, normalizeLimits } from './budget/ledger.js'
+export { PriceTable } from './budget/pricing.js'
+export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
+export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
+export { compactSkillCatalog, selectSkills, renderCompactSkillIndex } from './context/skills.js'
+export { checkUrl, checkUrlStatic, classifyIp, classifyIPv4, classifyIPv6, expandIPv6 } from './policy/ssrf.js'
+export { PolicyEngine, ruleMatches } from './policy/engine.js'
+export { GrantStore } from './policy/grants.js'
+
+function defaultDataDir() {
+  const home = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
+  return path.join(home, 'cairnline')
+}
+
+/** @param {string|undefined} sessionId */
+function accountIdFor(sessionId) {
+  return sessionId ? `session:${sessionId}` : 'shared'
+}
+
+/**
+ * Tool definitions are plain DSH-compatible objects; no runtime import of
+ * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
+ */
+function toolDefinitions(ctx, deps) {
+  const { ledger, exposure, config } = deps
+
+  const toolSearch = {
+    name: 'cairnline_tool_search',
+    description: 'Search the tool catalog by intent and return hidden tool names with one-line descriptions. Use when you need a capability that is not currently visible. This does not activate tools; call cairnline_tool_activate with the names you need.',
+    host: 'independent',
+    parameters: {
+      type: 'object', additionalProperties: false,
+      properties: { query: { type: 'string', description: 'Natural-language description of the capability you need.' } },
+      required: ['query'],
+    },
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          results: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { name: { type: 'string' }, description: { type: 'string' }, score: { type: 'number' } }, required: ['name', 'description', 'score'] } },
+          active: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['results', 'active'],
+      },
+      render: (_args, value) => [{ type: 'text', text: value.results.length === 0 ? 'No matching hidden tools.' : value.results.map((r) => `${r.name} — ${r.description}`).join('\n') }],
+    },
+    async execute(args, exec) {
+      if (!exec.agent) throw new Error('cairnline_tool_search requires an owning agent session')
+      return exposure.search(exec.agent, String(args?.query ?? ''))
+    },
+  }
+
+  const toolActivate = {
+    name: 'cairnline_tool_activate',
+    description: 'Activate one or more hidden tools by name so their full schemas become callable in this session. Use names returned by cairnline_tool_search.',
+    host: 'independent',
+    parameters: {
+      type: 'object', additionalProperties: false,
+      properties: { names: { type: 'array', items: { type: 'string' }, description: 'Tool names to activate.' } },
+      required: ['names'],
+    },
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          ok: { type: 'boolean' }, added: { type: 'array', items: { type: 'string' } }, unknown: { type: 'array', items: { type: 'string' } }, active: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['ok', 'added', 'unknown', 'active'],
+      },
+      render: (_args, value) => [{ type: 'text', text: value.added.length ? `Activated: ${value.added.join(', ')}` : 'No new tools activated.' + (value.unknown.length ? ` Unknown: ${value.unknown.join(', ')}` : '') }],
+    },
+    async execute(args, exec) {
+      if (!exec.agent) throw new Error('cairnline_tool_activate requires an owning agent session')
+      const result = exposure.activate(exec.agent, Array.isArray(args?.names) ? args.names : [])
+      return { ok: result.ok, added: result.added, unknown: result.unknown, active: result.active }
+    },
+  }
+
+  const budgetTool = {
+    name: 'cairnline_budget',
+    description: 'Show the Cairnline budget ledger status (limits, settled, reserved, remaining) for this session.',
+    host: 'independent',
+    parameters: { type: 'object', additionalProperties: false, properties: {} },
+    output: {
+      schema: { type: 'object', additionalProperties: false, properties: { account: { type: 'string' }, summary: { type: 'string' } }, required: ['account', 'summary'] },
+      render: (_args, value) => [{ type: 'text', text: value.summary }],
+    },
+    async execute(_args, exec) {
+      const sessionId = exec.agent?.session?.id
+      const account = accountIdFor(sessionId)
+      const status = ledger.status(account)
+      const remaining = status.remaining
+      const summary = [
+        `account=${account}`,
+        `tokensIn settled/reserved/remaining: ${status.settled.tokensIn}/${status.reserved.tokensIn}/${remaining.tokensIn ?? 'unlimited'}`,
+        `tokensOut settled/reserved/remaining: ${status.settled.tokensOut}/${status.reserved.tokensOut}/${remaining.tokensOut ?? 'unlimited'}`,
+        `toolCalls settled/remaining: ${status.settled.toolCalls}/${remaining.toolCalls ?? 'unlimited'}`,
+        `costMicros settled/remaining: ${status.settled.costMicros}/${remaining.costMicros ?? 'unlimited'}`,
+        `pressure=${(status.pressure * 100).toFixed(1)}% soft=${status.softExceeded} hard=${status.hardExceeded}`,
+      ].join('\n')
+      return { account, summary }
+    },
+  }
+
+  for (const tool of [toolSearch, toolActivate, budgetTool]) ctx.tools.register(tool)
+}
+
+/**
+ * @param {any} ctx Cordis plugin context
+ * @param {Record<string, unknown>} [rawConfig]
+ */
+export function apply(ctx, rawConfig = {}) {
+  const config = normalizeConfig(rawConfig)
+  const dataDir = config.dataDir || defaultDataDir()
+  const ledgerLog = new JsonlLog(path.join(dataDir, 'ledger', 'events.jsonl'))
+  const ledgerProjection = new SqliteProjection(path.join(dataDir, 'ledger', 'ledger.sqlite'), { log: ledgerLog })
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => () => { try { ledgerProjection.close() } catch { /* already closed */ } })
+  }
+  const ledger = new BudgetLedger({
+    log: ledgerLog, projection: ledgerProjection,
+    prices: config.budget.prices, defaultLimits: config.budget.defaultLimit, softRatio: config.budget.softRatio,
+  })
+  const estimator = new TokenEstimator()
+  const calibrator = new UsageCalibrator()
+  const grants = new GrantStore({
+    log: new JsonlLog(path.join(dataDir, 'grants', 'events.jsonl')),
+    ttlMs: config.policy.grantTtlMs, usesLeft: config.policy.grantUses,
+  })
+  const policy = new PolicyEngine({
+    rules: config.policy.rules, grants,
+    ssrf: {
+      enabled: config.policy.ssrfGuard,
+      resolveDns: config.policy.ssrfResolveDns,
+      failClosed: config.policy.ssrfFailClosed,
+      lookup: (hostname) => dnsLookup(hostname, { all: true, verbatim: true }),
+    },
+    auditLog: new JsonlLog(path.join(dataDir, 'policy', 'events.jsonl')),
+  })
+
+  const exposure = new DshToolExposure({
+    ctx, coreTools: config.context.coreTools, searchLimit: config.context.searchLimit,
+    enabled: config.context.progressiveTools,
+  })
+  // Register Cairnline's own tools first so they can be part of the initial
+  // allowed set when an agent attaches (restrict() validates inherited names).
+  toolDefinitions(ctx, { ledger, exposure, config })
+  if (config.context.progressiveTools) {
+    exposure.install()
+  }
+
+  const pendingAsks = new Map()
+  const askedById = new Map()
+
+  // 1) Budget reservation/settlement around every routed LLM stream.
+  if (config.budget.enabled) {
+    ctx.on('llm/stream', (options, next) => {
+      const route = `${options.provider}/${options.model}`
+      const accountId = accountIdFor(options.sessionId ? String(options.sessionId) : undefined)
+      const estimate = estimator.estimateRequest(options)
+      const maxOut = Number.isFinite(options.maxTokens) ? options.maxTokens : config.budget.defaultMaxOutputTokens
+      const reservation = ledger.reserve(accountId, {
+        tokensIn: estimate.promptTokens,
+        tokensOut: maxOut,
+      }, { meta: { route, purpose: options.purpose ?? 'conversation' } })
+      if (!reservation.ok) {
+        const error = new Error(`[cairnline] ${reservation.reason}`)
+        error.code = 'CAIRNLINE_BUDGET_EXHAUSTED'
+        throw error
+      }
+      const iterable = next()
+      return (async function* stream() {
+        let usage
+        try {
+          for await (const chunk of iterable) {
+            if (chunk?.type === 'usage') usage = chunk.usage
+            yield chunk
+          }
+        } finally {
+          if (usage) {
+            const buckets = ledger.usageBuckets(route, usage)
+            ledger.settle(reservation.reservationId, buckets, { estimated: false })
+            const actualPrompt = (usage.inputTokens ?? 0) + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
+            if (actualPrompt > 0) calibrator.record({ route, estimatedPrompt: estimate.promptTokens, actualPrompt })
+          } else {
+            // Provider gave no usage: settle at the reserved envelope (conservative), never silently free.
+            ledger.settle(reservation.reservationId, reservation.buckets, { estimated: true })
+          }
+        }
+      })()
+    })
+  }
+
+  // 2) Count every tool call against the ledger after it settles.
+  if (config.budget.enabled) {
+    ctx.on('tools/result', (exec) => {
+      const accountId = accountIdFor(exec.agent?.session?.id ? String(exec.agent.session.id) : undefined)
+      ledger.charge(accountId, { toolCalls: 1 }, { meta: { tool: exec.name } })
+    })
+  }
+
+  // 3) Policy + budget pre-execute gate.
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    const sessionId = exec.agent?.session?.id ? String(exec.agent.session.id) : null
+    if (config.budget.enabled) {
+      const accountId = accountIdFor(sessionId ?? undefined)
+      const status = ledger.status(accountId)
+      if (status.hardExceeded) {
+        return {
+          kind: 'deny',
+          reason: `[cairnline] budget exhausted (${status.exceededBuckets.join(', ')}). Raise limits explicitly before continuing.`,
+          info: { name: 'CairnlineBudgetExceeded', code: 'CAIRNLINE_BUDGET_EXHAUSTED', reason: status.exceededBuckets.join(',') },
+        }
+      }
+    }
+    if (!config.policy.enabled) return next()
+    const decision = await policy.evaluate({ tool: exec.name, args: exec.arguments, sessionId, callId: String(exec.callId) })
+    if (decision.decision === 'deny') {
+      return {
+        kind: 'deny', reason: decision.reason,
+        info: { name: 'CairnlinePolicyDenied', code: 'CAIRNLINE_POLICY_DENIED', reason: decision.ruleId ?? 'policy' },
+      }
+    }
+    if (decision.decision === 'ask') {
+      pendingAsks.set(String(exec.callId), {
+        callId: String(exec.callId), tool: exec.name, argsDigest: decision.argsDigest, sessionId, ruleId: decision.ruleId, reason: decision.reason,
+      })
+      return { kind: 'ask', reason: decision.reason, displayReason: { en: decision.reason, zh: `Cairnline 策略请求批准：${decision.reason}` } }
+    }
+    return next()
+  })
+
+  // 4) Remember successful one-shot approvals as scoped, revocable grants.
+  ctx.on('session/event', (session, event) => {
+    if (!event || !config.policy.rememberApprovals) return
+    if (event.type === 'approval/asked') {
+      const callId = event.data?.callId === undefined ? null : String(event.data.callId)
+      const pending = callId === null ? null : pendingAsks.get(callId)
+      if (pending) askedById.set(String(event.data.id), { ...pending, approvalId: String(event.data.id) })
+    } else if (event.type === 'approval/decided') {
+      const approvalId = String(event.data?.id)
+      const pending = askedById.get(approvalId)
+      if (!pending) return
+      askedById.delete(approvalId)
+      pendingAsks.delete(String(pending.callId))
+      if (event.data.outcome === 'allowed-once') {
+        grants.add({
+          tool: pending.tool, argsDigest: pending.argsDigest,
+          sessionId: String(session.id ?? pending.sessionId), ttlMs: config.policy.grantTtlMs,
+          usesLeft: config.policy.grantUses, issuedBy: 'approval', reason: `remembered approval for ${pending.tool} (${pending.ruleId})`,
+        })
+      }
+    }
+  })
+}
+
+export default { name, inject, apply }

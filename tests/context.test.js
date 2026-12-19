@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MIT
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount, isCjkCodePoint } from '../src/context/tokenizer.js'
+import { searchTools, selectToolsForQuery, queryTerms, activeToolEntries } from '../src/context/tool-catalog.js'
+import { compactSkillCatalog, selectSkills, renderCompactSkillIndex } from '../src/context/skills.js'
+
+test('cjkAwareCount charges CJK characters far above chars/4 and keeps ASCII reasonable', () => {
+  const zh = '持久任务运行时'
+  assert.equal(cjkAwareCount(zh), zh.length)
+  assert.equal(naiveCount(zh), Math.ceil(zh.length / 4))
+  const en = 'a durable mission runtime for agents'
+  assert.equal(cjkAwareCount(en), Math.ceil(en.length / 4))
+  assert.equal(cjkAwareCount(''), 0)
+  assert.equal(isCjkCodePoint('中'.codePointAt(0)), true)
+  assert.equal(isCjkCodePoint('A'.codePointAt(0)), false)
+})
+
+test('request estimate includes system, messages and tool schemas', () => {
+  const estimator = new TokenEstimator()
+  const est = estimator.estimateRequest({
+    provider: 'p', model: 'm', system: 'You are a careful assistant.',
+    messages: [{ role: 'user', content: 'hello' }, { role: 'assistant', content: [{ type: 'text', text: 'hi' }, { type: 'tool-call', name: 'read', arguments: { path: 'a' } }] }],
+    tools: [{ name: 'read', description: 'Read a file', parameters: { type: 'object', properties: { path: { type: 'string' } } } }],
+  })
+  assert.equal(est.method, 'cjk-aware-v1')
+  assert.equal(est.route, 'p/m')
+  assert.ok(est.systemTokens > 0)
+  assert.ok(est.messagesTokens > 0)
+  assert.ok(est.toolsTokens > 0)
+  assert.equal(est.promptTokens, est.systemTokens + est.messagesTokens + est.toolsTokens)
+})
+
+test('registered tokenizer adapters take precedence for matching routes', () => {
+  const estimator = new TokenEstimator()
+  const off = estimator.registerAdapter({ id: 'fake', supports: (route) => route === 'p/exact', countText: (text) => text.length * 2 })
+  assert.equal(estimator.estimateText('abc', 'p/exact'), 6)
+  assert.equal(estimator.estimateText('abc', 'p/other'), 1)
+  assert.equal(estimator.estimateRequest({ provider: 'p', model: 'exact', messages: [{ role: 'user', content: 'abc' }] }).method, 'adapter')
+  off()
+  assert.equal(estimator.estimateText('abc', 'p/exact'), 1)
+})
+
+test('usage calibrator reports error statistics per route', () => {
+  const calibrator = new UsageCalibrator()
+  calibrator.record({ route: 'p/m', estimatedPrompt: 100, actualPrompt: 110 })
+  calibrator.record({ route: 'p/m', estimatedPrompt: 200, actualPrompt: 190 })
+  calibrator.record({ route: 'q/n', estimatedPrompt: 50, actualPrompt: 100 })
+  const stats = calibrator.stats('p/m')
+  assert.equal(stats.count, 2)
+  assert.equal(stats.meanAbsError, 10)
+  assert.equal(stats.maxAbsError, 10)
+  assert.equal(stats.meanRatio, (100 / 110 + 200 / 190) / 2)
+  assert.equal(calibrator.stats('none').count, 0)
+})
+
+test('tool search ranks name matches above description matches and supports CJK bigrams', () => {
+  const catalog = [
+    { name: 'read', description: 'Read a file' },
+    { name: 'pwsh', description: 'Run PowerShell commands' },
+    { name: 'godot_deploy', description: 'Deploy a Godot game export' },
+    { name: 'kinocut_render', description: '剪辑视频并渲染成片' },
+    { name: 'video_trim', description: '剪掉视频开头和结尾' },
+  ]
+  assert.ok(queryTerms('deploy the game').includes('deploy'))
+  const results = searchTools(catalog, 'deploy godot', { limit: 3 })
+  assert.equal(results[0].name, 'godot_deploy')
+  const cjk = searchTools(catalog, '把视频剪辑渲染一下', { limit: 5 })
+  assert.ok(cjk.some((r) => r.name === 'kinocut_render'))
+  assert.equal(searchTools(catalog, 'zzzz-nothing', {}).length, 0)
+})
+
+test('selectToolsForQuery keeps core tools and adds only relevant hidden tools', () => {
+  const catalog = [
+    { name: 'read', description: 'Read a file' }, { name: 'pwsh', description: 'Run PowerShell' },
+    { name: 'godot_deploy', description: 'Deploy a Godot game export' },
+    { name: 'kinocut_render', description: '剪辑视频并渲染成片' },
+  ]
+  const selected = selectToolsForQuery(catalog, '剪辑视频渲染', { core: ['read', 'pwsh', 'missing-tool'], limit: 2 })
+  assert.ok(selected.includes('read') && selected.includes('pwsh'))
+  assert.ok(selected.includes('kinocut_render'))
+  assert.ok(!selected.includes('godot_deploy'))
+  assert.ok(!selected.includes('missing-tool'))
+  // Empty query exposes core only.
+  assert.deepEqual(selectToolsForQuery(catalog, '', { core: ['read'] }), ['read'])
+  assert.deepEqual(activeToolEntries(catalog, ['read', 'nope']).map((t) => t.name), ['read'])
+  assert.equal(selected.length, new Set(selected).size)
+})
+
+test('skill helpers compact descriptions and rank by task query', () => {
+  const long = '很长的一段技能描述，'.repeat(30)
+  const skills = [
+    { name: 'godot-dev', description: 'Godot 4 开发与调试指南' },
+    { name: 'literary-editor', description: '文学编辑与稿件分析' },
+    { name: 'giant', description: long },
+  ]
+  const compact = compactSkillCatalog(skills, { maxDescriptionLength: 20 })
+  assert.equal(compact[2].truncated, true)
+  assert.ok(compact[2].description.length <= 20)
+  assert.equal(compact[0].truncated, false)
+  const matched = selectSkills(skills, '帮我调试 Godot 场景', { limit: 1 })
+  assert.deepEqual(matched.map((s) => s.name), ['godot-dev'])
+  const index = renderCompactSkillIndex(skills, { maxDescriptionLength: 16 })
+  assert.ok(index.includes('- godot-dev: '))
+  assert.ok(!index.includes(long))
+})

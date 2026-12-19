@@ -41,10 +41,11 @@ By signing off you certify you have the right to submit the contribution under t
 - At least one maintainer approval is required.
 - Update docs when behavior changes. The design document is the source of truth; ADRs record rationale.
 
-## Development setup (from M1)
+## Development setup (M1)
 
-- Runtime baseline: Node.js per the DSH engine requirements (currently `^24.22.3 || >=26.13.1`); exact toolchain and pnpm version will be pinned in the repository at M1.
-- Local development never patches the installed DSH package. Build and run through a DSH profile that loads Cairnline as a bundle; keep backups of `cordis.patch.yml` as described in the user docs.
+- Runtime baseline: Node.js `>=24.22.3` (DSH requires `^24.22.3 || >=26.13.1`). M1 is modern ESM JavaScript with **zero runtime dependencies** beyond Node built-ins (`node:sqlite`, `node:fs`, `node:crypto`, `node:dns`), so there is no build step and no package to install for development.
+- Commands: `node scripts/check.mjs` (syntax + manifest checks), `node --test tests` (unit/integration tests), `node scripts/eval.mjs` (deterministic eval suite; writes `evals/reports/`), or `npm run verify` for all three.
+- Local development never patches the installed DSH package. For a manual smoke test, create an **isolated** profile (`DSH_HOME=<temp dir>`), install the checkout with `dsh plugin --profile smoke add <checkout>`, and boot that profile. Do not point experiments at your live profile.
 - Secrets never go into the repo, tests, fixtures, logs or screenshots. Use environment variables / the credential broker; `.env*` files are ignored.
 
 ## Tests and evaluations

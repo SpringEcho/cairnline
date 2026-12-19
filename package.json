@@ -1,0 +1,65 @@
+{
+  "name": "@cairnline/bundle",
+  "version": "0.1.0-alpha.0",
+  "description": "Cairnline — a durable mission runtime for DeepSeek Harness: M1 quick wins (budget ledger, CJK-aware token accounting, progressive tool disclosure, policy grants, SSRF guard, eval harness).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.3"
+  },
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./config": "./src/config.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "locale",
+    "docs/DETAIL.md",
+    "docs/DESIGN.md",
+    "docs/adr",
+    "evals/suites",
+    "scripts",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test tests",
+    "eval": "node scripts/eval.mjs",
+    "check": "node scripts/check.mjs",
+    "verify": "node scripts/check.mjs && node --test tests && node scripts/eval.mjs"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "agent-harness",
+    "durable-execution",
+    "ai-agents",
+    "budget",
+    "policy",
+    "ssrf",
+    "orchestration"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SpringEcho/cairnline.git"
+  },
+  "homepage": "https://github.com/SpringEcho/cairnline#readme",
+  "bugs": {
+    "url": "https://github.com/SpringEcho/cairnline/issues"
+  }
+}

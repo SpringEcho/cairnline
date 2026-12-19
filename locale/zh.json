@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Cairnline",
+    "description": "DSH 的持久任务层（M1 alpha）。提供带硬上限与子账户的预算账本、中日韩感知的 token 计量、工具渐进披露、可持久化的限定范围授权、含 SSRF 守卫的策略引擎，以及确定性评测框架。",
+    "detail": "docs/DETAIL.md"
+  }
+}
