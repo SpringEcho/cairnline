@@ -1,0 +1,55 @@
+name: Bug report
+description: Something behaves incorrectly or crashes (not a security issue).
+title: "bug: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not use this form for security vulnerabilities — see SECURITY.md.
+        Before M1 there is no installable code; for documentation issues use the feature/doc form instead.
+  - type: input
+    id: cairnline-version
+    attributes:
+      label: Cairnline version / commit
+      placeholder: "0.1.0-alpha.1 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH version
+      placeholder: "@deepseek-ai/dsh 0.3.0-rc.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Steps, profile/bundle configuration, task fixture. Redact secrets and private paths.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / evidence
+      description: Relevant mission events, error codes, screenshots. Redact credentials and personal data.
+      render: text

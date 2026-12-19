@@ -1,0 +1,42 @@
+name: Feature request
+description: Propose a capability or improvement.
+title: "feat: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What are you trying to do, and what blocks you today? Concrete scenarios are more useful than abstract wishes.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should happen? How would a user see it succeed?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Suggested milestone
+      options:
+        - M1 — 0.1.0-alpha (quick wins)
+        - M2 — 0.2.0-alpha (mission runtime)
+        - M3 — 0.3.0-beta (durable orchestration + isolation)
+        - M4 — 1.0.0 (memory + learning + routing)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: design-check
+    attributes:
+      label: Relationship to DESIGN.md
+      description: Does this fit the frozen design (§3 goals / non-goals)? If it contradicts a decision, say which and why an ADR change is justified.
+    validations:
+      required: true

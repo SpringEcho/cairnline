@@ -1,0 +1,34 @@
+# Compatibility
+
+Cairnline is a downstream DSH bundle. This page records which DSH versions and platforms have been verified for each Cairnline release.
+
+## DSH compatibility matrix
+
+| Cairnline | DSH | Status | Notes |
+|---|---|---|---|
+| M0 (docs only) | `@deepseek-ai/dsh` 0.3.0-rc.2 | Baseline for design | No runtime code; defects and seams referenced in DESIGN.md are those of this version |
+| M1 `0.1.0-alpha` | to be pinned | Planned | Exact verified version range will be declared in package manifests (`engines.dsh`) and tested in CI |
+
+Policy: during the DSH rc period each Cairnline release pins exact verified versions; ranges widen only after CI verification. Missing seam or version mismatch at startup is reported explicitly (degrade or refuse to load) rather than failing at runtime.
+
+## Platform support
+
+| Platform | M1 target | M3 target | Notes |
+|---|---|---|---|
+| Windows (x64) | First-class | First-class | Developer's primary environment. DSH Windows ACL sandbox is `partial`; container backend shipped with Cairnline is the intended strong-isolation path from M3 |
+| Linux (x64, glibc) | CI target | First-class | Container backend uses platform virtualization primitives available on the host |
+| macOS (arm64/x64) | Best effort | Supported if isolation primitives available | Reported in release notes per version |
+
+## What "verified" means
+
+- CI smoke: install the pinned DSH, load the Cairnline bundle into a throwaway profile, run the minimal mission fixture.
+- Compatibility is verified against the seams Cairnline uses: tool pipeline hooks, agent lifecycle events, compaction backend, token meter provider, subagent provider, approval, sandbox, client slots.
+- No in-place modification of installed DSH files is performed or required.
+
+## Known upstream constraints we design around
+
+- DSH compaction cannot shrink system prompt / tool schemas / prefixes; our context compiler budgets them explicitly.
+- DSH `TokenMeter` uses a fixed 4-chars-per-token heuristic; we register precise tokenizer providers per route.
+- DSH jobs are process-local; Cairnline uses its own durable event log and leases.
+- DSH approval is one-shot and carries no tool arguments; Cairnline's policy layer adds scoped, revocable grants.
+- DSH sandbox is file-write only and Windows enforcement is partial; Cairnline adds policy guards (network, credentials) and the container backend from M3.

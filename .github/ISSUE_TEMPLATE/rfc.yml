@@ -1,0 +1,43 @@
+name: RFC
+description: Propose an architectural, public-interface, default-policy or security-boundary change.
+title: "rfc: "
+labels: ["rfc", "needs-review"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One paragraph; what changes and why now.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: Problem, evidence, who is affected.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Detailed design
+      description: Behavior, defaults, interfaces, migration, compatibility with DSH and existing Cairnline ADRs.
+    validations:
+      required: true
+  - type: textarea
+    id: rejected
+    attributes:
+      label: Alternatives rejected
+      description: Options considered and why they lose (including "do nothing").
+  - type: textarea
+    id: drawbacks
+    attributes:
+      label: Drawbacks and risks
+      description: Cost, security, maintenance, irreversibility.
+  - type: checkboxes
+    id: process
+    attributes:
+      label: Process
+      options:
+        - label: This RFC touches a frozen design decision or an Accepted ADR and explicitly says which one would be superseded
+        - label: I understand a 7-day lazy consensus period applies unless the change is marked urgent by maintainers

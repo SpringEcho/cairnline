@@ -1,0 +1,35 @@
+# Dependencies / build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs and local runtime data
+*.log
+npm-debug.log*
+.pnpm-debug.log*
+.cache/
+.cairnline/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm
+
+# Local environment / secrets
+.env
+.env.*
+!.env.example
+
+# Test / eval scratch
+.eval-runs/
+tmp/
+temp/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

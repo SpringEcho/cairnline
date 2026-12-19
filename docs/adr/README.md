@@ -1,0 +1,21 @@
+# 架构决策记录（ADR）
+
+本目录记录 Cairnline 已定案的架构决策。设计真源见 [`../DESIGN.md`](../DESIGN.md)；ADR 记录"为什么这样定"以及被否决的选项。
+
+| 编号 | 标题 | 状态 |
+|---|---|---|
+| [0001](0001-adopt-design-and-name.md) | 采纳本设计并定名 Cairnline | Accepted |
+| [0002](0002-local-storage.md) | 本地存储：JSON 事件日志为真源 + SQLite 派生投影 | Accepted |
+| [0003](0003-embeddings.md) | 向量检索：内置本地小模型 + 外部 API 适配器 | Accepted |
+| [0004](0004-container-isolation.md) | 隔离：M3 容器后端必选，强隔离随安装目录交付 | Accepted |
+| [0005](0005-evaluator-and-budget.md) | 评估器默认模型分离；执行/评估双子账户预算 | Accepted |
+| [0006](0006-heterogeneous-workers.md) | 异构工人：一等支持非 DSH agent 后端 | Accepted |
+| [0007](0007-workflow-engine.md) | 编排引擎：自研最小持久状态机 | Accepted |
+| [0008](0008-capability-manifest.md) | 能力清单与委派衰减 | Accepted |
+
+## 新增 ADR
+
+1. 复制 [`template.md`](template.md) 为 `NNNN-kebab-case-title.md`（编号递增）。
+2. 状态取值：Proposed / Accepted / Superseded by NNNN / Deprecated。
+3. 会改变公共接口、默认策略或安全边界的提案先开 RFC issue，再以 ADR 记录结论。
+4. 被取代的 ADR 不删除，只改状态并链接到新 ADR。

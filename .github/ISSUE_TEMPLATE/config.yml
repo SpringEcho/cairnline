@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/SpringEcho/cairnline/security/advisories/new
+    about: Report security issues privately. Never open a public issue for them.
+  - name: Design document
+    url: https://github.com/SpringEcho/cairnline/blob/main/docs/DESIGN.md
+    about: Read the frozen design before proposing changes to behavior it defines.
