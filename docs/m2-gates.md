@@ -1,0 +1,22 @@
+# M2 门禁状态（ADR-0010）
+
+> 更新：2026-12-20。**M2 进行中；目前没有任何一项门禁被宣告通过。** 本页只记录可复现的证据与下一步，不用“在做”代替“已验收”。
+
+| 门禁 | 状态 | 现有证据 | 距离通过还差什么 |
+|---|---|---|---|
+| **G1 技能目录渐进披露** | 未开始 | 仅 `src/context/skills.js` 的库函数（`compactSkillCatalog` / `selectSkills` / `renderCompactSkillIndex`）；未接入 DSH 内置 `skill` 目录 | 找到 DSH 0.3.0-rc.2 的技能目录/seam（`ctx.skill` provider、skill-catalog 消息、或替换 `skill` 工具/provider 的方案）；实现紧凑目录 + 按需加载；固定中英长描述 skill 集下常驻目录 token 实测下降并记录报告；上游无 seam 则写替代方案 ADR |
+| **G2 精确 tokenizer + ≤3% 误差** | 已测量，**未达标** | `evals/reports/estimator-error.json`（由 `scripts/estimate-error.mjs` 从 live 账本聚合，无 prompt/参数内容）。路由 `deepseek-official/deepseek-flash`：conversation n=118，聚合误差 **+4.99%**、单次平均绝对误差 **5.16%**、最大 7.01%；auto-review n=16，聚合 **+13.51%**、平均绝对 **13.56%**、最大 15.87%；session-title n=1，聚合 −12.92%。三组 `meetsTarget=false` | 至少一条受支持路由接入真实 tokenizer 适配器（或经 provider usage 验证的校准）；对中英混合 + JSON schema + 工具定义样张与 provider usage 对比，目标保持 ≤3%；若所选路由不可达需以新 ADR 重定目标，不能静默放宽 |
+| **G3 真实 A/B 基线（含长会话 + auto-review）** | 仅完成仪表与确定性回归，**未达标** | 1) `scripts/ab-smoke.mjs`：隔离临时 `DSH_HOME` + loopback mock LLM，vanilla DSH vs Cairnline 同一任务；`evals/reports/ab-mock.md` 结果 vanilla 24 工具 / 5318 估算 schema token，Cairnline 22 工具 / 4360 估算 token（−2 工具，−18.0% 估算 token）；exit 0，账本 2 reserved / 2 settled。**这是 mock 短任务，不是 G3 真实基准。** 2) `evals/suites/m2-gates.mjs`（4/4 通过）：事故流量复现（7×470k 主 + 9×165k aux = 4,775,000）零失败并正确上卷；aux 子限额 20% 生效；主+aux 交替预留 25×4M=100M 后第 26 次被父账户拒绝（无法绕过到 200M）；人工调限事件解除阻塞 | 真实 provider 下跑固定夹具集：至少一条 ≥40 万输入 token 长会话且开启 `auto-review`，外加一个大 MCP 工具目录场景；vanilla DSH 与 Cairnline 同任务对照；产出可复现报告（完成率、假完成率、恢复率、人工干预、成本、上下文 token、工具常驻量、安全拒绝）。mock 结果只能用作回归，不得引用为 G3 通过 |
+| **G4 成本账 + mission 父账户** | 未开始 | 默认 `prices: {}`，`costMicros` 恒为 0；`wallMs` 仅展示；仅有 ADR-0009 的会话总额 + aux 子上卷 | 配置至少一条真实路由价目表并产出同一任务货币成本报告；Mission Runtime 的 `mission:<id>:total` 父账户统一覆盖执行/评估/aux；明确 `wallMs` 是否硬拦截及窗口语义 |
+
+## 本轮新增的可复现工具
+
+| 命令 | 作用 | 是否触碰 live profile |
+|---|---|---|
+| `node scripts/eval.mjs --suite evals/suites/m2-gates.mjs` | 4 个确定性 M2 回归夹具；写 `evals/reports/m2-gates.{json,md}` | 否，纯内存账本 |
+| `node scripts/estimate-error.mjs --out evals/reports/estimator-error.json` | 只读聚合 live 账本中估算 vs 提供方实际输入 token 误差；只输出聚合值 | 否，只读账本 JSONL |
+| `node scripts/ab-smoke.mjs` | 在 OS 临时目录创建隔离 `DSH_HOME` 与两个 headless profile，loopback mock LLM 跑 vanilla DSH 与 Cairnline 并比较首个请求工具面；结束清理（符号链接安全） | 否，`DSH_HOME` 强制为临时目录；需要本机已安装 DSH（可用 `DSH_INSTALL_DIR` 指定） |
+
+## 为什么 G3 的真实对照还没有跑
+
+真实 A/B 需要可计费的 provider 调用（长上下文每次约 47 万输入 token，还要叠加 auto-review），本轮没有在未确认额度/凭据的情况下擅自花费。现有 `ab-smoke.mjs` 已把隔离 profile、mock provider、会话日志/账本解析、报告生成做成一条命令；下一步只需提供真实 provider 配置（或授权使用现有凭据并设定预算上限）即可把它扩展为真实夹具运行，并按真实 usage 产出 G3/G2 证据。在那之前，M2 不宣称任何门禁通过。

@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、CJK 感知 token 计量、fail-open 工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md)，原 M1 退出标准中尚未达成的四项——skill 目录接线、精确 tokenizer/≤3% 误差验收、真实 vanilla DSH A/B 基线（含 ≥40 万 token 长会话 + auto-review）与成本账——正式转为 **M2 强制门禁**，不计为已完成；G1–G8 尚未达成。
+> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中（仅门禁仪表）。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、CJK 感知 token 计量、fail-open 工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md)，原 M1 退出标准中尚未达成的四项——skill 目录接线、精确 tokenizer/≤3% 误差验收、真实 vanilla DSH A/B 基线（含 ≥40 万 token 长会话 + auto-review）与成本账——是 **M2 强制门禁**，不计为已完成。当前门禁状态与证据见 [docs/m2-gates.md](docs/m2-gates.md)；目前没有任何门禁被宣告通过。G1–G8 尚未达成。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 

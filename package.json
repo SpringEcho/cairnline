@@ -40,7 +40,10 @@
     "test": "node --test",
     "eval": "node scripts/eval.mjs",
     "check": "node scripts/check.mjs",
-    "verify": "node scripts/check.mjs && node --test && node scripts/eval.mjs"
+    "verify": "node scripts/check.mjs && node --test && node scripts/eval.mjs",
+    "eval:m2": "node scripts/eval.mjs --suite evals/suites/m2-gates.mjs",
+    "measure:error": "node scripts/estimate-error.mjs",
+    "ab:mock": "node scripts/ab-smoke.mjs"
   },
   "keywords": [
     "deepseek-harness",
@@ -63,3 +66,4 @@
     "url": "https://github.com/SpringEcho/cairnline/issues"
   }
 }
+

@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-12-19T16:56:12.273Z",
+  "source": "ledger JSONL (aggregate only; no prompts or tool arguments)",
+  "metric": "pre-call reserved tokensIn estimate vs provider-reported settled tokensIn (input + cache read + cache write)",
+  "target": "G5: <= 3% error for a supported route (ADR-0010 gate G2)",
+  "groups": [
+    {
+      "purpose": "auto-review",
+      "route": "deepseek-official/deepseek-flash",
+      "count": 16,
+      "estimatedTokensIn": 2343383,
+      "actualTokensIn": 2659900,
+      "aggregateErrorPct": 13.51,
+      "meanPerCallRatio": 1.1356,
+      "meanAbsErrorPct": 13.56,
+      "maxAbsErrorPct": 15.87,
+      "meetsTarget": false
+    },
+    {
+      "purpose": "conversation",
+      "route": "deepseek-official/deepseek-flash",
+      "count": 118,
+      "estimatedTokensIn": 45122337,
+      "actualTokensIn": 47372552,
+      "aggregateErrorPct": 4.99,
+      "meanPerCallRatio": 1.0489,
+      "meanAbsErrorPct": 5.16,
+      "maxAbsErrorPct": 7.01,
+      "meetsTarget": false
+    },
+    {
+      "purpose": "session-title",
+      "route": "deepseek-official/deepseek-flash",
+      "count": 1,
+      "estimatedTokensIn": 178,
+      "actualTokensIn": 155,
+      "aggregateErrorPct": -12.92,
+      "meanPerCallRatio": 0.8708,
+      "meanAbsErrorPct": 12.92,
+      "maxAbsErrorPct": 12.92,
+      "meetsTarget": false
+    }
+  ],
+  "summary": {
+    "groups": 3,
+    "supportedRoutes": [
+      "deepseek-official/deepseek-flash"
+    ],
+    "anyGroupMeetsTarget": false,
+    "targetMet": false
+  }
+}

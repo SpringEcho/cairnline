@@ -1,0 +1,45 @@
+{
+  "suite": "m2-gates",
+  "version": "0.2.0-pre",
+  "startedAt": 1797699400720,
+  "durationMs": 21,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "g1-incident-replay-no-lockout",
+      "title": "Incident traffic shape (7x470k main + 9x165k aux) fits M1.1 defaults and rolls up",
+      "passed": true,
+      "baseline": "M1.0: 5M main pool + same-pool auto-review; 16 calls used 4.87M and step 8 was denied",
+      "cairnline": "0 failures; total 4775000; own 3290000; aux 1485000; remaining 95225000",
+      "durationMs": 17
+    },
+    {
+      "id": "g2-aux-sublimit",
+      "title": "Auxiliary child sub-limit defaults to 20% of the session envelope",
+      "passed": true,
+      "baseline": "old repair: aux account had its own independent 100M envelope",
+      "cairnline": "aux limit 20000000; second reserve denied at session:s:aux",
+      "durationMs": 0
+    },
+    {
+      "id": "g3-parent-total-cap",
+      "title": "Parent total cap covers main + aux and cannot be bypassed by alternating accounts",
+      "passed": true,
+      "baseline": "without rollup: 50 x 4M across main+aux would be accepted (200M)",
+      "cairnline": "25 accepted (100000000); next denied on session:s (tokensIn); own 52000000, aux 48000000",
+      "durationMs": 3
+    },
+    {
+      "id": "g4-manual-recovery-audited",
+      "title": "Raising the parent limit is an explicit audited event and unlocks a new reservation",
+      "passed": true,
+      "baseline": "M1.0: account limit frozen at first open; no audited recovery path",
+      "cairnline": "denied=true; after limit_changed reservation ok=true",
+      "durationMs": 1
+    }
+  ]
+}

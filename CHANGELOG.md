@@ -5,7 +5,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Added
-- Nothing yet — M2 work starts after M1.1.
+- M2 gate instrumentation (no runtime plugin code changed): `scripts/estimate-error.mjs` aggregates estimate-vs-provider-usage error from a ledger JSONL (read-only, aggregate only); `scripts/ab-smoke.mjs` runs an isolated throwaway-DSH_HOME mock-LLM A/B smoke (vanilla DSH vs Cairnline) and writes `evals/reports/ab-mock.{json,md}`; `evals/suites/m2-gates.mjs` adds 4 deterministic gate regressions (incident traffic replay, aux 20% sub-limit, parent total cap against alternating spend, audited manual recovery); `docs/m2-gates.md` tracks gate status and evidence; npm scripts `eval:m2`, `measure:error`, `ab:mock`.
+- First gate evidence recorded: estimator error report `evals/reports/estimator-error.json` (route `deepseek-official/deepseek-flash`: conversation +4.99% agg / 5.16% mean abs; auto-review +13.51% / 13.56%; target ≤3% **not met**); mock A/B report `evals/reports/ab-mock.md` (vanilla 24 tools / 5318 est schema tokens vs Cairnline 22 tools / 4360, −2 tools, −18.0% est tokens; clearly labeled mock short task, not G3 baseline); `evals/reports/m2-gates.md` 4/4 pass. No gate is claimed passed.
 
 ### Changed
 - **M1 scope closed (docs/governance only; no runtime change)**: [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md) closes M1 as **M1.1 usable (`0.1.1-alpha.0`) — partial scope** and formally moves the unmet original M1 exit items (skill-catalog wiring, exact tokenizer/≤3% error acceptance, real vanilla-DSH A/B baseline incl. ≥400k-token auto-review session, cost ledger + mission-total parent) to **M2 mandatory gates**. DESIGN §14/§19, README/README.zh, ROADMAP and DETAIL now say "closed as M1.1 usable" while keeping G1–G8 unclaimed; M2 cannot close until ADR-0010 gates have reproducible evidence. Version unchanged (`0.1.1-alpha.0`); no plugin code, profile or process touched.

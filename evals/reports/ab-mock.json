@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-19T16:56:07.080Z",
+  "kind": "deterministic mock A/B smoke (not ADR-0010 G3 real-trajectory benchmark)",
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "provider": "loopback mock LLM (success)",
+  "task": "Reply with hello.",
+  "variants": {
+    "vanilla": {
+      "exitCode": 0,
+      "stdoutFirstLine": "Hello from mock LLM.",
+      "stderrTail": "",
+      "durationMs": 6902,
+      "sessionEvents": 20,
+      "requestHeaders": 1,
+      "toolsCount": 24,
+      "schemaTokens": 5318,
+      "toolNames": [
+        "apply_patch",
+        "create_goal",
+        "edit",
+        "get_goal",
+        "glob",
+        "grep",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "list_agents",
+        "pwsh",
+        "read",
+        "read_image",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "todo_write",
+        "update_goal",
+        "wait_agent",
+        "web_fetch",
+        "web_search",
+        "workflow",
+        "write"
+      ],
+      "ledger": null
+    },
+    "cairnline": {
+      "exitCode": 0,
+      "stdoutFirstLine": "Hello from mock LLM.",
+      "stderrTail": "",
+      "durationMs": 6941,
+      "sessionEvents": 20,
+      "requestHeaders": 1,
+      "toolsCount": 22,
+      "schemaTokens": 4360,
+      "toolNames": [
+        "apply_patch",
+        "cairnline_budget",
+        "cairnline_tool_activate",
+        "cairnline_tool_search",
+        "create_goal",
+        "edit",
+        "get_goal",
+        "glob",
+        "grep",
+        "list_agents",
+        "pwsh",
+        "read",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "todo_write",
+        "update_goal",
+        "wait_agent",
+        "web_fetch",
+        "web_search",
+        "write"
+      ],
+      "ledger": {
+        "events": 6,
+        "accountsOpened": 2,
+        "reserved": 2,
+        "settled": 2
+      }
+    }
+  },
+  "delta": {
+    "toolsCount": -2,
+    "schemaTokens": -958,
+    "schemaTokensReductionPct": 18
+  },
+  "caveat": "Short headless profile with a mock provider. It verifies the harness and a narrow tool-surface delta only; it does not satisfy M2 gate G3 (real vanilla DSH A/B with long auto-review sessions)."
+}
