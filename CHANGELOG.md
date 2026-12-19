@@ -7,6 +7,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ### Added
 - Nothing yet — M2 work starts after M1.1.
 
+### Changed
+- **M1 scope closed (docs/governance only; no runtime change)**: [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md) closes M1 as **M1.1 usable (`0.1.1-alpha.0`) — partial scope** and formally moves the unmet original M1 exit items (skill-catalog wiring, exact tokenizer/≤3% error acceptance, real vanilla-DSH A/B baseline incl. ≥400k-token auto-review session, cost ledger + mission-total parent) to **M2 mandatory gates**. DESIGN §14/§19, README/README.zh, ROADMAP and DETAIL now say "closed as M1.1 usable" while keeping G1–G8 unclaimed; M2 cannot close until ADR-0010 gates have reproducible evidence. Version unchanged (`0.1.1-alpha.0`); no plugin code, profile or process touched.
+
 ## [0.1.1-alpha.0] - 2026-12-20
 
 M1.1 hardening after the live hot-reload lockout incident (evidence: `docs/incidents/2026-12-20-cairnline-live-lockout-and-repair.md`; decision record: ADR-0009).

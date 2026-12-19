@@ -639,11 +639,13 @@ cairnline/
 
 ## 14. 里程碑与退出标准
 
+> **2026-12-20 修订（ADR-0010）**：原 M1 退出标准中未达成的项（技能目录渐进披露、精确 tokenizer 与 ≤3% 误差验收、真实 vanilla DSH A/B 基线、成本账）已正式转为 **M2 强制门禁**；M1 收口为 **M1.1 usable（`0.1.1-alpha.0`）**，不宣称 G1–G8 达成。下表 M1/M2 行按此更新，原 M0 冻结的目标本身不变。
+
 | 里程碑 | 名称 | 关键交付 | 退出标准 |
 |---|---|---|---|
 | **M0** | 设计冻结 | 本设计评审通过；命名查重定案（Cairnline）；许可证/依赖/治理政策确认；公开仓库与 ADR-0001..0008 建立 | 评审意见清零；范围冻结；本文件标为 Frozen v1.0；仓库首提交完成 |
-| **M1** `0.1.0-alpha` | 快赢基础 | `core/store/budget/context/policy/eval(最小)/bundle`：预算账本与熔断、精确计量、工具/技能渐进披露、审批记忆与 SSRF 防护、最小评测报告；可安装 | 基准对比显示：常驻无关工具定义显著下降、受支持路由 token 误差达标、可拦截违规联网、可对同一任务给出成本账；CI 双平台绿 |
-| **M2** `0.2.0-alpha` | Mission Runtime | Mission 持久化、状态机、Plan、评估器、恢复器、结构化 compaction 后端、基础看板 | 强杀 Host 后可自动恢复到可继续状态并完成示例任务；假完成率有度量；完成必须带证据 |
+| **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | 快赢基础（M1.1 usable） | 实际交付：JSONL 真源 + SQLite 投影、预算账本/熔断/aux 上卷/人工恢复 CLI、CJK 感知估算 + 适配器、fail-open 工具渐进披露、审批记忆、SSRF 守卫、11 个确定性回归夹具、可安装 bundle；技能目录仅库级 | **已收口为 M1.1 usable（部分范围）**：可安装、39 测试与 11 夹具通过、CI 双平台绿、文档如实标注范围。原“精确计量/技能接线/真实 A/B/成本账达标”按 ADR-0010 转入 M2 门禁，不再作为 M1 完成条件 |
+| **M2** `0.2.0-alpha` | Mission Runtime + M1 门禁收口 | 先完成 ADR-0010 四项门禁（技能目录渐进披露接线；精确 tokenizer + 误差验收；真实 vanilla DSH A/B 基线含 ≥40 万 token 长会话 + auto-review 与大 MCP 场景；成本账 + `mission:<id>:total` 父账户）；再做 Mission 持久化、状态机、Plan、评估器、恢复器、结构化 compaction 后端、基础看板 | **ADR-0010 四项门禁全部有可复现证据**；强杀 Host 后可自动恢复到可继续状态并完成示例任务；假完成率有度量；完成必须带证据 |
 | **M3** `0.3.0-beta` | 持久编排 | 持久工作流、任务板租约与围栏、Handoff、worktree 工人隔离、合并队列、冲突任务、**容器后端（必选，强隔离随安装目录自包含交付）**、本地小模型嵌入 + 外部 API、首批非 DSH worker 适配器 | 并行修复夹具通过：N 工人独立工作区、冲突可解、过期工人被拒；重启续跑成功；容器后端在无全局 Docker 的干净机器上随包可用，不可用时明确阻塞 |
 | **M4** `1.0.0` | 记忆与学习 | Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案流水线、模型分层路由与降级、完整政策页面与文档 | 全部目标指标有基线对比；文档、贡献指南、兼容矩阵、安全公告流程就绪；至少 3 个外部贡献者合入 |
 
@@ -755,14 +757,14 @@ cairnline:
 
 ## 19. M1.1 实施注记（2026-12-20，不修改 M0 冻结决定）
 
-> 本节记录实现相对 M0 设计的校准；决定细节见 [ADR-0009](adr/0009-m11-budget-rollup-and-emergency-limits.md)，事故证据见 `docs/incidents/2026-12-20-cairnline-live-lockout-and-repair.md`。
+> 本节记录实现相对 M0 设计的校准；决定细节见 [ADR-0009](adr/0009-m11-budget-rollup-and-emergency-limits.md) 与 [ADR-0010](adr/0010-m1-closure-and-m2-gates.md)，事故证据见 `docs/incidents/2026-12-20-cairnline-live-lockout-and-repair.md`。
 
-1. **M1 状态为部分完成，不是 G1–G8 验收通过。** 已完成并通过本地测试：JSONL 真源 + SQLite 投影、预算账本与 LLM 预留/结算、CJK 感知估算 + 适配器、工具渐进披露（fail-open deny-list）、策略规则与审批记忆、SSRF 守卫、确定性回归夹具。**欠账**：技能目录渐进披露（仅库函数）、精确 tokenizer 与 ≤3% 误差验收、vanilla DSH 的真实 A/B 轨迹基准、独立评估器/Mission Runtime（原计划 M2）。
+1. **M1 已收口为 M1.1 usable（`0.1.1-alpha.0`，ADR-0010），不是 G1–G8 验收通过。** M1 内完成并通过本地测试：JSONL 真源 + SQLite 投影、预算账本与 LLM 预留/结算/aux 上卷、CJK 感知估算 + 适配器、工具渐进披露（fail-open deny-list）、策略规则与审批记忆、SSRF 守卫、确定性回归夹具。原 M1 退出标准中未达成的四项——技能目录渐进披露（仅库函数）、精确 tokenizer 与 ≤3% 误差验收、vanilla DSH 真实 A/B（含长会话 + auto-review）、成本账——已按 ADR-0010 **正式转为 M2 强制门禁**；独立评估器/Mission Runtime 仍属 M2。
 2. **预算口径（ADR-0009，覆盖 §9.2/ADR-0005 在 M1.1 的临时实现）**：默认应急限额 `tokensIn 100M / tokensOut 2M`；`<session>` 为总额父账户，`<session>:aux` 为子账户，默认子限额为默认限额的 20%，合计花费受父账户总额约束；历史 aux 账户按 `:aux` 后缀推断父子关系，不重写账本。预算只在 `llm/stream` 预留时硬拦截，工具层不再因预算拒绝调用；调整限额只能由人运行 `scripts/budget-admin.mjs` 后重载。默认 `prices` 为空时 `costMicros` 恒为 0，`wallMs` 在 M1.1 仅展示——两者均非当前硬上限。
 3. **工具渐进披露**：因 live 热加载事故，实现改为“已知非核心工具的 deny-list + host/agent 目录并集 + `tools/change` 刷新”的 fail-open 形态；这是对 §9.5“默认只暴露核心集”的低风险实现，但核心工具清单的完整性仍依赖配置与运行期目录观测，不能宣称对所有 DSH 版本免疫。
-4. **M2 必须补齐的约束**：显式 `mission:<id>:total` 父账户统一覆盖执行/评估/aux；费用与墙钟二选一（接线或明确标注未生效）；用真实长会话（≥40 万 token 上下文 + auto-review）与真实 vanilla DSH 对照重新设定默认阈值。
+4. **M2 必须补齐的约束（ADR-0010 门禁）**：技能目录接线、精确 tokenizer 与误差验收、真实 vanilla DSH A/B 基线（含 ≥40 万 token 长会话 + auto-review 与大 MCP 场景）、成本账；显式 `mission:<id>:total` 父账户统一覆盖执行/评估/aux；费用与墙钟二选一（接线或明确标注未生效）；用真实基线重新设定默认阈值。四项门禁未满足前 M2 不得结项，也不得宣称 G2/G5/G7 达成。
 5. **分发与仓库状态**：M1.1 修复改动只在提交推送并跑完 CI 后才算进入 `main`；事故修复前 `36c0b3c` 的 CI 绿不覆盖未提交改动。
 
 ---
 
-*本文档为 M0 冻结版（Frozen v1.0），不含实现代码；§19 为后续实施注记。M0 已完成：设计冻结、命名定案（Cairnline）、ADR-0001..0008、公开仓库与治理文档。M1（`0.1.0-alpha` / `0.1.1-alpha.0`）按 §19 状态为部分完成，下一步是 M2——先补真实基线与 skill/tokenizer 欠账，再落 Mission Runtime 与 mission 级预算父账户。*
+*本文档为 M0 冻结版（Frozen v1.0），不含实现代码；§14 的 M1/M2 退出标准与 §19 为后续经 ADR-0010 校准的实施注记。M0 已完成：设计冻结、命名定案（Cairnline）、ADR-0001..0008、公开仓库与治理文档。M1 已按 ADR-0010 收口为 M1.1 usable（`0.1.1-alpha.0`，部分范围）；下一步是 M2——先通过 ADR-0010 四项门禁，再落 Mission Runtime 与 mission 级预算父账户。*

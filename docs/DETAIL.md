@@ -2,7 +2,7 @@
 
 Cairnline is the durable mission layer for DeepSeek Harness (DSH). M1 delivers the first working bundle: budget accounting, context-economy helpers, policy guards and a deterministic evaluation harness. Mission Runtime, durable orchestration and container isolation arrive in M2/M3 (see the [design](DESIGN.md) and [ADR-0009](adr/0009-m11-budget-rollup-and-emergency-limits.md)).
 
-**Status: M1 partial (0.1.1-alpha.0).** The capability list below states what is implemented and verified; the "Known limits" section lists what is deliberately deferred. Do not read this as G1–G8 acceptance.
+**Status: M1 closed as M1.1 usable (0.1.1-alpha.0) — partial scope.** Under [ADR-0010](adr/0010-m1-closure-and-m2-gates.md), the original M1 exit items not met (skill-catalog wiring, exact tokenizer/≤3% acceptance, real vanilla-DSH A/B baseline, cost ledger) are formally moved to **M2 mandatory gates**. The capability list below states what is implemented and verified; "Known limits / M2 gates" lists what is deliberately deferred. Do not read this as G1–G8 acceptance.
 
 ## What this alpha includes
 
@@ -43,7 +43,7 @@ Install the bundle into a DSH profile as `@cairnline/bundle` (repository root). 
           match: { contains: { command: "git push" } }
 ```
 
-## Known limits in M1 / M1.1
+## Known limits / deferred to M2 gates (ADR-0010)
 
 - **M1 is partial**: skill catalog compaction is library-only (`compactSkillCatalog`, `selectSkills`, `renderCompactSkillIndex`) and not wired into DSH's built-in catalog; exact tokenizer integration and the ≤3% error acceptance are M2 work; real-agent A/B benchmarks against vanilla DSH are not included yet.
 - **Budget scope is per session, not per mission**: mission-level parent account, evaluation sub-account and independent evaluator models (ADR-0005) arrive with Mission Runtime in M2. `costMicros` is nominal unless prices are configured; `wallMs` is display-only in M1.1; `toolCalls` is checked on the next reservation after overrun, not at the exact boundary.

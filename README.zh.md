@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1 部分完成——`0.1.1-alpha.0`。** 可安装的 DSH bundle 已交付预算账本、CJK 感知 token 计量、工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。M1.1 针对 2026-12-20 live 自锁事故加固了预算/aux 上卷（[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）。G5 精确计量验收、skill 目录接线、真实 vanilla DSH A/B 基线仍欠到 M2。
+> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、CJK 感知 token 计量、fail-open 工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md)，原 M1 退出标准中尚未达成的四项——skill 目录接线、精确 tokenizer/≤3% 误差验收、真实 vanilla DSH A/B 基线（含 ≥40 万 token 长会话 + auto-review）与成本账——正式转为 **M2 强制门禁**，不计为已完成；G1–G8 尚未达成。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -83,14 +83,14 @@ M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已�
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
 - **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。
 
-alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 部分完成；skill 目录压缩仅库级；缺精确 tokenizer/≤3% 验收；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；没有真实 vanilla DSH A/B 轨迹基准；`0.1.1-alpha.0` 的 M1.1 修复需在提交推送并 CI 通过后才算进入 main。
+alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；skill 目录压缩仅库级，已转入 M2 门禁；缺精确 tokenizer/≤3% 验收，已转入 M2 门禁；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；没有真实 vanilla DSH A/B 轨迹基准，已列为 M2 门禁。
 
 ## 路线图
 
 | 里程碑 | 重点 | 状态 |
 |---|---|---|
 | **M0** | 设计冻结、命名、治理、公开仓库 | ✅ 完成（本提交） |
-| **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | 预算账本、CJK 感知估算、工具渐进披露（fail-open）、审批记忆、SSRF 守卫、确定性夹具。M1.1：aux 子账户在会话总额下上卷 + 事故修复。欠账：skill 接线、精确 tokenizer 验收、真实 A/B 基线 | ◐ 部分完成——alpha.0 已交付；M1.1 加固中 |
+| **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | 预算账本、CJK 感知估算、fail-open 工具渐进披露、审批记忆、SSRF 守卫、确定性夹具；M1.1 增加 aux 子在会话总额下上卷 + 事故修复 | ✅ 已收口为 M1.1 usable（部分范围，ADR-0010）；skill 接线、精确 tokenizer、真实 A/B 与成本账转入 M2 门禁 |
 | **M2** `0.2.0-alpha` | Mission Runtime、评估器、崩溃恢复、结构化 compaction | 计划中 |
 | **M3** `0.3.0-beta` | 持久工作流、租约/围栏、worktree + **必选容器隔离**、合并队列、首批非 DSH worker 适配器 | 计划中 |
 | **M4** `1.0.0` | 记忆服务、评估/学习闭环、模型路由、强化策略引擎 | 计划中 |

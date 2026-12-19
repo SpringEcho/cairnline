@@ -2,7 +2,7 @@
 
 **A durable mission runtime for DeepSeek Harness (DSH) — and beyond.**
 
-> Status: **M1 partial — `0.1.1-alpha.0`.** The installable DSH bundle ships the budget ledger, CJK-aware token accounting, progressive tool disclosure, policy grants, SSRF guard and a deterministic regression harness. M1.1 hardens the budget/aux rollup after the 2026-12-20 live lockout incident ([ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)). G5 exact-token accuracy, skill-catalog wiring and real vanilla-DSH A/B baselines remain M2 debts.
+> Status: **M1 closed as M1.1 usable — `0.1.1-alpha.0`.** The installable DSH bundle ships the budget ledger with session-total + aux-child rollup ([ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)), CJK-aware token accounting, fail-open progressive tool disclosure, policy grants, SSRF guard and a deterministic regression harness. Under [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md), the original M1 exit items not yet met — skill-catalog wiring, exact tokenizer/≤3% error acceptance, a real vanilla-DSH A/B baseline (incl. a long ≥400k-token auto-review session) and the cost ledger — are formally moved to **M2 mandatory gates**, not claimed as done. G1–G8 are not yet achieved.
 
 [中文 README](README.zh.md) · [Design document](docs/DESIGN.md) (Chinese; English translation planned for M2) · [ADRs](docs/adr/README.md) · [Roadmap](ROADMAP.md)
 
@@ -85,14 +85,14 @@ What M1 / M1.1 actually does (verified by tests and the offline fixtures; not a 
 - **Policy engine + approval memory** — `allow` / `ask` / `deny` rules over tool names and arguments; an `allowed-once` approval becomes a persisted grant scoped to session + exact argument digest with TTL and use count; grants can be revoked; `deny` cannot be granted away.
 - **SSRF guard** — blocks private, loopback, link-local, metadata and reserved targets (IPv4, IPv6, numeric forms, transition forms, local/internal hostnames, non-HTTP schemes), with optional DNS resolution of every address.
 
-Known limits of the alpha are listed in [`docs/DETAIL.md`](docs/DETAIL.md): M1 is partial; skill-catalog compaction is library-only; exact tokenizer/≤3% acceptance is missing; budgets are per session (not mission) and `costMicros`/`wallMs` are not hard gates by default; redirect hops are not re-validated; real vanilla-DSH A/B trajectories are not included; `0.1.1-alpha.0` includes uncommitted-then-committed M1.1 fixes that are only considered delivered after CI is green.
+Known limits of the alpha are listed in [`docs/DETAIL.md`](docs/DETAIL.md): M1 is closed as **M1.1 usable (partial scope)** under ADR-0010; skill-catalog compaction is library-only and moved to an M2 gate; exact tokenizer/≤3% acceptance is missing and moved to an M2 gate; budgets are per session (not mission) and `costMicros`/`wallMs` are not hard gates by default; redirect hops are not re-validated; real vanilla-DSH A/B trajectories are not included and are an M2 gate.
 
 ## Roadmap
 
 | Milestone | Focus | Status |
 |---|---|---|
 | **M0** | Design freeze, naming, governance, public repo | ✅ done (this commit) |
-| **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | Budget ledger, CJK-aware estimator, progressive tool disclosure (fail-open), approval memory, SSRF guard, deterministic fixtures. M1.1: aux-child rollup under session total + live incident fixes. Debts: skill catalog wiring, exact tokenizer acceptance, real A/B baseline | ◐ partial — alpha.0 shipped; M1.1 hardening |
+| **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | Budget ledger, CJK-aware estimator, fail-open progressive tool disclosure, approval memory, SSRF guard, deterministic fixtures; M1.1 adds aux-child rollup under session total + live incident fixes | ✅ closed as M1.1 usable (partial scope, ADR-0010); skill-catalog wiring, exact tokenizer, real A/B baseline and cost ledger moved to M2 gates |
 | **M2** `0.2.0-alpha` | Mission Runtime, evaluator, crash recovery, structured compaction | planned |
 | **M3** `0.3.0-beta` | Durable workflow, leases/fencing, worktree + **mandatory container** isolation, merge queue, first non-DSH worker adapters | planned |
 | **M4** `1.0.0` | Memory service, eval/learning loop, model routing, hardened policy engine | planned |
