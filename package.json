@@ -1,6 +1,6 @@
 {
   "name": "@cairnline/bundle",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.1-alpha.0",
   "description": "Cairnline — a durable mission runtime for DeepSeek Harness: M1 quick wins (budget ledger, CJK-aware token accounting, progressive tool disclosure, policy grants, SSRF guard, eval harness).",
   "license": "MIT",
   "type": "module",

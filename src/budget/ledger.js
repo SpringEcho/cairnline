@@ -206,10 +206,15 @@ export class BudgetLedger {
    */
   openAccount(accountId, spec = {}) {
     if (this.accounts.has(accountId)) return this.accounts.get(accountId)
+    let parentId = spec.parentId ?? null
+    if (parentId === null && accountId.endsWith(':aux')) {
+      const inferred = accountId.slice(0, -4)
+      if (inferred !== accountId && this.accounts.has(inferred)) parentId = inferred
+    }
     const data = {
       accountId,
       kind: spec.kind ?? 'session',
-      parentId: spec.parentId ?? null,
+      parentId,
       limits: normalizeLimits(spec.limits ?? this.defaultLimits),
       createdAt: this.now(),
       wallStartAt: this.now(),
@@ -229,15 +234,83 @@ export class BudgetLedger {
   }
 
   /**
+   * Parent lookup for budget rollup. New accounts store parentId explicitly;
+   * accounts opened before M1.1 (notably `<session>:aux`) are inferred from
+   * the suffix so historical ledgers keep working without rewrites.
+   * @param {any} account
+   */
+  _parentIdOf(account) {
+    if (account.parentId && account.parentId !== account.id && this.accounts.has(account.parentId)) return account.parentId
+    if (account.id.endsWith(':aux')) {
+      const base = account.id.slice(0, -4)
+      if (base !== account.id && this.accounts.has(base)) return base
+    }
+    return null
+  }
+
+  /** @param {any} account */
+  _ancestorChain(account) {
+    const chain = []
+    const seen = new Set()
+    let cursor = account
+    while (cursor && !seen.has(cursor.id)) {
+      seen.add(cursor.id)
+      chain.push(cursor)
+      const parentId = this._parentIdOf(cursor)
+      cursor = parentId === null ? null : this.accounts.get(parentId)
+    }
+    return chain
+  }
+
+  /** @param {string} accountId */
+  _subtreeIds(accountId) {
+    const ids = new Set([accountId])
+    let grew = true
+    while (grew) {
+      grew = false
+      for (const account of this.accounts.values()) {
+        if (ids.has(account.id)) continue
+        const parentId = this._parentIdOf(account)
+        if (parentId !== null && ids.has(parentId)) {
+          ids.add(account.id)
+          grew = true
+        }
+      }
+    }
+    return [...ids]
+  }
+
+  /**
+   * Sum one bucket view over an account and all of its descendants.
+   * @param {string} accountId
+   * @param {'settled'|'reserved'} field
+   */
+  _subtreeBuckets(accountId, field) {
+    const total = zeroBuckets()
+    for (const id of this._subtreeIds(accountId)) {
+      const account = this.accounts.get(id)
+      if (!account) continue
+      for (const bucket of RESERVABLE_BUCKETS) total[bucket] += account[field][bucket] ?? 0
+    }
+    return total
+  }
+
+  /**
    * Compute remaining capacity and circuit-breaker status.
+   * For a parent account, settled/reserved/remaining cover the whole subtree
+   * (conversation + auxiliary children + any other descendants). ownSettled
+   * and ownReserved expose the account's direct spend separately.
    * @param {string} accountId
    */
   status(accountId) {
     const account = this.ensureAccount(accountId)
     const now = this.now()
     const wallMs = Math.max(0, now - account.wallStartAt)
-    const settled = { ...account.settled }
-    const reserved = { ...account.reserved }
+    const ownSettled = { ...account.settled }
+    const ownReserved = { ...account.reserved }
+    const settled = this._subtreeBuckets(accountId, 'settled')
+    const reserved = this._subtreeBuckets(accountId, 'reserved')
+    const childAccountIds = this._subtreeIds(accountId).filter((id) => id !== accountId)
     const remaining = {}
     const exceededBuckets = []
     let pressure = 0
@@ -258,6 +331,9 @@ export class BudgetLedger {
       limits: { ...account.limits },
       settled,
       reserved,
+      ownSettled,
+      ownReserved,
+      childAccountIds,
       remaining,
       wallMs,
       pressure,
@@ -281,15 +357,24 @@ export class BudgetLedger {
     if (costMicros === 0 && options.meta?.route && (requested.tokensIn > 0 || requested.tokensOut > 0)) {
       costMicros = this.prices.estimateCost(String(options.meta.route), requested)
     }
-    for (const bucket of RESERVABLE_BUCKETS) {
-      const limit = this._limit(account, bucket)
-      if (limit === undefined) continue
-      const used = account.settled[bucket] + account.reserved[bucket]
-      const amount = bucket === 'costMicros' ? costMicros : requested[bucket]
-      if (used + amount > limit) {
-        const reason = `budget ${bucket} exceeded: used ${used} + requested ${amount} > limit ${limit}`
-        this._record('budget.reserve_denied', { accountId, requested: { ...requested, costMicros }, bucket, used, limit, at: this.now() })
-        return { ok: false, code: 'BUDGET_EXCEEDED', bucket, reason, remaining: Math.max(0, limit - used) }
+    // Check the requesting account and every ancestor. Parent limits cover the
+    // whole subtree, so conversation and auxiliary spend share one total cap.
+    for (const scope of this._ancestorChain(account)) {
+      const settled = this._subtreeBuckets(scope.id, 'settled')
+      const reserved = this._subtreeBuckets(scope.id, 'reserved')
+      for (const bucket of RESERVABLE_BUCKETS) {
+        const limit = this._limit(scope, bucket)
+        if (limit === undefined) continue
+        const used = settled[bucket] + reserved[bucket]
+        const amount = bucket === 'costMicros' ? costMicros : requested[bucket]
+        if (used + amount > limit) {
+          const scopeNote = scope.id === accountId ? '' : ` on parent ${scope.id}`
+          const reason = `budget ${bucket} exceeded${scopeNote}: used ${used} + requested ${amount} > limit ${limit}`
+          this._record('budget.reserve_denied', {
+            accountId, scopeAccountId: scope.id, requested: { ...requested, costMicros }, bucket, used, limit, at: this.now(),
+          })
+          return { ok: false, code: 'BUDGET_EXCEEDED', bucket, scopeAccountId: scope.id, reason, remaining: Math.max(0, limit - used) }
+        }
       }
     }
     const reservationId = newId('rsv')

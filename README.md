@@ -2,9 +2,9 @@
 
 **A durable mission runtime for DeepSeek Harness (DSH) — and beyond.**
 
-> Status: **M1 — `0.1.0-alpha.0` available.** The first installable DSH bundle ships the budget ledger, token accounting, progressive tool disclosure, policy grants, SSRF guard and a deterministic eval harness. M2 (Mission Runtime) is next.
+> Status: **M1 partial — `0.1.1-alpha.0`.** The installable DSH bundle ships the budget ledger, CJK-aware token accounting, progressive tool disclosure, policy grants, SSRF guard and a deterministic regression harness. M1.1 hardens the budget/aux rollup after the 2026-12-20 live lockout incident ([ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)). G5 exact-token accuracy, skill-catalog wiring and real vanilla-DSH A/B baselines remain M2 debts.
 
-[中文 README](README.zh.md) · [Design document](docs/DESIGN.md) (Chinese; English translation planned for M1) · [ADRs](docs/adr/README.md) · [Roadmap](ROADMAP.md)
+[中文 README](README.zh.md) · [Design document](docs/DESIGN.md) (Chinese; English translation planned for M2) · [ADRs](docs/adr/README.md) · [Roadmap](ROADMAP.md)
 
 ---
 
@@ -77,22 +77,22 @@ dsh plugin --profile web add .\cairnline
 
 Prefer an isolated profile while evaluating? Create one with `dsh --profile smoke --from-default-profile headless`, install into it, and run `node scripts/eval.mjs` / `node --test` in the checkout. Configuration defaults live in [`src/config.js`](src/config.js); override them under the `cairnline` row in your profile patch (see [`docs/DETAIL.md`](docs/DETAIL.md) and [`cordis.patch.yml`](cordis.patch.yml)).
 
-What M1 actually does (all verified by tests and the offline eval suite):
+What M1 / M1.1 actually does (verified by tests and the offline fixtures; not a claim that G1–G8 are met):
 
-- **Budget ledger** — JSONL event log + SQLite projection; every LLM stream reserves before dispatch and settles against reported usage; hard caps fail closed; per-route price table; execution/evaluation sub-account split helper. Tools: `cairnline_budget`.
-- **CJK-aware token accounting** — a built-in estimator (~1 token/CJK char, ~4 chars/token elsewhere) plus pluggable exact tokenizer adapters and provider-usage calibration. Provider usage stays the accounting ground truth.
-- **Progressive tool disclosure** — only core tools are visible by default; hidden tools are found with `cairnline_tool_search` and enabled with `cairnline_tool_activate` (DSH scoped `tools.restrict`). In an isolated headless profile this cut resident tools from 27 to 22 and estimated schema tokens from 5583 to 4360.
+- **Budget ledger** — JSONL event log + SQLite projection; every LLM stream reserves before dispatch and settles against reported usage. The conversation account `session:<id>` is the total envelope; auxiliary calls (`auto-review`, `session-title`, …) use a child account `session:<id>:aux` with a default sub-limit of 20% and roll up into the total. Hard caps fail closed only at the LLM seam; recovery is manual via `scripts/budget-admin.mjs` then reload. M1.1 defaults: `tokensIn 100M / tokensOut 2M` (emergency values). `costMicros` is nominal unless prices are configured; `wallMs` is display-only in M1.1. Tools: `cairnline_budget`.
+- **CJK-aware token accounting** — a built-in *estimator* (~1 token/CJK char, ~4 chars/token elsewhere) plus pluggable tokenizer adapters and provider-usage calibration. **No exact tokenizer ships in the box** and the ≤3% error target is not yet measured; provider usage remains the accounting ground truth.
+- **Progressive tool disclosure** — core tools stay visible; other observed tools are hidden via a fail-open deny-list (host ∪ agent-scoped catalog, refreshed on `tools/change`) after the live hot-reload incident where an allow-list from an incomplete catalog cut 115 tools to 4. Hidden tools are found with `cairnline_tool_search` and enabled with `cairnline_tool_activate`. In an isolated headless profile this cut resident tools from 27 to 22 and estimated schema tokens from 5583 to 4360 — a narrow check, not a broad benchmark. Skill-catalog compaction is still library-only.
 - **Policy engine + approval memory** — `allow` / `ask` / `deny` rules over tool names and arguments; an `allowed-once` approval becomes a persisted grant scoped to session + exact argument digest with TTL and use count; grants can be revoked; `deny` cannot be granted away.
 - **SSRF guard** — blocks private, loopback, link-local, metadata and reserved targets (IPv4, IPv6, numeric forms, transition forms, local/internal hostnames, non-HTTP schemes), with optional DNS resolution of every address.
 
-Known limits of the alpha are listed in [`docs/DETAIL.md`](docs/DETAIL.md): skill-catalog compaction is currently library-only, redirect hops are not re-validated, budgets are per-session, and real-agent trajectory benchmarks land with M2.
+Known limits of the alpha are listed in [`docs/DETAIL.md`](docs/DETAIL.md): M1 is partial; skill-catalog compaction is library-only; exact tokenizer/≤3% acceptance is missing; budgets are per session (not mission) and `costMicros`/`wallMs` are not hard gates by default; redirect hops are not re-validated; real vanilla-DSH A/B trajectories are not included; `0.1.1-alpha.0` includes uncommitted-then-committed M1.1 fixes that are only considered delivered after CI is green.
 
 ## Roadmap
 
 | Milestone | Focus | Status |
 |---|---|---|
 | **M0** | Design freeze, naming, governance, public repo | ✅ done (this commit) |
-| **M1** `0.1.0-alpha` | Budget ledger, CJK-aware token accounting, progressive tool disclosure, approval memory, SSRF guard, deterministic eval harness (skill compaction helpers only) | ✅ alpha.0 shipped |
+| **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | Budget ledger, CJK-aware estimator, progressive tool disclosure (fail-open), approval memory, SSRF guard, deterministic fixtures. M1.1: aux-child rollup under session total + live incident fixes. Debts: skill catalog wiring, exact tokenizer acceptance, real A/B baseline | ◐ partial — alpha.0 shipped; M1.1 hardening |
 | **M2** `0.2.0-alpha` | Mission Runtime, evaluator, crash recovery, structured compaction | planned |
 | **M3** `0.3.0-beta` | Durable workflow, leases/fencing, worktree + **mandatory container** isolation, merge queue, first non-DSH worker adapters | planned |
 | **M4** `1.0.0` | Memory service, eval/learning loop, model routing, hardened policy engine | planned |

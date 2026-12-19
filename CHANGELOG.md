@@ -5,10 +5,29 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Added
-- Nothing yet — M2 implementation work starts after M1.
+- Nothing yet — M2 work starts after M1.1.
+
+## [0.1.1-alpha.0] - 2026-12-20
+
+M1.1 hardening after the live hot-reload lockout incident (evidence: `docs/incidents/2026-12-20-cairnline-live-lockout-and-repair.md`; decision record: ADR-0009).
+
+### Added
+- `scripts/budget-admin.mjs`: human-only recovery CLI to inspect accounts, raise limits or change them explicitly; writes audited `budget.limit_changed` events. Stop/unload Cairnline before use, then reload. Works with the M1.1 subtree rollup (`status` for a session shows the total including aux).
+- Auxiliary model calls (`auto-review`, `session-title`, …) use a `<session>:aux` **child** account (`budget.auxiliaryPurposes`). M1.1 makes the parent `session:<id>` the total envelope for own + auxiliary spend: `BudgetLedger` checks every ancestor against the whole subtree, `status(parent)` returns rolled-up `settled`/`reserved`/`remaining` plus `ownSettled`/`ownReserved`/`childAccountIds`. Aux child sub-limit defaults to `budget.auxiliaryShare = 0.2` (20% per bucket) with optional per-bucket overrides via `budget.auxiliaryLimit`. Historical aux accounts without `parentId` infer the parent from the `:aux` suffix; ledger history is not rewritten.
+- `cairnline_budget` status now prints the session total (own + auxiliary), direct conversation spend (`own tokensIn`), and the auxiliary child summary when the child exists.
+- ADR-0009 records the M1.1 budget emergency limits, rollup semantics, the manual recovery policy and corrected capability claims (M1 is partial).
+- `scripts/restart-dsh.ps1` and `scripts/register-scheduled-restart.ps1`: ASCII/CRLF-checked optional restart helpers. No recurring scheduled restart task is left registered.
 
 ### Fixed
+- **Progressive tool disclosure no longer strips built-in tools after a live hot reload** (incident 2026-12-20: 115 → 4 tools). The per-agent restriction is now a fail-open deny-list built from the cumulative union of host and agent-scoped catalogs, refreshed on `tools/change`; core tools stay resident and late-registered tools are hidden only once observed.
+- **Budget lockout hardening**: emergency defaults `tokensIn`/`tokensOut` raised from 5M/1M to 100M/2M (per session total; benchmarked values remain M2 work); `tools/pre-execute` no longer denies tools when tokens are exhausted (only `llm/stream` reserves/enforces spend); denial errors point to `scripts/budget-admin.mjs`. Existing accounts keep their stored limits until explicitly raised. The earlier fix's independent 100M aux envelope is superseded by the child rollup above.
+- `cua_run_code` added to the default core tools.
 - CI test step now runs `node --test` with default discovery. Passing the `tests` directory as a positional argument fails on Node 24.24.0 (it is treated as one test entry); the same applies to the local `npm test` / `npm run verify` scripts. CI actions bumped to v5 (Node 24) to remove the Node 20 deprecation warnings.
+- Documentation synchronized with reality: README/README.zh/ROADMAP/DETAIL/DESIGN addendum mark M1 as **partial** (`0.1.1-alpha.0`), describe token accounting as CJK-aware estimation + adapters (not exact tokenizer), state that costMicros is nominal without configured prices, wallMs is advisory in M1.1, skill-catalog compaction is library-only, and the deterministic eval fixtures are not a vanilla-DSH A/B benchmark.
+
+### Verified (local, before commit)
+- 39 unit/integration tests pass (`node --test`); 11/11 deterministic eval fixtures pass.
+- Live web profile after the 00:23:52 restart: new DSH process alive on 127.0.0.1:3080; ledger actively recording main and aux accounts; `pwsh` tool available again.
 
 ## [0.1.0-alpha.0] - 2026-12-19
 

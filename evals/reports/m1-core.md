@@ -2,7 +2,7 @@
 
 - version: 0.1.0
 - fixtures: 11 (passed 11, failed 0)
-- duration: 95 ms
+- duration: 100 ms
 
 | Fixture | Baseline | Cairnline | Result |
 |---|---|---|---|

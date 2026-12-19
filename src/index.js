@@ -42,6 +42,21 @@ function accountIdFor(sessionId) {
 }
 
 /**
+ * Route auxiliary model calls (auto-review, session-title, ...) to a separate
+ * account so they cannot drain the conversation budget or trip its breaker.
+ * @param {string|undefined} sessionId
+ * @param {string|undefined} purpose
+ * @param {any} config
+ */
+function accountForCall(sessionId, purpose, config) {
+  const base = accountIdFor(sessionId)
+  if (!sessionId || !purpose || purpose === 'conversation') return base
+  const purposes = config.budget.auxiliaryPurposes ?? []
+  const auxiliary = purposes.includes('*') || purposes.includes(String(purpose))
+  return auxiliary ? `${base}:aux` : base
+}
+
+/**
  * Tool definitions are plain DSH-compatible objects; no runtime import of
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
@@ -115,14 +130,23 @@ function toolDefinitions(ctx, deps) {
       const status = ledger.status(account)
       const remaining = status.remaining
       const summary = [
-        `account=${account}`,
+        `account=${account} (session total: own + auxiliary)`,
         `tokensIn settled/reserved/remaining: ${status.settled.tokensIn}/${status.reserved.tokensIn}/${remaining.tokensIn ?? 'unlimited'}`,
         `tokensOut settled/reserved/remaining: ${status.settled.tokensOut}/${status.reserved.tokensOut}/${remaining.tokensOut ?? 'unlimited'}`,
+        `own tokensIn settled/reserved: ${status.ownSettled?.tokensIn ?? status.settled.tokensIn}/${status.ownReserved?.tokensIn ?? status.reserved.tokensIn}`,
         `toolCalls settled/remaining: ${status.settled.toolCalls}/${remaining.toolCalls ?? 'unlimited'}`,
         `costMicros settled/remaining: ${status.settled.costMicros}/${remaining.costMicros ?? 'unlimited'}`,
         `pressure=${(status.pressure * 100).toFixed(1)}% soft=${status.softExceeded} hard=${status.hardExceeded}`,
-      ].join('\n')
-      return { account, summary }
+      ]
+      if (sessionId) {
+        const auxAccount = `${account}:aux`
+        if (ledger.hasAccount(auxAccount)) {
+          const aux = ledger.status(auxAccount)
+          summary.push('', `auxiliaryAccount=${auxAccount}`, `auxiliary tokensIn settled/reserved/remaining: ${aux.settled.tokensIn}/${aux.reserved.tokensIn}/${aux.remaining.tokensIn ?? 'unlimited'}`, `auxiliary pressure=${(aux.pressure * 100).toFixed(1)}% soft=${aux.softExceeded} hard=${aux.hardExceeded}`)
+        }
+      }
+      summary.push('', 'If a limit is exhausted, raise it explicitly with scripts/budget-admin.mjs, then reload/restart DSH.')
+      return { account, summary: summary.join('\n') }
     },
   }
 
@@ -180,15 +204,27 @@ export function apply(ctx, rawConfig = {}) {
   if (config.budget.enabled) {
     ctx.on('llm/stream', (options, next) => {
       const route = `${options.provider}/${options.model}`
-      const accountId = accountIdFor(options.sessionId ? String(options.sessionId) : undefined)
+      const sessionId = options.sessionId ? String(options.sessionId) : undefined
+      const purpose = options.purpose ?? 'conversation'
+      const baseAccountId = accountIdFor(sessionId)
+      const accountId = accountForCall(sessionId, purpose, config)
+      // The session account is always the parent/total envelope. Auxiliary
+      // spend lives in a child account with its own sub-limit and rolls up
+      // into this total through BudgetLedger's subtree accounting (ADR-0009).
+      if (!ledger.hasAccount(baseAccountId)) {
+        ledger.openAccount(baseAccountId, { kind: sessionId ? 'session' : 'shared', limits: config.budget.defaultLimit })
+      }
+      if (accountId !== baseAccountId && !ledger.hasAccount(accountId)) {
+        ledger.openAccount(accountId, { kind: 'auxiliary', limits: config.budget.auxiliaryLimit, parentId: baseAccountId })
+      }
       const estimate = estimator.estimateRequest(options)
       const maxOut = Number.isFinite(options.maxTokens) ? options.maxTokens : config.budget.defaultMaxOutputTokens
       const reservation = ledger.reserve(accountId, {
         tokensIn: estimate.promptTokens,
         tokensOut: maxOut,
-      }, { meta: { route, purpose: options.purpose ?? 'conversation' } })
+      }, { meta: { route, purpose } })
       if (!reservation.ok) {
-        const error = new Error(`[cairnline] ${reservation.reason}`)
+        const error = new Error(`[cairnline] ${reservation.reason} (${purpose} account ${accountId}; raise the limit with scripts/budget-admin.mjs, then reload or restart DSH)`)
         error.code = 'CAIRNLINE_BUDGET_EXHAUSTED'
         throw error
       }
@@ -223,20 +259,11 @@ export function apply(ctx, rawConfig = {}) {
     })
   }
 
-  // 3) Policy + budget pre-execute gate.
+  // 3) Policy pre-execute gate. Budget is enforced only where money is spent
+  // (llm/stream). Denying tools here locked the agent out of reading the ledger
+  // or repairing its own workspace after a cap was hit, so it is intentionally absent.
   ctx.on('tools/pre-execute', async (exec, next) => {
     const sessionId = exec.agent?.session?.id ? String(exec.agent.session.id) : null
-    if (config.budget.enabled) {
-      const accountId = accountIdFor(sessionId ?? undefined)
-      const status = ledger.status(accountId)
-      if (status.hardExceeded) {
-        return {
-          kind: 'deny',
-          reason: `[cairnline] budget exhausted (${status.exceededBuckets.join(', ')}). Raise limits explicitly before continuing.`,
-          info: { name: 'CairnlineBudgetExceeded', code: 'CAIRNLINE_BUDGET_EXHAUSTED', reason: status.exceededBuckets.join(',') },
-        }
-      }
-    }
     if (!config.policy.enabled) return next()
     const decision = await policy.evaluate({ tool: exec.name, args: exec.arguments, sessionId, callId: String(exec.callId) })
     if (decision.decision === 'deny') {

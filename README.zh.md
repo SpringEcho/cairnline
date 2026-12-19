@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1——`0.1.0-alpha.0` 已可用。** 首个可安装的 DSH bundle 交付了预算账本、token 计量、工具渐进披露、策略授权记忆、SSRF 守卫与确定性 eval harness。下一步 M2（Mission Runtime）。
+> 状态：**M1 部分完成——`0.1.1-alpha.0`。** 可安装的 DSH bundle 已交付预算账本、CJK 感知 token 计量、工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。M1.1 针对 2026-12-20 live 自锁事故加固了预算/aux 上卷（[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）。G5 精确计量验收、skill 目录接线、真实 vanilla DSH A/B 基线仍欠到 M2。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -75,22 +75,22 @@ dsh plugin --profile web add .\cairnline
 
 想先在隔离环境评估？用 `dsh --profile smoke --from-default-profile headless` 建一个 profile 再安装；在仓库里跑 `node scripts/eval.mjs` 与 `node --test`。默认配置在 [`src/config.js`](src/config.js)，可在 profile patch 的 `cairnline` 行下覆盖（见 [`docs/DETAIL.md`](docs/DETAIL.md) 与 [`cordis.patch.yml`](cordis.patch.yml)）。
 
-M1 实际交付（均有测试与离线 eval 验证）：
+M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已验收）：
 
-- **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算；硬上限失败即关闭（fail closed）；按路由价目表；执行/评估子账户拆分工具。工具：`cairnline_budget`。
-- **CJK 感知的 token 计量**——内建估算器（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔的精确 tokenizer 适配器与用量校准；提供方上报用量仍是记账真值。
-- **工具渐进披露**——默认只暴露核心工具；隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活（基于 DSH scoped `tools.restrict`）。在隔离 headless profile 中，常驻工具从 27 降到 22，估算 schema token 从 5583 降到 4360。
+- **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算。对话账户 `session:<id>` 是总信封；辅助调用（`auto-review`、`session-title` 等）记入子账户 `session:<id>:aux`（默认子限额为主限额的 20%），并上卷到总额。硬上限只在 LLM 预留处拦截；恢复靠 `scripts/budget-admin.mjs` 人工调限后重载。M1.1 默认 `tokensIn 100M / tokensOut 2M`（应急值）；`costMicros` 默认未配置价目表时不生效，`wallMs` 在 M1.1 仅展示。工具：`cairnline_budget`。
+- **CJK 感知的 token 计量**——内建的是*估算器*（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔 tokenizer 适配器与用量校准。**默认不带精确 tokenizer**，≤3% 误差目标尚未测量；提供方用量仍是记账真值。
+- **工具渐进披露**——核心工具保留可见；其余已观测工具用 fail-open deny-list 隐藏（host ∪ agent 作用域目录并集，`tools/change` 刷新）——这是 live 热加载时 allow-list 用残缺目录把 115 个工具砍到 4 个之后的事故修复。隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活。隔离 headless profile 中常驻工具 27→22、估算 schema token 5583→4360，属窄验证不是总体基准。skill 目录压缩仍只是库函数。
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
 - **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。
 
-alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：skill 目录压缩目前是库级实现，重定向跳未逐跳复检，预算是按会话的，真实 agent 轨迹基准随 M2 交付。
+alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 部分完成；skill 目录压缩仅库级；缺精确 tokenizer/≤3% 验收；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；没有真实 vanilla DSH A/B 轨迹基准；`0.1.1-alpha.0` 的 M1.1 修复需在提交推送并 CI 通过后才算进入 main。
 
 ## 路线图
 
 | 里程碑 | 重点 | 状态 |
 |---|---|---|
 | **M0** | 设计冻结、命名、治理、公开仓库 | ✅ 完成（本提交） |
-| **M1** `0.1.0-alpha` | 预算账本、CJK 感知 token 计量、工具渐进披露、审批记忆、SSRF 守卫、确定性 eval harness（skill 压缩仅库级） | ✅ alpha.0 已交付 |
+| **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | 预算账本、CJK 感知估算、工具渐进披露（fail-open）、审批记忆、SSRF 守卫、确定性夹具。M1.1：aux 子账户在会话总额下上卷 + 事故修复。欠账：skill 接线、精确 tokenizer 验收、真实 A/B 基线 | ◐ 部分完成——alpha.0 已交付；M1.1 加固中 |
 | **M2** `0.2.0-alpha` | Mission Runtime、评估器、崩溃恢复、结构化 compaction | 计划中 |
 | **M3** `0.3.0-beta` | 持久工作流、租约/围栏、worktree + **必选容器隔离**、合并队列、首批非 DSH worker 适配器 | 计划中 |
 | **M4** `1.0.0` | 记忆服务、评估/学习闭环、模型路由、强化策略引擎 | 计划中 |

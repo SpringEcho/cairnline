@@ -753,4 +753,16 @@ cairnline:
 
 ---
 
-*本文档为 M0 冻结版（Frozen v1.0），不含实现代码。M0 已完成：设计冻结、命名定案（Cairnline）、ADR-0001..0008、公开仓库与治理文档。下一步：M1（`0.1.0-alpha`）快赢基础——先建基线评测，再落预算账本、精确计量、渐进披露、审批记忆与最小 eval 报告。*
+## 19. M1.1 实施注记（2026-12-20，不修改 M0 冻结决定）
+
+> 本节记录实现相对 M0 设计的校准；决定细节见 [ADR-0009](adr/0009-m11-budget-rollup-and-emergency-limits.md)，事故证据见 `docs/incidents/2026-12-20-cairnline-live-lockout-and-repair.md`。
+
+1. **M1 状态为部分完成，不是 G1–G8 验收通过。** 已完成并通过本地测试：JSONL 真源 + SQLite 投影、预算账本与 LLM 预留/结算、CJK 感知估算 + 适配器、工具渐进披露（fail-open deny-list）、策略规则与审批记忆、SSRF 守卫、确定性回归夹具。**欠账**：技能目录渐进披露（仅库函数）、精确 tokenizer 与 ≤3% 误差验收、vanilla DSH 的真实 A/B 轨迹基准、独立评估器/Mission Runtime（原计划 M2）。
+2. **预算口径（ADR-0009，覆盖 §9.2/ADR-0005 在 M1.1 的临时实现）**：默认应急限额 `tokensIn 100M / tokensOut 2M`；`<session>` 为总额父账户，`<session>:aux` 为子账户，默认子限额为默认限额的 20%，合计花费受父账户总额约束；历史 aux 账户按 `:aux` 后缀推断父子关系，不重写账本。预算只在 `llm/stream` 预留时硬拦截，工具层不再因预算拒绝调用；调整限额只能由人运行 `scripts/budget-admin.mjs` 后重载。默认 `prices` 为空时 `costMicros` 恒为 0，`wallMs` 在 M1.1 仅展示——两者均非当前硬上限。
+3. **工具渐进披露**：因 live 热加载事故，实现改为“已知非核心工具的 deny-list + host/agent 目录并集 + `tools/change` 刷新”的 fail-open 形态；这是对 §9.5“默认只暴露核心集”的低风险实现，但核心工具清单的完整性仍依赖配置与运行期目录观测，不能宣称对所有 DSH 版本免疫。
+4. **M2 必须补齐的约束**：显式 `mission:<id>:total` 父账户统一覆盖执行/评估/aux；费用与墙钟二选一（接线或明确标注未生效）；用真实长会话（≥40 万 token 上下文 + auto-review）与真实 vanilla DSH 对照重新设定默认阈值。
+5. **分发与仓库状态**：M1.1 修复改动只在提交推送并跑完 CI 后才算进入 `main`；事故修复前 `36c0b3c` 的 CI 绿不覆盖未提交改动。
+
+---
+
+*本文档为 M0 冻结版（Frozen v1.0），不含实现代码；§19 为后续实施注记。M0 已完成：设计冻结、命名定案（Cairnline）、ADR-0001..0008、公开仓库与治理文档。M1（`0.1.0-alpha` / `0.1.1-alpha.0`）按 §19 状态为部分完成，下一步是 M2——先补真实基线与 skill/tokenizer 欠账，再落 Mission Runtime 与 mission 级预算父账户。*

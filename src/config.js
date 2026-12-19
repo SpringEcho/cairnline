@@ -7,14 +7,19 @@ import { mergeDeep } from './core/util.js'
 export const DEFAULT_CORE_TOOLS = [
   'read', 'write', 'edit', 'apply_patch', 'glob', 'grep', 'bash', 'pwsh',
   'present', 'ask_user_question', 'skill', 'todo_write', 'web_search', 'web_fetch',
+  // CUA program entry: keep it resident in profiles where it is available.
+  'cua_run_code',
   'send_message', 'list_agents', 'subagent', 'subagent_fork', 'wait_agent',
   'create_goal', 'get_goal', 'update_goal',
   'cairnline_tool_search', 'cairnline_tool_activate', 'cairnline_budget',
 ]
 
 export const DEFAULT_BUDGET_LIMITS = {
-  tokensIn: 5_000_000,
-  tokensOut: 1_000_000,
+  // M1.1: the original 5M input cap was only ~8 steps on a 470k-token session.
+  // Input tokens are re-sent on every model call, so long agent sessions are
+  // inherently expensive; 100M leaves room for a full working day of steps.
+  tokensIn: 100_000_000,
+  tokensOut: 2_000_000,
   costMicros: 50_000_000,
   toolCalls: 5_000,
   wallMs: 24 * 60 * 60 * 1000,
@@ -27,6 +32,15 @@ export function defaultConfig() {
       enabled: true,
       defaultLimit: { ...DEFAULT_BUDGET_LIMITS },
       softRatio: 0.8,
+      // Auxiliary model calls (auto-review, session-title, ...) get their own
+      // child account so they are bounded separately while still counting
+      // against the session's total cap. '*' routes every non-conversation
+      // purpose to `<session>:aux`.
+      auxiliaryPurposes: ['*'],
+      // Default auxiliary sub-limit as a fraction of defaultLimit. The parent
+      // session account still enforces the combined total (ADR-0009).
+      auxiliaryShare: 0.2,
+      auxiliaryLimit: null,
       defaultMaxOutputTokens: 8192,
       prices: {},
     },
@@ -54,6 +68,19 @@ export function defaultConfig() {
  */
 export function normalizeConfig(raw) {
   const merged = mergeDeep(defaultConfig(), raw ?? {})
+  // Auxiliary child account: 20% of the session envelope by default; explicit
+  // per-bucket overrides merge over that derived sub-limit. The parent session
+  // account remains the combined total caps for own + auxiliary spend.
+  const shareRaw = Number(merged.budget.auxiliaryShare)
+  const share = Number.isFinite(shareRaw) ? Math.min(1, Math.max(0, shareRaw)) : 0.2
+  const derived = {}
+  for (const [bucket, value] of Object.entries(merged.budget.defaultLimit ?? {})) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue
+    derived[bucket] = bucket === 'wallMs' ? value : Math.floor(value * share)
+  }
+  const explicit = merged.budget.auxiliaryLimit && typeof merged.budget.auxiliaryLimit === 'object'
+    ? merged.budget.auxiliaryLimit : {}
+  merged.budget.auxiliaryLimit = { ...derived, ...explicit }
   // mergeDeep keeps defaults for arrays only when the user omits them; explicit arrays replace by assignment.
   return merged
 }

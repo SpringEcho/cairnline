@@ -127,3 +127,44 @@ test('splitLimits divides a mission total into protected sub-accounts', () => {
   assert.throws(() => splitLimits({ tokensOut: 10 }, { execution: 0.9, evaluation: 0.2 }), /sum to 1/)
   assert.deepEqual(normalizeLimits({ tokensIn: -1, tokensOut: 5, nope: 3 }), { tokensOut: 5 })
 })
+
+test('auxiliary child account rolls up into the parent session total', () => {
+  const ledger = new BudgetLedger({ defaultLimits: { tokensIn: 1000, tokensOut: 1000 } })
+  ledger.openAccount('s', { limits: { tokensIn: 1000, tokensOut: 1000 } })
+  ledger.openAccount('s:aux', { limits: { tokensIn: 200, tokensOut: 200 }, parentId: 's' })
+  const main = ledger.reserve('s', { tokensIn: 600 })
+  assert.equal(main.ok, true)
+  const aux = ledger.reserve('s:aux', { tokensIn: 150 })
+  assert.equal(aux.ok, true)
+  let status = ledger.status('s')
+  assert.equal(status.reserved.tokensIn, 750)
+  assert.equal(status.remaining.tokensIn, 250)
+  assert.equal(status.ownReserved.tokensIn, 600)
+  assert.deepEqual(status.childAccountIds, ['s:aux'])
+  // Aux sub-limit is enforced on the child account itself.
+  const overAux = ledger.reserve('s:aux', { tokensIn: 60 })
+  assert.equal(overAux.ok, false)
+  assert.equal(overAux.scopeAccountId, 's:aux')
+  ledger.settle(main.reservationId, { tokensIn: 600 })
+  ledger.settle(aux.reservationId, { tokensIn: 150 })
+  assert.equal(ledger.status('s').settled.tokensIn, 750)
+  assert.equal(ledger.status('s:aux').settled.tokensIn, 150)
+  // Combined settled + reserved may not exceed the parent total even when the
+  // child still has sub-limit capacity of its own.
+  assert.equal(ledger.reserve('s:aux', { tokensIn: 50 }).ok, true)
+  const overParent = ledger.reserve('s', { tokensIn: 250 })
+  assert.equal(overParent.ok, false)
+  assert.equal(overParent.scopeAccountId, 's')
+  assert.equal(overParent.bucket, 'tokensIn')
+})
+
+test('legacy auxiliary accounts without parentId infer the parent from :aux suffix', () => {
+  const ledger = new BudgetLedger({ defaultLimits: { tokensIn: 100 } })
+  ledger.openAccount('s', { limits: { tokensIn: 100 } })
+  ledger.openAccount('s:aux', { limits: { tokensIn: 100 } }) // parentId null, like pre-M1.1 logs
+  assert.equal(ledger.reserve('s', { tokensIn: 80 }).ok, true)
+  const denied = ledger.reserve('s:aux', { tokensIn: 30 })
+  assert.equal(denied.ok, false)
+  assert.equal(denied.scopeAccountId, 's')
+  assert.equal(ledger.status('s').reserved.tokensIn, 80)
+})

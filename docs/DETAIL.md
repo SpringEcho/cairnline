@@ -1,16 +1,22 @@
-# Cairnline (M1 alpha)
+# Cairnline (M1 alpha + M1.1 hardening)
 
-Cairnline is the durable mission layer for DeepSeek Harness (DSH). M1 delivers the first working bundle: budget accounting, context-economy helpers, policy guards and an evaluation harness. Mission Runtime, durable orchestration and container isolation arrive in M2/M3 (see the [design](../docs/DESIGN.md) — note paths are resolved in the repository, not on this detail page).
+Cairnline is the durable mission layer for DeepSeek Harness (DSH). M1 delivers the first working bundle: budget accounting, context-economy helpers, policy guards and a deterministic evaluation harness. Mission Runtime, durable orchestration and container isolation arrive in M2/M3 (see the [design](DESIGN.md) and [ADR-0009](adr/0009-m11-budget-rollup-and-emergency-limits.md)).
+
+**Status: M1 partial (0.1.1-alpha.0).** The capability list below states what is implemented and verified; the "Known limits" section lists what is deliberately deferred. Do not read this as G1–G8 acceptance.
 
 ## What this alpha includes
 
-- **Budget ledger** — JSONL append-only source of truth with a rebuildable SQLite projection. Every LLM stream reserves budget before dispatch and settles against provider usage; tool calls are counted after completion. Hard caps fail closed with `CAIRNLINE_BUDGET_EXHAUSTED`; soft thresholds are reported. Prices are configured per route in USD per million tokens (micro-USD accounting).
-- **CJK-aware token accounting** — a built-in estimator that charges CJK code points ~1 token each instead of DSH's fixed 4-chars/token heuristic, counts tool schemas and system prompt, and accepts exact per-route tokenizer adapters. Provider usage is recorded for calibration.
-- **Progressive tool disclosure** — core tools stay visible; other tools are hidden per agent via DSH's scoped `tools.restrict()`. The model can call `cairnline_tool_search` with an intent and `cairnline_tool_activate` with the names it needs. This directly reduces resident tool schema tokens in profiles with large MCP catalogs.
+- **Budget ledger** — JSONL append-only source of truth with a rebuildable SQLite projection. Every LLM stream reserves budget before dispatch and settles against provider usage; tool calls are counted after completion.
+  - **Session total (parent) + auxiliary child**: conversation calls use `session:<id>`; auxiliary calls such as `auto-review` and `session-title` use `session:<id>:aux`. The parent's limit covers the whole subtree (`own + aux + any descendants`); the aux child has its own sub-limit, default **20%** of the default session limits (`budget.auxiliaryShare = 0.2`; override per bucket with `budget.auxiliaryLimit`). Historical aux accounts without a stored `parentId` infer the parent from the `:aux` suffix and are also rolled up (no ledger rewrite).
+  - **Hard caps** fail closed with `CAIRNLINE_BUDGET_EXHAUSTED` at the LLM seam (`llm/stream`) only; soft thresholds are reported. Tool calls are **not** denied when token budget is exhausted, so the agent can still inspect the ledger and repair its workspace. Raise limits with `node scripts/budget-admin.mjs raise --session <id> --tokens-in <n>` while Cairnline is unloaded, then reload/restart DSH.
+  - **Defaults (M1.1 emergency values, not benchmarked)**: `tokensIn` 100,000,000, `tokensOut` 2,000,000, `costMicros` 50,000,000, `toolCalls` 5,000, `wallMs` 86,400,000. Aux defaults: 20,000,000 / 400,000 / 10,000,000 / 1,000.
+  - **What is actually enforced today**: `tokensIn`, `tokensOut`, and `toolCalls` (via the next reservation after the count exceeds its limit). `costMicros` is enforced only when a per-route price table is configured (default `prices: {}` means cost is always 0). `wallMs` is computed and shown but is **not** a hard gate in M1.1.
+- **CJK-aware token accounting** — a built-in *estimator* that charges CJK code points ~1 token each instead of DSH's fixed 4-chars/token heuristic, counts tool schemas and system prompt, and accepts per-route tokenizer adapters plus a usage calibrator. **No exact tokenizer ships in the box**, and the G5 ≤3% error target has not been measured yet; provider usage remains the accounting ground truth.
+- **Progressive tool disclosure** — core tools stay visible; other tools are hidden per agent via DSH's scoped `tools.restrict({ deny })`. The deny-list is built from the cumulative union of the host catalog and the agent-scoped catalog (built-ins may be absent from the host view), refreshed on `tools/change`, and fails open when the catalog is incomplete: it never hides a tool it has not observed. `cua_run_code` is part of the default core set. The model can call `cairnline_tool_search` with an intent and `cairnline_tool_activate` with the names it needs.
 - **Policy engine + approval memory** — declarative `allow` / `ask` / `deny` rules over tool names and arguments. Once a human approves an `ask` via DSH's normal approval flow, Cairnline remembers a scoped grant (session + exact argument digest, TTL and use count); grants are persisted, consumed and revocable. Deny rules cannot be granted away.
 - **SSRF guard** — blocks `web_fetch` to loopback, private, link-local, carrier-grade NAT, documentation, benchmark, multicast and reserved ranges, cloud metadata endpoints, local/internal hostnames, non-HTTP(S) schemes, and IPv4-embedded IPv6 transition forms. Optional DNS resolution checks every returned address.
-- **Status tool** — `cairnline_budget` returns the current session's ledger summary.
-- **Evaluation harness** — deterministic offline fixtures compare naive behavior with Cairnline and emit JSON + Markdown reports. In an isolated DSH 0.3.0-rc.2 headless profile with a loopback mock LLM, progressive disclosure reduced resident tools from 27 to 22 and estimated schema tokens from 5583 to 4360 on the same request.
+- **Status tool** — `cairnline_budget` returns the session-total ledger summary (own + auxiliary), the direct conversation spend (`own tokensIn`), and the auxiliary child summary when it exists.
+- **Evaluation harness** — 11 deterministic offline fixtures compare naive behavior with Cairnline and emit JSON + Markdown reports. These are regression fixtures, **not** an A/B benchmark against vanilla DSH. One narrow headless mock run showed progressive disclosure reducing resident tools from 27 to 22 and estimated schema tokens from 5583 to 4360.
 
 ## Usage
 
@@ -20,7 +26,10 @@ Install the bundle into a DSH profile as `@cairnline/bundle` (repository root). 
 - id: cairnline
   config:
     budget:
-      defaultLimit: { tokensIn: 2000000, tokensOut: 500000, toolCalls: 2000, wallMs: 43200000 }
+      defaultLimit: { tokensIn: 100000000, tokensOut: 2000000, toolCalls: 5000, wallMs: 86400000 }
+      auxiliaryPurposes: ['*']
+      auxiliaryShare: 0.2          # aux child sub-limit = 20% of defaultLimit (derived per bucket)
+      auxiliaryLimit: null         # optional explicit overrides, merged over the derived sub-limit
       prices:
         "deepseek-official/deepseek-flash": { inputPerMTok: 0.10, outputPerMTok: 0.30 }
     context:
@@ -34,11 +43,12 @@ Install the bundle into a DSH profile as `@cairnline/bundle` (repository root). 
           match: { contains: { command: "git push" } }
 ```
 
-## Known limits in M1
+## Known limits in M1 / M1.1
 
-- Skill catalog compaction is shipped as pure helpers (`compactSkillCatalog`, `selectSkills`, `renderCompactSkillIndex`) but is not yet wired to replace DSH's built-in skill catalog; the upstream skill tool has no swap seam in 0.3.0-rc.2.
-- SSRF checks the `web_fetch` tool argument at call time. Redirects are followed inside the provider and are not re-validated hop-by-hop in M1; DNS rebinding remains a TOCTOU window.
-- Budget accounts are per session (or a shared account for host-level calls). Mission/evaluation sub-accounts and independent evaluator models are specified (ADR-0005) but arrive with Mission Runtime in M2.
-- The bundle ships as one package with internal modules; splitting into separately published `@cairnline/*` packages is planned once the interfaces stabilize.
-- Real-agent trajectory benchmarks against vanilla DSH are not included yet; M1 reports are deterministic core fixtures.
-- Not a kernel sandbox: file/network/process confinement beyond the policies above is M2/M3 work (container backend is mandatory at M3).
+- **M1 is partial**: skill catalog compaction is library-only (`compactSkillCatalog`, `selectSkills`, `renderCompactSkillIndex`) and not wired into DSH's built-in catalog; exact tokenizer integration and the ≤3% error acceptance are M2 work; real-agent A/B benchmarks against vanilla DSH are not included yet.
+- **Budget scope is per session, not per mission**: mission-level parent account, evaluation sub-account and independent evaluator models (ADR-0005) arrive with Mission Runtime in M2. `costMicros` is nominal unless prices are configured; `wallMs` is display-only in M1.1; `toolCalls` is checked on the next reservation after overrun, not at the exact boundary.
+- **Recovery is manual**: editing `budget.limit_changed` via `scripts/budget-admin.mjs` requires unloading Cairnline or stopping DSH first, then reloading/restarting, because a live process keeps ledger state in memory.
+- **Tool disclosure is fail-open**: if a tool is not yet observed in either catalog, it stays visible until `tools/change` refreshes the catalog. The default core list is configuration, not an automatic derivation.
+- **SSRF**: checks the `web_fetch` tool argument at call time; redirects are followed inside the provider and are not re-validated hop-by-hop; DNS rebinding remains a TOCTOU window.
+- **Single package**: the bundle ships as one package with internal modules; splitting into separately published `@cairnline/*` packages is planned once interfaces stabilize.
+- **Not a kernel sandbox**: file/network/process confinement beyond the policies above is M2/M3 work (container backend is mandatory at M3).

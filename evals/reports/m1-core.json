@@ -1,8 +1,8 @@
 {
   "suite": "m1-core",
   "version": "0.1.0",
-  "startedAt": 1797694345260,
-  "durationMs": 95,
+  "startedAt": 1797698352923,
+  "durationMs": 100,
   "summary": {
     "total": 11,
     "passed": 11,
@@ -15,7 +15,7 @@
       "passed": true,
       "baseline": "allow both reservations (110 tokens, over cap)",
       "cairnline": "first ok, second denied, reserved 80/100",
-      "durationMs": 1
+      "durationMs": 3
     },
     {
       "id": "budget-settle-release",
@@ -23,7 +23,7 @@
       "passed": true,
       "baseline": "reservation of 600 stays held or counts as spend",
       "cairnline": "settled 120, reserved 0, remaining 880",
-      "durationMs": 0
+      "durationMs": 1
     },
     {
       "id": "budget-cost",
@@ -31,7 +31,7 @@
       "passed": true,
       "baseline": "unpriced (0)",
       "cairnline": "$1.80 (1800000 micro-USD)",
-      "durationMs": 1
+      "durationMs": 0
     },
     {
       "id": "eval-subaccounts",
@@ -39,7 +39,7 @@
       "passed": true,
       "baseline": "single shared pool; evaluation can be starved",
       "cairnline": "execution 850/85/8, evaluation 150/15/2",
-      "durationMs": 0
+      "durationMs": 1
     },
     {
       "id": "token-cjk",
@@ -47,7 +47,7 @@
       "passed": true,
       "baseline": "chars/4 = 30",
       "cairnline": "cjk-aware = 117 (117 CJK chars)",
-      "durationMs": 0
+      "durationMs": 1
     },
     {
       "id": "token-tools",
@@ -63,7 +63,7 @@
       "passed": true,
       "baseline": "6 tools resident",
       "cairnline": "3 tools exposed: read, pwsh, kinocut_render",
-      "durationMs": 1
+      "durationMs": 2
     },
     {
       "id": "policy-ssrf",
@@ -71,7 +71,7 @@
       "passed": true,
       "baseline": "allow-all fetch provider",
       "cairnline": "13/13 private targets blocked, 3/3 public allowed",
-      "durationMs": 3
+      "durationMs": 2
     },
     {
       "id": "approval-memory",
@@ -79,7 +79,7 @@
       "passed": true,
       "baseline": "asks every time (or allows forever)",
       "cairnline": "ask → allow → allow → ask; different args: ask",
-      "durationMs": 19
+      "durationMs": 24
     },
     {
       "id": "store-replay",
@@ -87,7 +87,7 @@
       "passed": true,
       "baseline": "projection only sees 0",
       "cairnline": "rebuilt 4 events from log, lastSeq 4",
-      "durationMs": 69
+      "durationMs": 65
     },
     {
       "id": "skill-compact",

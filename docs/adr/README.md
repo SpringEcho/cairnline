@@ -12,6 +12,7 @@
 | [0006](0006-heterogeneous-workers.md) | 异构工人：一等支持非 DSH agent 后端 | Accepted |
 | [0007](0007-workflow-engine.md) | 编排引擎：自研最小持久状态机 | Accepted |
 | [0008](0008-capability-manifest.md) | 能力清单与委派衰减 | Accepted |
+| [0009](0009-m11-budget-rollup-and-emergency-limits.md) | M1.1 预算应急限额、aux 子账户上卷与口径校正 | Accepted |
 
 ## 新增 ADR
 
