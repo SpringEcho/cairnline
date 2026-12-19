@@ -7,6 +7,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ### Added
 - Nothing yet — M2 implementation work starts after M1.
 
+### Fixed
+- CI test step now runs `node --test` with default discovery. Passing the `tests` directory as a positional argument fails on Node 24.24.0 (it is treated as one test entry); the same applies to the local `npm test` / `npm run verify` scripts. CI actions bumped to v5 (Node 24) to remove the Node 20 deprecation warnings.
+
 ## [0.1.0-alpha.0] - 2026-12-19
 
 First installable bundle: `@cairnline/bundle` (single package, zero runtime dependencies, Node >= 24.22.3). M1 quick-win scope.

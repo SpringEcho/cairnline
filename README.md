@@ -75,7 +75,7 @@ git clone https://github.com/SpringEcho/cairnline.git
 dsh plugin --profile web add .\cairnline
 ```
 
-Prefer an isolated profile while evaluating? Create one with `dsh --profile smoke --from-default-profile headless`, install into it, and run `node scripts/eval.mjs` / `node --test tests` in the checkout. Configuration defaults live in [`src/config.js`](src/config.js); override them under the `cairnline` row in your profile patch (see [`docs/DETAIL.md`](docs/DETAIL.md) and [`cordis.patch.yml`](cordis.patch.yml)).
+Prefer an isolated profile while evaluating? Create one with `dsh --profile smoke --from-default-profile headless`, install into it, and run `node scripts/eval.mjs` / `node --test` in the checkout. Configuration defaults live in [`src/config.js`](src/config.js); override them under the `cairnline` row in your profile patch (see [`docs/DETAIL.md`](docs/DETAIL.md) and [`cordis.patch.yml`](cordis.patch.yml)).
 
 What M1 actually does (all verified by tests and the offline eval suite):
 

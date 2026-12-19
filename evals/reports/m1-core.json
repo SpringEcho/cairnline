@@ -1,7 +1,7 @@
 {
   "suite": "m1-core",
   "version": "0.1.0",
-  "startedAt": 1797694074369,
+  "startedAt": 1797694345260,
   "durationMs": 95,
   "summary": {
     "total": 11,
@@ -15,7 +15,7 @@
       "passed": true,
       "baseline": "allow both reservations (110 tokens, over cap)",
       "cairnline": "first ok, second denied, reserved 80/100",
-      "durationMs": 2
+      "durationMs": 1
     },
     {
       "id": "budget-settle-release",
@@ -31,7 +31,7 @@
       "passed": true,
       "baseline": "unpriced (0)",
       "cairnline": "$1.80 (1800000 micro-USD)",
-      "durationMs": 0
+      "durationMs": 1
     },
     {
       "id": "eval-subaccounts",
@@ -39,7 +39,7 @@
       "passed": true,
       "baseline": "single shared pool; evaluation can be starved",
       "cairnline": "execution 850/85/8, evaluation 150/15/2",
-      "durationMs": 1
+      "durationMs": 0
     },
     {
       "id": "token-cjk",
@@ -71,7 +71,7 @@
       "passed": true,
       "baseline": "allow-all fetch provider",
       "cairnline": "13/13 private targets blocked, 3/3 public allowed",
-      "durationMs": 2
+      "durationMs": 3
     },
     {
       "id": "approval-memory",
@@ -79,7 +79,7 @@
       "passed": true,
       "baseline": "asks every time (or allows forever)",
       "cairnline": "ask → allow → allow → ask; different args: ask",
-      "durationMs": 20
+      "durationMs": 19
     },
     {
       "id": "store-replay",
@@ -87,7 +87,7 @@
       "passed": true,
       "baseline": "projection only sees 0",
       "cairnline": "rebuilt 4 events from log, lastSeq 4",
-      "durationMs": 67
+      "durationMs": 69
     },
     {
       "id": "skill-compact",
@@ -95,7 +95,7 @@
       "passed": true,
       "baseline": "6761 bytes full catalog",
       "cairnline": "2671 bytes compact catalog",
-      "durationMs": 1
+      "durationMs": 0
     }
   ]
 }

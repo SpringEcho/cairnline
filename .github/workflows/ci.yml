@@ -18,19 +18,21 @@ jobs:
         node: ['24.x']
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
       - name: Static checks
         run: node scripts/check.mjs
       - name: Unit and integration tests
-        run: node --test tests
+        # No path argument: Node 24 treats a directory argument as a single test
+        # entry, while bare `node --test` discovers **/*.test.js on every Node >= 24.
+        run: node --test
       - name: Deterministic eval suite
         run: node scripts/eval.mjs
       - name: Upload eval reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: eval-reports-${{ matrix.os }}
           path: evals/reports/

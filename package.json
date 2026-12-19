@@ -37,10 +37,10 @@
     }
   },
   "scripts": {
-    "test": "node --test tests",
+    "test": "node --test",
     "eval": "node scripts/eval.mjs",
     "check": "node scripts/check.mjs",
-    "verify": "node scripts/check.mjs && node --test tests && node scripts/eval.mjs"
+    "verify": "node scripts/check.mjs && node --test && node scripts/eval.mjs"
   },
   "keywords": [
     "deepseek-harness",

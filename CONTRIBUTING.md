@@ -44,7 +44,7 @@ By signing off you certify you have the right to submit the contribution under t
 ## Development setup (M1)
 
 - Runtime baseline: Node.js `>=24.22.3` (DSH requires `^24.22.3 || >=26.13.1`). M1 is modern ESM JavaScript with **zero runtime dependencies** beyond Node built-ins (`node:sqlite`, `node:fs`, `node:crypto`, `node:dns`), so there is no build step and no package to install for development.
-- Commands: `node scripts/check.mjs` (syntax + manifest checks), `node --test tests` (unit/integration tests), `node scripts/eval.mjs` (deterministic eval suite; writes `evals/reports/`), or `npm run verify` for all three.
+- Commands: `node scripts/check.mjs` (syntax + manifest checks), `node --test` (unit/integration tests; default discovery), `node scripts/eval.mjs` (deterministic eval suite; writes `evals/reports/`), or `npm run verify` for all three. Do not pass the `tests` directory as a positional argument: Node 24 treats it as a single test entry instead of discovering files.
 - Local development never patches the installed DSH package. For a manual smoke test, create an **isolated** profile (`DSH_HOME=<temp dir>`), install the checkout with `dsh plugin --profile smoke add <checkout>`, and boot that profile. Do not point experiments at your live profile.
 - Secrets never go into the repo, tests, fixtures, logs or screenshots. Use environment variables / the credential broker; `.env*` files are ignored.
 
