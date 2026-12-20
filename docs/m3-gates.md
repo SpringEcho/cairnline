@@ -104,3 +104,9 @@
 - `dispatchConflictTask({...,autoStart=false})`：默认 draft；autoStart:true 在 acceptPlan 后按当前 revision armMission + startMission，返回 started:true、任务 ready；已存在 mission 不重复启动（started:false）。
 - 证据：`tests/conflict-task-dispatch.test.js` 3/3；全仓库测试 150/150。
 - 未实现：自动驱动该 mission、HITL UI/审批、resolver 完成回写；自包含容器后端、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板锁、完整并行修复端到端验收。
+
+### 第十五片：冲突 escalation ↔ conflict mission 关联持久化与解决回写（ADR-0046）
+
+- MergeQueue `conflictMissions` 随 queueFile 持久化；dispatchConflictTask 记录 missionId/taskId/escalationId/state(draft|running)/dispatchedAt/resolvedAt；conflictMissionFor 返回副本；resolver 完成或人工 resolveEscalation 时将关联 mission 标记 resolved + resolvedAt 并保存。
+- 证据：`tests/conflict-task-dispatch.test.js` 4/4；全仓库测试 151/151。
+- 未实现：仅记录/标记 state，不实际完成 MissionRuntime conflict mission 任务；无自动驱动/HITL UI/审批；自包含容器后端、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板锁、完整并行修复端到端验收。

@@ -123,6 +123,7 @@ export class MergeQueue {
     this.integrationPath = path.join(this.worktreeDir, 'integration')
     this.queue = []; this.integrated = []; this.history = []
     this.escalations = []
+    this.conflictMissions = {}
     this.queueFile = options.queueFile ? path.resolve(options.queueFile) : null
     this.lockTimeoutMs = Number.isFinite(options.lockTimeoutMs) ? options.lockTimeoutMs : 3000
     this.lockStaleMs = Number.isFinite(options.lockStaleMs) ? options.lockStaleMs : 60000
@@ -135,6 +136,7 @@ export class MergeQueue {
         if (Array.isArray(saved.integrated)) this.integrated = saved.integrated
         if (Array.isArray(saved.history)) this.history = saved.history
         if (Array.isArray(saved.escalations)) this.escalations = saved.escalations
+        if (saved.conflictMissions && typeof saved.conflictMissions === 'object') this.conflictMissions = saved.conflictMissions
       } catch { /* corrupt queue file starts empty; integration branch remains authoritative */ }
     }
   }
@@ -143,7 +145,7 @@ export class MergeQueue {
     if (!this.queueFile) return
     fs.mkdirSync(path.dirname(this.queueFile), { recursive: true })
     const tmp = `${this.queueFile}.${process.pid}.${Date.now()}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify({ version: 1, targetBranch: this.targetBranch, queue: this.queue, integrated: this.integrated, history: this.history, escalations: this.escalations }, null, 2) + '\n', 'utf8')
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, targetBranch: this.targetBranch, queue: this.queue, integrated: this.integrated, history: this.history, escalations: this.escalations, conflictMissions: this.conflictMissions }, null, 2) + '\n', 'utf8')
     fs.renameSync(tmp, this.queueFile)
   }
 
@@ -155,6 +157,7 @@ export class MergeQueue {
       if (Array.isArray(saved.integrated)) this.integrated = saved.integrated
       if (Array.isArray(saved.history)) this.history = saved.history
       if (Array.isArray(saved.escalations)) this.escalations = saved.escalations
+      if (saved.conflictMissions && typeof saved.conflictMissions === 'object') this.conflictMissions = saved.conflictMissions
     } catch { /* keep current state on corrupt file */ }
   }
 
@@ -216,7 +219,7 @@ export class MergeQueue {
   }
 
   status() {
-    return { queue: this.queue.map((x) => ({ ...x })), integrated: this.integrated.map((x) => ({ ...x })), history: this.history.map((x) => ({ ...x })), escalations: this.escalations.map((x) => ({ ...x })), integrationPath: this.integrationPath, targetBranch: this.targetBranch }
+    return { queue: this.queue.map((x) => ({ ...x })), integrated: this.integrated.map((x) => ({ ...x })), history: this.history.map((x) => ({ ...x })), escalations: this.escalations.map((x) => ({ ...x })), conflictMissions: Object.fromEntries(Object.entries(this.conflictMissions).map(([k, v]) => [k, { ...v }])), integrationPath: this.integrationPath, targetBranch: this.targetBranch }
   }
 
   escalationsList() { return this.escalations.map((x) => ({ ...x })) }
@@ -225,6 +228,7 @@ export class MergeQueue {
     const e = this.escalations.find((x) => x.itemId === String(itemId) && x.status === 'open')
     if (!e) return null
     e.status = 'resolved'; e.resolvedBy = String(resolvedBy); e.note = String(note); e.resolvedAt = at
+    if (this.conflictMissions[String(itemId)]) { this.conflictMissions[String(itemId)].state = 'resolved'; this.conflictMissions[String(itemId)].resolvedAt = at }
     this._save(); return { ...e }
   }
 
@@ -261,7 +265,11 @@ export class MergeQueue {
     const descriptor = this.conflictTaskFor(itemId)
     if (!descriptor) return null
     const missionId = `${missionIdPrefix}-${String(itemId)}`
-    if (runtime.getMission(missionId)) return { missionId, taskId: descriptor.id, descriptor, created: false, started: false }
+    if (runtime.getMission(missionId)) {
+      this.conflictMissions[String(itemId)] = { ...(this.conflictMissions[String(itemId)] ?? {}), missionId, taskId: descriptor.id, escalationId: descriptor.escalationId, state: runtime.getMission(missionId).status === 'draft' ? 'draft' : 'running' }
+      this._save()
+      return { missionId, taskId: descriptor.id, descriptor, created: false, started: false }
+    }
     runtime.createMission({ id: missionId, goal: descriptor.goal, createdBy: 'merge-queue' })
     runtime.acceptPlan(missionId, { tasks: [{ id: descriptor.id, goal: descriptor.goal, maxAttempts: descriptor.maxAttempts }] })
     let started = false
@@ -272,8 +280,12 @@ export class MergeQueue {
       runtime.startMission(missionId, { expectedRevision: runtime.getMission(missionId).revision })
       started = true
     }
+    this.conflictMissions[String(itemId)] = { missionId, taskId: descriptor.id, escalationId: descriptor.escalationId, state: started ? 'running' : 'draft', dispatchedAt: Date.now(), resolvedAt: null }
+    this._save()
     return { missionId, taskId: descriptor.id, descriptor, created: true, started }
   }
+
+  conflictMissionFor(itemId) { const entry = this.conflictMissions[String(itemId)]; return entry ? { ...entry } : null }
 
   /**
    * Try to merge the head of the queue into target. On conflict, calls

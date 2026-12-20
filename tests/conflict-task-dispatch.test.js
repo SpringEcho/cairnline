@@ -40,3 +40,10 @@ test('dispatchConflictTask autoStart:true explicitly arms and starts the conflic
   assert.equal(rt.getMission('auto-two').status, 'running'); assert.equal(rt.getState('auto-two').tasks[0].status, 'ready')
   assert.equal(q.dispatchConflictTask({ runtime: rt, itemId: 'two', missionIdPrefix: 'auto', autoStart: true }).started, false)
 })
+
+test('conflict mission linkage is persisted and marked resolved when resolver or human resolves escalation', async (t) => {
+  const q = setup(t); await q.drain(); const rt = new MissionRuntime({ clock: () => 5000 })
+  q.dispatchConflictTask({ runtime: rt, itemId: 'two' }); const link = q.conflictMissionFor('two'); assert.equal(link.missionId, 'conflict-two'); assert.equal(link.state, 'draft'); assert.equal(link.taskId, 'conflict-task:two')
+  const reopened = new MergeQueue({ repoDir: q.repoDir, targetBranch: q.targetBranch, baseRef: q.baseRef, worktreeDir: q.worktreeDir, queueFile: q.queueFile }); assert.equal(reopened.conflictMissionFor('two').missionId, 'conflict-two'); assert.equal(reopened.status().conflictMissions.two.state, 'draft')
+  await q.drain({ resolve: async ({ worktreePath }) => { fs.writeFileSync(path.join(worktreePath, 'line.txt'), 'line=resolved\n') } }); const resolved = q.conflictMissionFor('two'); assert.equal(resolved.state, 'resolved'); assert.ok(Number.isFinite(resolved.resolvedAt)); assert.equal(new MergeQueue({ repoDir: q.repoDir, targetBranch: q.targetBranch, baseRef: q.baseRef, worktreeDir: q.worktreeDir, queueFile: q.queueFile }).conflictMissionFor('two').state, 'resolved')
+})
