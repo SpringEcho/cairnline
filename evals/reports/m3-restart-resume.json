@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-20T14:13:21.388Z",
+  "kind": "M3 restart/resume acceptance: persisted MissionRuntime events + orphan recovery + epoch retry + worktrees + auto MergeQueue + reopened stores",
+  "pass": true,
+  "checks": {
+    "eventsPersistedBeforeRestart": true,
+    "restartReplayedActiveAttempt": true,
+    "expiredAttemptRecoveredOrphan": true,
+    "staleTaskRetriedWithNewEpoch": true,
+    "bothTasksDoneAfterResume": true,
+    "mergeQueuePersistedAcrossProcesses": true,
+    "reopenedRuntimeCompleted": true,
+    "allBranchesMerged": true,
+    "filesInIntegration": true,
+    "primaryWorktreeUntouched": true
+  },
+  "mission": {
+    "id": "m3-restart",
+    "beforeEvents": 7,
+    "recovery": [
+      "att_93da44f94a6c43c0aba5"
+    ],
+    "oldAttempt": {
+      "id": "att_93da44f94a6c43c0aba5",
+      "status": "orphaned",
+      "epoch": 1
+    },
+    "newAttempt": {
+      "id": "att_98170951220e4660a25f",
+      "status": "settled",
+      "epoch": 2
+    },
+    "driven": {
+      "status": "completed",
+      "maxConcurrent": 2,
+      "mergeResults": [
+        {
+          "id": "a:att_98170951220e4660a25f",
+          "status": "merged"
+        },
+        {
+          "id": "b:att_438fff03cb8c46acb3b7",
+          "status": "merged"
+        }
+      ]
+    },
+    "queue": {
+      "beforeIntegrated": 1,
+      "afterIntegrated": 3,
+      "pending": 0
+    }
+  },
+  "caveat": "Deterministic in-process worker/evaluator (git worktree commits + real persisted files); real DSH host SIGKILL recovery is covered by ADR-0031 smoke; QEMU container real execution is covered by ADR-0056/0060."
+}

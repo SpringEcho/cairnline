@@ -13,6 +13,7 @@ import { BudgetLedger } from './budget/ledger.js'
 import { missionAccountId } from './budget/mission.js'
 import { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 import { MissionRuntime } from './mission/runtime.js'
+import { acquireInstanceLock } from './core/instance-lock.js'
 import { MissionSupervisor } from './mission/supervisor.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
 import { assertWorkflowAuthorized, deniedToolsForAgent } from './mission/workflow-authorization.js'
@@ -52,6 +53,7 @@ export { ContainerWorkerAdapter } from './mission/container-worker.js'
 export { QemuContainerBackend, QemuContainerWorkerAdapter, QemuWorktreeWorkerAdapter, minirootfsToCpio, QEMU_BLOCKED_CODE, verifyQemuBundle, collectWorktreeFiles, applyWorktreeFiles } from './mission/qemu-container.js'
 export { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE } from './mission/local-model.js'
 export { JsonlOutbox, HttpNotifier, CompositeNotifier } from './mission/notifier.js'
+export { acquireInstanceLock, readInstanceLock, INSTANCE_LOCKED_CODE } from './core/instance-lock.js'
 export { ModelRouter, MODEL_UNAVAILABLE_CODE } from './mission/model-router.js'
 export { HttpModelAdapter } from './mission/model-client.js'
 export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES, deniedToolsForAgent, DEFAULT_EVALUATOR_DENIED_TOOLS } from './mission/workflow-authorization.js'
@@ -340,6 +342,8 @@ function toolDefinitions(ctx, deps) {
 export function apply(ctx, rawConfig = {}) {
   const config = normalizeConfig(rawConfig)
   const dataDir = config.dataDir || defaultDataDir()
+  const instanceLock = config.mission?.instanceLock?.enabled === false ? null : acquireInstanceLock({ dataDir, staleMs: config.mission?.instanceLock?.staleMs, samePidTakeover: true })
+  if (instanceLock && typeof ctx.effect === 'function') ctx.effect(() => () => { try { instanceLock.release() } catch { /* already released */ } })
   const ledgerLog = new JsonlLog(path.join(dataDir, 'ledger', 'events.jsonl'))
   const ledgerProjection = new SqliteProjection(path.join(dataDir, 'ledger', 'ledger.sqlite'), { log: ledgerLog })
   if (typeof ctx.effect === 'function') {
@@ -427,6 +431,7 @@ export function apply(ctx, rawConfig = {}) {
   // sees the final decision (same pattern as reminder plugins).
   if (config.context.compactSkillCatalog) {
     ctx.on('agent/pre-step', async (_payload, next) => {
+      if (instanceLock) instanceLock.heartbeat()
       const decision = await next()
       if (!decision || decision.kind === 'reject' || !Array.isArray(decision.messages)) return decision
       const messages = compactSkillCatalogMessages(decision.messages, {

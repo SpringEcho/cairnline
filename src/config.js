@@ -99,6 +99,7 @@ export function defaultConfig() {
     mission: {
       autoRecoverOnStart: true,
       autoRecoverOnHotReload: false,
+      instanceLock: { enabled: true, staleMs: 120000 },
       supervisor: { autoStart: false, intervalMs: 30000 },
       authorization: {
         enabled: false, operatorSessions: [], allowedRoles: {},

@@ -1,0 +1,33 @@
+# M3 验收报告（`0.3.0-beta`）
+
+日期：2026-12-20
+
+## 结论
+
+M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker（CLI/容器）、真实 QEMU microVM 容器后端、本地小模型真实推理、冲突 mission 驱动 + HITL 通知、dataDir 通用实例锁与重启续跑综合验收均已完成并提交。按用户要求，**另一台全新无缓存无网络干净机器的安装测试暂缓**；本机已完成 release zip 构建/校验/全新临时目录解压启动验收。
+
+## 主要验收证据
+
+| 项 | 证据 | 结果 |
+|---|---|---|
+| 并行 DAG driver | `tests/parallel-driver.test.js` | PASS |
+| worktree + MergeQueue + 锁 | `tests/worktree-merge.test.js`、`merge-lock.test.js`、`merge-persistence.test.js`、`merge-escalation.test.js` | PASS |
+| 并行修复（确定性进程内 worker/evaluator） | `evals/reports/m3-parallel-repair.*` | PASS 10/10 |
+| CLI worker / env 白名单 | `tests/cli-adapter*.test.js` | PASS |
+| QEMU microVM 真实容器执行 | `tests/qemu-container.test.js`、`evals/reports/m3-qemu-container.*` | 单测/真实 6/6 PASS |
+| 离线 bundle / release zip | `evals/reports/m3-qemu-container-offline.*`、`m3-qemu-release*.{json,md}` | 构建校验+解压目录真实 QEMU 6/6 PASS |
+| worktree 快照往返 | `evals/reports/m3-qemu-worktree.*` | PASS 4/4 |
+| 容器版并行修复（4 真实 microVM workers） | `evals/reports/m3-qemu-parallel-repair.*` | PASS 8/8 |
+| 本地小模型真实 CPU 推理 | `tests/local-model.test.js`、`evals/reports/m3-local-model.*` | 单测 3/3 / smoke 5/5 PASS |
+| 冲突 mission 真实驱动 + HITL 通知 | `tests/conflict-mission-drive.test.js`、`tests/dashboard-hitl.test.js` | PASS |
+| dataDir 实例锁/租约/fencing | `tests/instance-lock.test.js` | PASS 2/2 |
+| M3 重启续跑综合验收 | `evals/reports/m3-restart-resume.*` | PASS 10/10 |
+
+## 已知边界与暂缓项
+
+- **暂缓（用户指示）**：另一台全新无缓存、无网络、无 QEMU/Alpine 的干净机器安装验收；本机 release zip 从全新解压目录真实启动已验证。
+- QEMU microVM 是比进程沙箱更强的隔离容器，但不是 OCI/Docker 镜像；guest worker 仍为 root（无盘、`-nic none`、256MB 隔离 VM 内）。
+- 运行时资产（QEMU 11.2、Alpine 3.25、llama.cpp b13547、TinyStories-260K）体积大，按脚本 SHA-256 provisioning 到运行目录，不提交 git。
+- TinyStories-260K 是真实本地 GGUF 小模型，用于真实推理 smoke，不是指令跟随助手模型；真实外部 API key 未配置，OpenAI 兼容客户端有本地 HTTP 测试。
+- 冲突 mission 真实完成/通知不会自动 resolve escalation 或代解 git 合并冲突；escalation 仍由真实 resolver/人工 dashboard 处理。
+- 通用实例锁要求所有写入通过插件 apply 或显式 `acquireInstanceLock`；裸脚本/测试直接打开 store 不自动加锁；fencing token 未在每条 JSONL append 强制校验。

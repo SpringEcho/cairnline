@@ -66,6 +66,8 @@
 | [0060](0060-container-parallel-repair-acceptance.md) | QEMU microVM 容器版并行修复端到端验收（M3 退出标准） | Accepted |
 | [0061](0061-local-small-model-runtime.md) | 本地小模型运行时适配 + 真实 CPU 推理 smoke（M3 本地模型） | Accepted |
 | [0062](0062-conflict-mission-driver-hitl-notifier.md) | 冲突 mission 真实驱动完成 + HITL 通知 outbox/webhook | Accepted |
+| [0063](0063-general-instance-lock.md) | dataDir 通用单写者实例锁 + 租约/fencing | Accepted |
+| [0064](0064-m3-restart-acceptance.md) | M3 重启续跑综合验收 + M3 收口 | Accepted（干净机器安装测试按用户指示暂缓） |
 
 ## 新增 ADR
 

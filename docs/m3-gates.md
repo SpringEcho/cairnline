@@ -207,3 +207,14 @@
 - `JsonlOutbox`/`HttpNotifier`/`CompositeNotifier` + MergeQueue notifier：escalation.open 与 conflict_mission.completed 可落 JSONL outbox 或 JSON POST webhook（Bearer/超时/失败结构）；通知失败不破坏任务/队列。
 - 证据：`tests/conflict-mission-drive.test.js` 2/2；文档 ADR-0062。
 - 仍未完成：通用任务板/账本跨进程实例锁与正式租约协议、另一台全新无缓存无网络干净机器从 release zip 安装验收、M3 重启续跑综合验收、M3 验收报告与 0.3.0-beta 发布。
+
+### 通用 dataDir 实例锁 + 租约（ADR-0063）
+
+- `acquireInstanceLock`（src/core/instance-lock.js）：`<dataDir>/.locks/instance.lock` 原子目录锁 + owner token/pid/heartbeat；跨进程冲突 INSTANCE_LOCKED、stale 过期回收、同 pid 热重载安全接管、旧 handle 不误删新锁、assertHeld 检测 INSTANCE_LOCK_LOST。插件 apply 默认启用（mission.instanceLock.enabled，staleMs 120s），ctx.effect 释放，agent/pre-step 刷新 heartbeat。
+- 证据：`tests/instance-lock.test.js` 2/2；`tests/startup-recovery.test.js`、`supervisor-autostart.test.js` apply 路径通过（7/7）。
+
+### M3 重启续跑综合验收 + 收口（ADR-0064）
+
+- `scripts/m3-restart-smoke.mjs`：真实持久化 MissionRuntime events + worktree/MergeQueue queueFile + 实例锁；模拟进程 A 崩溃遗留 active attempt → 进程 B replay + recoverOrphans + epoch 重试 + runParallel 合并 → 进程 C 重开验证持久完成。
+- 实测：**PASS 10/10 checks**，报告 `evals/reports/m3-restart-resume.{json,md}`。
+- 版本升至 `0.3.0-beta`，验收报告 `docs/m3-acceptance.md`。**按用户指示暂缓**另一台全新无缓存无网络干净机器的安装测试（本机 release zip 全新解压目录真实 QEMU smoke 已 PASS 6/6）。

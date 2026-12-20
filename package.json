@@ -1,6 +1,6 @@
 {
   "name": "@cairnline/bundle",
-  "version": "0.3.0-alpha.0",
+  "version": "0.3.0-beta",
   "description": "Cairnline — a durable mission runtime for DeepSeek Harness: M1 quick wins (budget ledger, CJK-aware token accounting, progressive tool disclosure, policy grants, SSRF guard, eval harness).",
   "license": "MIT",
   "type": "module",
@@ -88,7 +88,8 @@
     "smoke:qemu-worktree": "node scripts/m3-qemu-worktree-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle --out evals/reports/m3-qemu-worktree.json",
     "smoke:qemu-parallel-repair": "node scripts/m3-qemu-parallel-repair-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle --out evals/reports/m3-qemu-parallel-repair.json",
     "smoke:local-model": "node scripts/m3-local-model-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/local-model --out evals/reports/m3-local-model.json",
-    "provision:local-model": "node scripts/provision-local-model.mjs"
+    "provision:local-model": "node scripts/provision-local-model.mjs",
+    "smoke:restart": "node scripts/m3-restart-smoke.mjs --out evals/reports/m3-restart-resume.json"
   },
   "keywords": [
     "deepseek-harness",
