@@ -84,7 +84,8 @@
     "build:qemu-bundle": "node scripts/build-qemu-offline-bundle.mjs",
     "smoke:qemu-offline": "node scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle --out evals/reports/m3-qemu-container-offline.json",
     "release:qemu-runtime": "node scripts/package-qemu-release.mjs",
-    "smoke:qemu-release": "node scripts/package-qemu-release.mjs --out-dir D:/dsh/cairnline-runtime/dist"
+    "smoke:qemu-release": "node scripts/package-qemu-release.mjs --out-dir D:/dsh/cairnline-runtime/dist",
+    "smoke:qemu-worktree": "node scripts/m3-qemu-worktree-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle --out evals/reports/m3-qemu-worktree.json"
   },
   "keywords": [
     "deepseek-harness",

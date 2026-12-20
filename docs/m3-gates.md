@@ -182,3 +182,9 @@
 - `scripts/package-qemu-release.mjs`：构建 bundle → tar.exe 打 zip（cairnline-qemu-runtime-0.3.0-alpha.0-win-x64.zip，301,428,438 bytes，SHA-256 614d9103947981ef460cf17f45a5ae27d25d582ec3897c27564baea089db7c7b）→ 解压到全新临时目录 → verifyQemuBundle → 从解压目录真实 QEMU microVM smoke。
 - 实测：`verifiedExtracted=true`，解压后 smoke **PASS 6/6**（Alpine 3.25.0 x86_64、nonLoopbackNics=0、mission completed、evidence=1）；报告 `evals/reports/m3-qemu-release.json`、`m3-qemu-release-smoke.{json,md}`。
 - 仍未完成：另一台全新无缓存机器的干净 runner 安装验收；容器内 worktree 并行修复闭环、本地小模型随包嵌入、HITL 自动驱动/通知、通用任务板/账本锁、M3 重启续跑验收、0.3.0-beta。
+
+### QEMU worktree 快照输入 + guest 文件回传（ADR-0059）
+
+- `collectWorktreeFiles`/`applyWorktreeFiles` + `QemuContainerWorkerAdapter({syncWorktree})`：worktree 文本快照注入 guest `/workspace`（跳过 .git/node_modules/二进制/超限），guest JSON envelope 返回 files，仅 syncWorktree:true 回写且拒绝路径逃逸；修复 workspace 目录 cpio 注入。
+- 实测：`smoke:qemu-worktree` 真实 QEMU guest 读写 worktree 快照并回写共享文件/新文件 → **PASS 4/4**，报告 `evals/reports/m3-qemu-worktree.{json,md}`；单测 `tests/qemu-container.test.js` 6/6。
+- 仍未完成：容器版并行修复自动提交/分支回传 + MergeQueue 端到端、本地小模型随包嵌入/真实推理、HITL 自动通知、通用任务板/账本锁、另一台干净机器从发行件验收、M3 重启综合验收、0.3.0-beta。

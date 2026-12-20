@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-20T13:31:50.983Z",
+  "pass": true,
+  "checks": {
+    "guestReceivedWorktreeSnapshot": true,
+    "sharedFileSyncedToHost": true,
+    "newFileCreatedInHost": true,
+    "dotGitExcluded": true
+  },
+  "runtimeDir": "D:/dsh/cairnline-runtime/qemu-offline-bundle",
+  "worktreeResult": {
+    "shared": "value=guest",
+    "created": "created-in-vm",
+    "files": [
+      "shared.txt",
+      "new.txt"
+    ]
+  },
+  "caveat": "Real QEMU microVM guest; guest returns changed files explicitly in JSON envelope and host applies them only when syncWorktree:true; .git/node_modules/binary files are not injected."
+}

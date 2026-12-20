@@ -29,6 +29,35 @@ export function verifyQemuBundle(bundleDir) {
   return { ok: errors.length === 0, errors, manifest }
 }
 
+/** Collect UTF-8 text worktree files for injection into /workspace (skips .git/node_modules). */
+export function collectWorktreeFiles(rootDir, options = {}) {
+  const root = path.resolve(rootDir); const maxBytes = Number.isFinite(options.maxBytes) ? options.maxBytes : 1024 * 1024; const out = []
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === '.git' || entry.name === 'node_modules') continue
+      const full = path.join(dir, entry.name); const stat = fs.lstatSync(full)
+      if (stat.isSymbolicLink()) continue
+      if (stat.isDirectory()) { walk(full); continue }
+      if (!stat.isFile() || stat.size > maxBytes) continue
+      const buf = fs.readFileSync(full); if (buf.includes(0)) continue // text files only
+      out.push({ name: path.relative(root, full).replace(/\\/g, '/'), data: buf.toString('utf8'), mode: stat.mode & 0o777 })
+    }
+  }
+  walk(root); return out
+}
+
+/** Apply guest-returned files back into a host worktree; rejects traversal/absolute paths. */
+export function applyWorktreeFiles(rootDir, files) {
+  const root = path.resolve(rootDir); const written = []
+  if (!files || typeof files !== 'object' || Array.isArray(files)) throw new TypeError('files must be an object map name -> content')
+  for (const [name, content] of Object.entries(files)) {
+    const rel = String(name).replace(/\\/g, '/'); if (!rel || rel.startsWith('/') || rel.split('/').includes('..') || rel.split('/').includes('.git')) { const e = new Error(`unsafe worktree file path: ${name}`); e.code = 'UNSAFE_WORKTREE_PATH'; throw e }
+    const target = path.resolve(root, rel); if (!target.startsWith(root + path.sep)) { const e = new Error(`unsafe worktree file path: ${name}`); e.code = 'UNSAFE_WORKTREE_PATH'; throw e }
+    fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, typeof content === 'string' ? content : JSON.stringify(content), 'utf8'); written.push(rel)
+  }
+  return written
+}
+
 const pad4 = (n) => (4 - (n % 4)) % 4
 function cpioEntry(name, mode, data, ino) {
   const nameBytes = Buffer.from(`${name}\0`, 'utf8')
@@ -69,7 +98,15 @@ export function minirootfsToCpio(tarGzPath) {
       else if (e.type === '0') emit(e.name, S_IFREG | (e.mode & 0o7777 || 0o644), Buffer.from(e.data))
       else if (e.type === '1') { const t = entries.get(normName(e.link)); if (t && t.type === '0') emit(e.name, S_IFREG | (e.mode & 0o7777 || 0o644), Buffer.from(t.data)) }
     }
-    for (const f of injections) emit(normName(f.name), S_IFREG | (f.mode ?? 0o644), Buffer.from(f.data, 'utf8'))
+    const ensureParentDirs = (name) => {
+      const parts = normName(name).split('/'); parts.pop(); let cur = ''
+      for (const part of parts) { cur = cur ? `${cur}/${part}` : part; if (!byName.has(cur)) emit(cur, S_IFDIR | 0o755, Buffer.alloc(0)) }
+    }
+    for (const f of injections) {
+      const name = normName(f.name)
+      if (f.type === 'dir') { if (!byName.has(name)) emit(name, S_IFDIR | 0o755, Buffer.alloc(0)); continue }
+      ensureParentDirs(name); emit(name, S_IFREG | (f.mode ?? 0o644), Buffer.from(f.data, 'utf8'))
+    }
     chunks.push(cpioEntry('TRAILER!!!', 0, Buffer.alloc(0), 0))
     return Buffer.concat(chunks)
   } }
@@ -105,7 +142,7 @@ export class QemuContainerBackend {
     const status = this.requireOrBlock()
     if (typeof script !== 'string' || !script) throw new TypeError('QemuContainerBackend.run requires a worker script string')
     if (!this._cpio) this._cpio = minirootfsToCpio(this.rootfs)
-    const injections = [{ name: 'init', mode: 0o755, data: INIT_SCRIPT }, { name: 'worker.sh', mode: 0o755, data: script.replace(/\r\n/g, '\n') }, { name: 'input.json', mode: 0o644, data: JSON.stringify(input) }, { name: 'workspace', mode: 0o755, data: '' }]
+    const injections = [{ name: 'init', mode: 0o755, data: INIT_SCRIPT }, { name: 'worker.sh', mode: 0o755, data: script.replace(/\r\n/g, '\n') }, { name: 'input.json', mode: 0o644, data: JSON.stringify(input) }, { name: 'workspace', type: 'dir' }]
     for (const f of worktreeFiles ?? []) injections.push({ name: `workspace/${normName(f.name)}`, mode: f.mode ?? 0o644, data: f.data ?? '' })
     const initrd = zlib.gzipSync(this._cpio.toCpio(injections)); const initrdPath = path.join(os.tmpdir(), `cairnline-initrd-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.cpio.gz`); fs.writeFileSync(initrdPath, initrd)
     const args = ['-accel', 'tcg,thread=multi', '-m', String(memoryMb), '-smp', '1', '-nic', 'none', '-nographic', '-no-reboot', '-kernel', this.kernelPath, '-initrd', initrdPath, '-append', 'console=ttyS0 rdinit=/init quiet panic=-1']
@@ -133,13 +170,19 @@ export class QemuContainerWorkerAdapter {
     if (typeof options.script !== 'string' || !options.script) throw new TypeError('QemuContainerWorkerAdapter requires script')
     this.backend = options.backend; this.script = options.script; this.id = options.id ?? 'qemu-container-worker'
     this.permanentOnNonZero = options.permanentOnNonZero === true
+    this.syncWorktree = options.syncWorktree === true
   }
   async run(input = {}) {
     const payload = { missionId: input.missionId ?? null, task: input.task ?? null, attempt: input.attempt ?? null, handoff: input.handoff ?? null }
-    const r = await this.backend.run({ script: this.script, input: payload, timeoutMs: input.timeoutMs, memoryMb: input.memoryMb })
+    const worktreeFiles = input.worktreePath && fs.existsSync(input.worktreePath) ? collectWorktreeFiles(input.worktreePath) : []
+    const r = await this.backend.run({ script: this.script, input: payload, worktreeFiles, timeoutMs: input.timeoutMs, memoryMb: input.memoryMb })
     if (r.exitCode !== 0) { const e = new Error(`QEMU worker script exited ${r.exitCode}: ${r.output.slice(-500)}`); e.code = 'QEMU_WORKER_NONZERO'; e.exitCode = r.exitCode; e.classification = this.permanentOnNonZero ? 'permanent' : 'transient'; throw e }
     const trimmed = r.output.trim(); let parsed = null; try { parsed = trimmed ? JSON.parse(trimmed) : null } catch {}
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && ('output' in parsed || 'handoff' in parsed || 'checkpoint' in parsed)) return { output: parsed.output ?? null, handoff: parsed.handoff ?? null, checkpoint: parsed.checkpoint ?? null, raw: r }
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && ('output' in parsed || 'handoff' in parsed || 'checkpoint' in parsed || 'files' in parsed)) {
+      const files = parsed.files && typeof parsed.files === 'object' ? parsed.files : null
+      if (files && this.syncWorktree && input.worktreePath) applyWorktreeFiles(input.worktreePath, files)
+      return { output: parsed.output ?? null, handoff: parsed.handoff ?? null, checkpoint: parsed.checkpoint ?? null, files, raw: r }
+    }
     return { output: parsed ?? (trimmed || null), handoff: null, checkpoint: null, raw: r }
   }
 }
