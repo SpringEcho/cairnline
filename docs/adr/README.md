@@ -39,6 +39,7 @@
 | [0033](0033-worktree-merge-queue.md) | worktree 工人隔离 + MergeQueue 串行集成（M3 第二片） | Accepted |
 | [0034](0034-durable-merge-queue-auto-wiring.md) | MergeQueue 持久化 + 并行 Driver 自动入队（M3 第三片） | Accepted |
 | [0035](0035-cli-worker-adapter.md) | CliWorkerAdapter 非 DSH 外部 CLI worker（M3 第四片） | Accepted |
+| [0036](0036-container-backend-probe.md) | 容器后端能力探测与显式 blocked 语义（M3 第五片） | Accepted |
 
 ## 新增 ADR
 

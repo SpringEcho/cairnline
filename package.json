@@ -68,7 +68,8 @@
     "eval:parallel-driver": "node scripts/eval.mjs --suite evals/suites/m3-parallel-driver.mjs",
     "eval:worktree-merge": "node scripts/eval.mjs --suite evals/suites/m3-worktree-merge.mjs",
     "eval:merge-persistence": "node scripts/eval.mjs --suite evals/suites/m3-merge-persistence.mjs",
-    "eval:cli-adapter": "node scripts/eval.mjs --suite evals/suites/m3-cli-adapter.mjs"
+    "eval:cli-adapter": "node scripts/eval.mjs --suite evals/suites/m3-cli-adapter.mjs",
+    "eval:container-backend": "node scripts/eval.mjs --suite evals/suites/m3-container-backend.mjs"
   },
   "keywords": [
     "deepseek-harness",

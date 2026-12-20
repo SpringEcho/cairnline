@@ -46,6 +46,7 @@ export { buildStructuredCompaction, buildMissionCompaction } from './mission/str
 export { buildDashboardState, renderDashboardHtml, createDashboardServer } from './ui/dashboard.js'
 export { WorktreeManager, MergeQueue } from './mission/worktree.js'
 export { CliWorkerAdapter } from './mission/cli-adapter.js'
+export { ContainerBackend, probeContainerRuntime, CONTAINER_BLOCKED_CODE } from './mission/container.js'
 export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES, deniedToolsForAgent, DEFAULT_EVALUATOR_DENIED_TOOLS } from './mission/workflow-authorization.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { AdaptiveCalibration } from './context/calibration.js'

@@ -43,3 +43,9 @@
 - `CliWorkerAdapter`：spawn 外部 CLI，stdin + `CAIRNLINE_INPUT` 传 `{missionId,task,attempt,handoff}`；解析 JSON 信封/纯文本/空输出；非零退出 `CLI_EXIT_NONZERO`（transient 默认/permanentOnNonZero 可配）、超时 SIGKILL `CLI_TIMEOUT`、spawn 错误 permanent；可直接作为 `MissionDriver.runParallel`/`runUntilIdle` 的 worker。
 - 证据：`tests/cli-adapter.test.js` 4/4；`evals/suites/m3-cli-adapter.mjs` 4/4 → `evals/reports/m3-cli-adapter.{json,md}`；全仓库测试 121/121。
 - 未实现：ACP/HTTP/容器 adapter、能力声明/凭据透传/审批、CLI 参数投递与流式进度、容器后端、本地小模型/外部 API、多进程锁。
+
+### 第五片：容器后端能力探测 + 显式 blocked（ADR-0036）
+
+- `probeContainerRuntime({runner,candidates})` 依次 `<cmd> --version`，首个可用返回 runtime/version；全部不可用返回 `blocked:true, code:CONTAINER_RUNTIME_UNAVAILABLE, reason` 与 checked；runner 抛错不逃逸。`ContainerBackend.status()` 缓存结果，`requireOrBlock()` 不可用时抛结构化错误（code/blocked/status:image,required），绝不静默 in-place 降级。
+- 证据：`tests/container-backend.test.js` 4/4；`evals/suites/m3-container-backend.mjs` 4/4 → `evals/reports/m3-container-backend.{json,md}`；全仓库测试 125/125。
+- **未实现**：自包含容器运行时/镜像模板随安装目录交付、容器内实际执行/隔离参数、容器 adapter、无全局 Docker 干净机器验收、plugin 调度阻塞接入；冲突任务/HITL、多进程锁、本地小模型/外部 API。
