@@ -47,3 +47,10 @@ test('conflict mission linkage is persisted and marked resolved when resolver or
   const reopened = new MergeQueue({ repoDir: q.repoDir, targetBranch: q.targetBranch, baseRef: q.baseRef, worktreeDir: q.worktreeDir, queueFile: q.queueFile }); assert.equal(reopened.conflictMissionFor('two').missionId, 'conflict-two'); assert.equal(reopened.status().conflictMissions.two.state, 'draft')
   await q.drain({ resolve: async ({ worktreePath }) => { fs.writeFileSync(path.join(worktreePath, 'line.txt'), 'line=resolved\n') } }); const resolved = q.conflictMissionFor('two'); assert.equal(resolved.state, 'draft'); assert.equal(resolved.escalationResolved, true); assert.equal(resolved.completionAuthority, 'mission-runtime'); assert.ok(Number.isFinite(resolved.resolvedAt)); const reopenedAfterResolve = new MergeQueue({ repoDir: q.repoDir, targetBranch: q.targetBranch, baseRef: q.baseRef, worktreeDir: q.worktreeDir, queueFile: q.queueFile }).conflictMissionFor('two'); assert.equal(reopenedAfterResolve.state, 'draft'); assert.equal(reopenedAfterResolve.escalationResolved, true)
 })
+
+test('dispatchConflictTask respects queueFile lock and throws QUEUE_LOCKED without creating a mission', async (t) => {
+  const q = setup(t); await q.drain(); const rt = new MissionRuntime({ clock: () => 5000 }); const lock = q.lockPath; fs.mkdirSync(lock, { recursive: true }); q.lockTimeoutMs = 40
+  assert.throws(() => q.dispatchConflictTask({ runtime: rt, itemId: 'two' }), (e) => e.code === 'QUEUE_LOCKED')
+  assert.equal(rt.listMissions().length, 0)
+  fs.rmSync(lock, { recursive: true, force: true }); const r = q.dispatchConflictTask({ runtime: rt, itemId: 'two' }); assert.equal(r.created, true); assert.equal(rt.getMission('conflict-two').status, 'draft')
+})

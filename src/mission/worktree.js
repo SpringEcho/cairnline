@@ -274,6 +274,10 @@ export class MergeQueue {
    */
   dispatchConflictTask({ runtime, itemId, missionIdPrefix = 'conflict', autoStart = false } = {}) {
     if (!runtime || typeof runtime.createMission !== 'function' || typeof runtime.getMission !== 'function') throw new TypeError('dispatchConflictTask requires runtime')
+    return this._withSyncLock(() => this._dispatchConflictTaskUnlocked({ runtime, itemId, missionIdPrefix, autoStart }))
+  }
+
+  _dispatchConflictTaskUnlocked({ runtime, itemId, missionIdPrefix = 'conflict', autoStart = false } = {}) {
     const descriptor = this.conflictTaskFor(itemId)
     if (!descriptor) return null
     const missionId = `${missionIdPrefix}-${String(itemId)}`

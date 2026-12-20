@@ -158,3 +158,9 @@
 - CLI worker 默认 env 白名单、inheritEnv 过滤 secret；Dashboard resolve 需随机 token + Origin/Sec-Fetch-Site，resolveEscalation 锁内 reload/save；ContainerWorkerAdapter 镜像 digest（默认）、非 root user、--cap-drop ALL、extraArgs allowlist（--env/--label/--ulimit/--tmpfs）；conflictMission 解决只标 escalationResolved 不改 state（完成权威仍 MissionRuntime）；热重载不再自动 orphan（autoRecoverOnHotReload 默认 false；global boot registry per dataDir）。
 - 证据：定向 6 文件 18/18；目标全仓库 166（CI 复核）；ADR-0054。
 - 仍未解决：自包含容器运行时/真实执行验收、通用任务板/账本锁、本地小模型随包嵌入、真实 conflict mission 驱动/HITL 通知等。
+
+### P1 一致性续修（ADR-0055）
+
+- `dispatchConflictTask` 纳入 queueFile 锁（持锁 QUEUE_LOCKED 不创建 mission，释放后成功）；`scripts/dashboard.mjs` 新增 --merge-queue-file/--repo-dir/--worktree-dir/--target-branch 并自动挂载 MergeQueue，HITL 表单带随机 token。
+- 证据：`tests/conflict-task-dispatch.test.js` 5/5；文档 ADR-0055。
+- 仍未解决：自包含容器运行时/真实执行验收（M3 硬阻塞）、通用任务板/账本实例锁、本地小模型随包嵌入、真实 conflict mission 驱动/HITL 通知。
