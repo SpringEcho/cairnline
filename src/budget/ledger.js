@@ -348,7 +348,7 @@ export class BudgetLedger {
    * Reserve budget before an operation. Fails closed when any bucket would exceed its limit.
    * @param {string} accountId
    * @param {Record<string, number>} buckets
-   * @param {{meta?: Record<string, unknown>}} [options]
+   * @param {{meta?: Record<string, unknown>, enforce?: boolean}} [options]
    */
   reserve(accountId, buckets, options = {}) {
     const account = this.ensureAccount(accountId)
@@ -359,7 +359,9 @@ export class BudgetLedger {
     }
     // Check the requesting account and every ancestor. Parent limits cover the
     // whole subtree, so conversation and auxiliary spend share one total cap.
-    for (const scope of this._ancestorChain(account)) {
+    // enforce:false is advisory mode: the reservation is still recorded and
+    // settled, but limits do not block the operation (ADR-0011).
+    for (const scope of options.enforce === false ? [] : this._ancestorChain(account)) {
       const settled = this._subtreeBuckets(scope.id, 'settled')
       const reserved = this._subtreeBuckets(scope.id, 'reserved')
       for (const bucket of RESERVABLE_BUCKETS) {

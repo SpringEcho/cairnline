@@ -30,6 +30,9 @@ export function defaultConfig() {
     dataDir: '',
     budget: {
       enabled: true,
+      // 'advisory' (default): ledger records and settles every call, but limits
+      // never block the model stream. 'enforce': hard caps are opt-in.
+      mode: 'advisory',
       defaultLimit: { ...DEFAULT_BUDGET_LIMITS },
       softRatio: 0.8,
       // Auxiliary model calls (auto-review, session-title, ...) get their own
@@ -68,6 +71,7 @@ export function defaultConfig() {
  */
 export function normalizeConfig(raw) {
   const merged = mergeDeep(defaultConfig(), raw ?? {})
+  merged.budget.mode = merged.budget.mode === 'enforce' ? 'enforce' : 'advisory'
   // Auxiliary child account: 20% of the session envelope by default; explicit
   // per-bucket overrides merge over that derived sub-limit. The parent session
   // account remains the combined total caps for own + auxiliary spend.

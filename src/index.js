@@ -131,6 +131,7 @@ function toolDefinitions(ctx, deps) {
       const remaining = status.remaining
       const summary = [
         `account=${account} (session total: own + auxiliary)`,
+        `mode=${config.budget.mode === 'enforce' ? 'enforce' : 'advisory'}${config.budget.mode === 'enforce' ? '' : ' (limits shown for information only; not enforced)'}`,
         `tokensIn settled/reserved/remaining: ${status.settled.tokensIn}/${status.reserved.tokensIn}/${remaining.tokensIn ?? 'unlimited'}`,
         `tokensOut settled/reserved/remaining: ${status.settled.tokensOut}/${status.reserved.tokensOut}/${remaining.tokensOut ?? 'unlimited'}`,
         `own tokensIn settled/reserved: ${status.ownSettled?.tokensIn ?? status.settled.tokensIn}/${status.ownReserved?.tokensIn ?? status.reserved.tokensIn}`,
@@ -222,7 +223,7 @@ export function apply(ctx, rawConfig = {}) {
       const reservation = ledger.reserve(accountId, {
         tokensIn: estimate.promptTokens,
         tokensOut: maxOut,
-      }, { meta: { route, purpose } })
+      }, { meta: { route, purpose }, enforce: config.budget.mode === 'enforce' })
       if (!reservation.ok) {
         const error = new Error(`[cairnline] ${reservation.reason} (${purpose} account ${accountId}; raise the limit with scripts/budget-admin.mjs, then reload or restart DSH)`)
         error.code = 'CAIRNLINE_BUDGET_EXHAUSTED'

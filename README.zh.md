@@ -77,7 +77,7 @@ dsh plugin --profile web add .\cairnline
 
 M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已验收）：
 
-- **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算。对话账户 `session:<id>` 是总信封；辅助调用（`auto-review`、`session-title` 等）记入子账户 `session:<id>:aux`（默认子限额为主限额的 20%），并上卷到总额。硬上限只在 LLM 预留处拦截；恢复靠 `scripts/budget-admin.mjs` 人工调限后重载。M1.1 默认 `tokensIn 100M / tokensOut 2M`（应急值）；`costMicros` 默认未配置价目表时不生效，`wallMs` 在 M1.1 仅展示。工具：`cairnline_budget`。
+- **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算。**默认 `budget.mode: advisory`：账本照常记录并显示限额/压力，但不拦截模型流。** 需要硬上限时显式设 `budget.mode: enforce`；此时对话账户 `session:<id>` 是总信封，辅助调用（`auto-review`、`session-title` 等）记入子账户 `session:<id>:aux`（默认子限额为主限额的 20%）并上卷到总额。硬上限（仅 enforce 模式）只在 LLM 预留处拦截；恢复靠 `scripts/budget-admin.mjs` 人工调限后重载。默认 `tokensIn 100M / tokensOut 2M`（应急值）；`costMicros` 默认未配置价目表时不生效，`wallMs` 在 M1.1 仅展示。工具：`cairnline_budget`。
 - **CJK 感知的 token 计量**——内建的是*估算器*（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔 tokenizer 适配器与用量校准。**默认不带精确 tokenizer**，≤3% 误差目标尚未测量；提供方用量仍是记账真值。
 - **工具渐进披露**——核心工具保留可见；其余已观测工具用 fail-open deny-list 隐藏（host ∪ agent 作用域目录并集，`tools/change` 刷新）——这是 live 热加载时 allow-list 用残缺目录把 115 个工具砍到 4 个之后的事故修复。隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活。隔离 headless profile 中常驻工具 27→22、估算 schema token 5583→4360，属窄验证不是总体基准。skill 目录压缩仍只是库函数。
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。

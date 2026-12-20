@@ -138,13 +138,13 @@ test('plugin charges actual provider usage and settles reservations', async (t) 
   assert.match(status.summary, /tokensOut settled\/reserved\/remaining: 20\/0\//)
 })
 
-test('plugin refuses a model stream when the reservation exceeds the hard cap', async (t) => {
+test('plugin refuses a model stream when the reservation exceeds the hard cap in enforce mode', async (t) => {
   const dir = tmp(t, 'cap')
   const ctx = new FakeCtx([])
   t.after(() => cleanup(ctx, dir))
   apply(ctx, baseConfig(dir, {
     context: { progressiveTools: false },
-    budget: { defaultLimit: { tokensIn: 2, tokensOut: 1000 }, defaultMaxOutputTokens: 100 },
+    budget: { mode: 'enforce', defaultLimit: { tokensIn: 2, tokensOut: 1000 }, defaultMaxOutputTokens: 100 },
   }))
   const [stream] = ctx.listeners.get('llm/stream')
   assert.throws(() => stream({
@@ -158,6 +158,29 @@ test('plugin refuses a model stream when the reservation exceeds the hard cap', 
   const decision = await pre({ name: 'pwsh', arguments: { command: 'echo ok' }, callId: 'c-recover', agent: { session: { id: 's-cap' } } }, async () => { nextCalls++; return { kind: 'allow' } })
   assert.equal(decision.kind, 'allow')
   assert.equal(nextCalls, 1)
+})
+
+test('advisory mode (default) records an over-limit reservation without blocking the stream', async (t) => {
+  const dir = tmp(t, 'advisory')
+  const ctx = new FakeCtx([])
+  t.after(() => cleanup(ctx, dir))
+  apply(ctx, baseConfig(dir, {
+    context: { progressiveTools: false },
+    budget: { defaultLimit: { tokensIn: 2, tokensOut: 1000 }, defaultMaxOutputTokens: 100 },
+  }))
+  const [stream] = ctx.listeners.get('llm/stream')
+  const options = { provider: 'p', model: 'm', sessionId: 's-advisory', messages: [{ role: 'user', content: 'this prompt is longer than two tokens' }] }
+  const iterable = stream(options, () => (async function* () {
+    yield { type: 'usage', usage: { inputTokens: 50, outputTokens: 10 } }
+  })())
+  const chunks = []
+  for await (const chunk of iterable) chunks.push(chunk.type)
+  assert.deepEqual(chunks, ['usage'])
+  const log = fs.readFileSync(path.join(dir, 'ledger', 'events.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  assert.equal(log.filter((event) => event.type === 'budget.reserved').length, 1)
+  assert.equal(log.filter((event) => event.type === 'budget.settled').length, 1)
+  const summary = (await ctx.tool('cairnline_budget').execute({}, { agent: { session: { id: 's-advisory' } } })).summary
+  assert.match(summary, /mode=advisory \(limits shown for information only; not enforced\)/)
 })
 
 test('tools/pre-execute denies private web_fetch and allows public URLs through next()', async (t) => {
@@ -229,6 +252,7 @@ test('plugin does not remember rejected approvals and does not leak grants acros
 
 test('auxiliary limit defaults to a 20% child sub-limit and explicit overrides merge', () => {
   const derived = normalizeConfig({ budget: { defaultLimit: { tokensIn: 1000, tokensOut: 500, toolCalls: 10 } } })
+  assert.equal(derived.budget.mode, 'advisory')
   assert.equal(derived.budget.auxiliaryShare, 0.2)
   assert.equal(derived.budget.auxiliaryLimit.tokensIn, 200)
   assert.equal(derived.budget.auxiliaryLimit.tokensOut, 100)

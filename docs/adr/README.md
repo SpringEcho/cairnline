@@ -14,6 +14,7 @@
 | [0008](0008-capability-manifest.md) | 能力清单与委派衰减 | Accepted |
 | [0009](0009-m11-budget-rollup-and-emergency-limits.md) | M1.1 预算应急限额、aux 子账户上卷与口径校正 | Accepted |
 | [0010](0010-m1-closure-and-m2-gates.md) | M1 收口为 M1.1 可用版；剩余退出项转为 M2 门禁 | Accepted |
+| [0011](0011-budget-advisory-by-default.md) | 预算默认改为 advisory（只记账不硬拦），硬上限 opt-in | Accepted |
 
 ## 新增 ADR
 
