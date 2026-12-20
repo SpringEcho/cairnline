@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、CJK 感知 token 计量、fail-open 工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md)，G1 技能目录压缩已有本地 DSH 证据（种子技能集目录 1150 → 396 估算 token；按需加载已验证）待评审；精确 tokenizer/≤3% 误差验收、真实 vanilla DSH A/B 基线（含 ≥40 万 token 长会话 + auto-review）与成本账仍是 **M2 强制门禁**，不计为已完成。当前门禁状态见 [docs/m2-gates.md](docs/m2-gates.md)。G1–G8 尚未达成。
+> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、带自适应校准的 CJK 感知 token 计量、fail-open 工具/技能渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0013](docs/adr/0013-m2-gate-decisions-and-g3-baseline.md)：**G1 已通过**（种子技能集目录 1150 → 396 估算 token；按需加载已验证；自动 top-k 与精确 tokenizer 放未来版本），**G2 按平均误差口径通过**（校准后 conversation 0.77%、auto-review 1.92% MAE；单次离群已记录），**G3 已产出真实 provider 基线**（2.25M 字符长会话 + auto-review，最大请求约 44.6 万输入 token；大 MCP 目录 107 → 22 常驻工具；两边均完成 G3_OK）。G3 仍需补恢复率、带价目表的货币成本与专门安全拒绝用例后正式关闭；**G4（真实成本账 + mission 父账户）是剩余主要门禁**。当前状态见 [docs/m2-gates.md](docs/m2-gates.md)。G1–G8 尚未达成。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -83,7 +83,7 @@ M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已�
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
 - **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。
 
-alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；skill 目录压缩已接线并有本地 G1 证据，待评审确认“top-k”口径；缺精确 tokenizer/≤3% 验收，已转入 M2 门禁；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；没有真实 vanilla DSH A/B 轨迹基准，已列为 M2 门禁。
+alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；G1 技能目录压缩已按 A 口径通过，自动 top-k 检索放未来版本；G2 均值误差目标经自适应校准达标，精确 tokenizer 与单次离群边界属未来工作；G3 真实基线已产出，但恢复率、带价目表的货币成本与专门安全拒绝用例仍待补；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；G4 mission 父账户未开始。
 
 ## 路线图
 

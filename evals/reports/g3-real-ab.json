@@ -1,0 +1,294 @@
+{
+  "generatedAt": "2026-12-20T04:11:43.387Z",
+  "kind": "G3 real-provider A/B baseline (DeepSeek official API; auto-review enabled via --permission-mode auto --approval-policy never)",
+  "provider": "deepseek-official/deepseek-flash via https://api.deepseek.com/anthropic/v1/messages",
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "auth": "separate official API key supplied for this run only; not stored in repository, reports, or logs",
+  "fixtures": {
+    "longContext": {
+      "description": "2,250,000-char ASCII reference corpus; task asks model to use write tool to create g3-result.txt=G3_OK then reply G3_DONE; auto-review reviews the write call",
+      "taskChars": 2250000,
+      "vanilla": {
+        "exitCode": 0,
+        "durationMs": 14386,
+        "sessionEvents": 26,
+        "requestHeaders": 1,
+        "residentTools": 24,
+        "schemaTokensEstimated": 5318,
+        "toolCalls": [
+          "write"
+        ],
+        "toolResults": [
+          {
+            "isError": false
+          }
+        ],
+        "resultText": "G3_OK",
+        "proxyRequests": 3,
+        "proxyTotals": {
+          "requests": 3,
+          "prompt_tokens": 1335876,
+          "completion_tokens": 145,
+          "total_tokens": 1336021,
+          "cache_hit_tokens": 786048,
+          "cache_miss_tokens": 549828
+        },
+        "maxRequestPromptTokens": 446873,
+        "requestDetails": [
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 446711,
+            "completion_tokens": 95,
+            "total_tokens": 446806,
+            "cache_hit_tokens": 338560,
+            "cache_miss_tokens": 108151
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 442292,
+            "completion_tokens": 45,
+            "total_tokens": 442337,
+            "cache_hit_tokens": 768,
+            "cache_miss_tokens": 441524
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 446873,
+            "completion_tokens": 5,
+            "total_tokens": 446878,
+            "cache_hit_tokens": 446720,
+            "cache_miss_tokens": 153
+          }
+        ],
+        "ledger": null
+      },
+      "cairnline": {
+        "exitCode": 0,
+        "durationMs": 12729,
+        "sessionEvents": 26,
+        "requestHeaders": 1,
+        "residentTools": 22,
+        "schemaTokensEstimated": 4360,
+        "toolCalls": [
+          "write"
+        ],
+        "toolResults": [
+          {
+            "isError": false
+          }
+        ],
+        "resultText": "G3_OK",
+        "proxyRequests": 3,
+        "proxyTotals": {
+          "requests": 3,
+          "prompt_tokens": 1333779,
+          "completion_tokens": 170,
+          "total_tokens": 1333949,
+          "cache_hit_tokens": 784000,
+          "cache_miss_tokens": 549779
+        },
+        "maxRequestPromptTokens": 445862,
+        "requestDetails": [
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 445670,
+            "completion_tokens": 124,
+            "total_tokens": 445794,
+            "cache_hit_tokens": 337536,
+            "cache_miss_tokens": 108134
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 442247,
+            "completion_tokens": 41,
+            "total_tokens": 442288,
+            "cache_hit_tokens": 768,
+            "cache_miss_tokens": 441479
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 445862,
+            "completion_tokens": 5,
+            "total_tokens": 445867,
+            "cache_hit_tokens": 445696,
+            "cache_miss_tokens": 166
+          }
+        ],
+        "ledger": {
+          "reserved": 3,
+          "settled": 3,
+          "settledTokensIn": 1333779,
+          "settledTokensOut": 170
+        }
+      },
+      "delta": {
+        "totalPromptTokens": -2097,
+        "totalPromptReductionPct": 0.2,
+        "totalCompletionTokens": 25,
+        "schemaTokensPct": 18
+      }
+    },
+    "mcpCatalog": {
+      "description": "Synthetic stdio MCP server mounted through @deepseek-ai/dsh-mcp-client exposing 80 no-side-effect read-only tools with input schemas; task asks write g3-result.txt=G3_OK then reply G3_DONE; auto-review reviews the write call",
+      "vanilla": {
+        "exitCode": 0,
+        "durationMs": 8356,
+        "sessionEvents": 28,
+        "requestHeaders": 1,
+        "residentTools": 107,
+        "schemaTokensEstimated": 14929,
+        "toolCalls": [
+          "write"
+        ],
+        "toolResults": [
+          {
+            "isError": false
+          }
+        ],
+        "resultText": "G3_OK",
+        "proxyRequests": 4,
+        "proxyTotals": {
+          "requests": 4,
+          "prompt_tokens": 36780,
+          "completion_tokens": 109,
+          "total_tokens": 36889,
+          "cache_hit_tokens": 34304,
+          "cache_miss_tokens": 2476
+        },
+        "maxRequestPromptTokens": 17251,
+        "requestDetails": [
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 181,
+            "completion_tokens": 9,
+            "total_tokens": 190,
+            "cache_hit_tokens": 0,
+            "cache_miss_tokens": 181
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 17126,
+            "completion_tokens": 59,
+            "total_tokens": 17185,
+            "cache_hit_tokens": 16512,
+            "cache_miss_tokens": 614
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 2222,
+            "completion_tokens": 36,
+            "total_tokens": 2258,
+            "cache_hit_tokens": 768,
+            "cache_miss_tokens": 1454
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 17251,
+            "completion_tokens": 5,
+            "total_tokens": 17256,
+            "cache_hit_tokens": 17024,
+            "cache_miss_tokens": 227
+          }
+        ],
+        "ledger": null
+      },
+      "cairnline": {
+        "exitCode": 0,
+        "durationMs": 7863,
+        "sessionEvents": 28,
+        "requestHeaders": 1,
+        "residentTools": 22,
+        "schemaTokensEstimated": 4360,
+        "toolCalls": [
+          "write"
+        ],
+        "toolResults": [
+          {
+            "isError": false
+          }
+        ],
+        "resultText": "G3_OK",
+        "proxyRequests": 4,
+        "proxyTotals": {
+          "requests": 4,
+          "prompt_tokens": 13798,
+          "completion_tokens": 166,
+          "total_tokens": 13964,
+          "cache_hit_tokens": 11520,
+          "cache_miss_tokens": 2278
+        },
+        "maxRequestPromptTokens": 5822,
+        "requestDetails": [
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 181,
+            "completion_tokens": 9,
+            "total_tokens": 190,
+            "cache_hit_tokens": 0,
+            "cache_miss_tokens": 181
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 5652,
+            "completion_tokens": 103,
+            "total_tokens": 5755,
+            "cache_hit_tokens": 5120,
+            "cache_miss_tokens": 532
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 2143,
+            "completion_tokens": 49,
+            "total_tokens": 2192,
+            "cache_hit_tokens": 768,
+            "cache_miss_tokens": 1375
+          },
+          {
+            "path": "/v1/messages",
+            "status": 200,
+            "prompt_tokens": 5822,
+            "completion_tokens": 5,
+            "total_tokens": 5827,
+            "cache_hit_tokens": 5632,
+            "cache_miss_tokens": 190
+          }
+        ],
+        "ledger": {
+          "reserved": 4,
+          "settled": 4,
+          "settledTokensIn": 13798,
+          "settledTokensOut": 166
+        }
+      },
+      "delta": {
+        "residentTools": -85,
+        "schemaTokensEstimated": -10569,
+        "schemaTokensReductionPct": 70.8,
+        "totalPromptTokens": -22982,
+        "totalPromptReductionPct": 62.5
+      }
+    }
+  },
+  "summary": {
+    "completionRateBothVariants": "2/2 fixtures completed (exit 0 and g3-result.txt=G3_OK for both vanilla and Cairnline)",
+    "falseCompletionRate": "0/2 per variant (result file and final state match task)",
+    "humanInterventions": "0 (unattended)",
+    "crashRecoveryRate": "not measured in this baseline",
+    "cost": "token totals captured (see proxyTotals); monetary cost requires a real price table (G4)",
+    "notes": "one run per variant per fixture; synthetic corpus and synthetic MCP server; results demonstrate gate baseline behavior, not a statistical benchmark"
+  }
+}
