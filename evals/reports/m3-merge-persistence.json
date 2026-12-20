@@ -1,0 +1,37 @@
+{
+  "suite": "m3-merge-persistence",
+  "version": "0.1.0",
+  "startedAt": 1797751855367,
+  "durationMs": 15117,
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "merge-queue-persist-resume",
+      "title": "MergeQueue persists queue/integrated/history; reopened queue resumes remaining items",
+      "passed": true,
+      "baseline": "in-memory queue loses pending items on restart",
+      "cairnline": "queueFile=true; first=merged; resumed=merged; integrated=2",
+      "durationMs": 4956
+    },
+    {
+      "id": "merge-conflict-survives-restart",
+      "title": "Conflicted item stays persisted at queue head across reopen and resolves after restart",
+      "passed": true,
+      "baseline": "conflict or queue state lost on process restart",
+      "cairnline": "first=conflict; persistedHead=true; retry=merged; integrated=2",
+      "durationMs": 5760
+    },
+    {
+      "id": "parallel-driver-auto-merge",
+      "title": "runParallel auto-enqueues passing worker branch outputs and drains merge queue into integration branch",
+      "passed": true,
+      "baseline": "merged branches never reach integration branch automatically",
+      "cairnline": "status=completed; mergeResults=merged,merged; pending=0; integrated=2",
+      "durationMs": 4401
+    }
+  ]
+}

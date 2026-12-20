@@ -145,6 +145,7 @@ export class MissionDriver {
     let steps = 0; let workerRuns = 0; let evaluations = 0; let retries = 0; let workerErrors = 0; let evaluatorErrors = 0; let driverErrors = 0; let maxConcurrent = 0
     const trace = []
     const active = new Map() // taskId -> promise
+    const mergeCandidates = []
     const launch = (ready) => {
       let attempt
       let handoff = null
@@ -200,6 +201,10 @@ export class MissionDriver {
           })
           evaluations++; if (normalizedVerdict !== 'pass') retries++
           trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, verdict: normalizedVerdict, evaluationId: evaluation.evaluationId, durationMs: this.clock() - startedAt })
+          if (normalizedVerdict === 'pass' && options.mergeQueue && result?.output) {
+            const ref = result.output.branch ?? result.output.commit
+            if (typeof ref === 'string' && ref) mergeCandidates.push({ id: `${ready.id}:${attempt.id}`, ref, taskId: ready.id, attemptId: attempt.id })
+          }
         } catch (error) {
           driverErrors++
           trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, driverError: error?.message ?? String(error), code: error?.code, durationMs: this.clock() - startedAt })
@@ -227,11 +232,17 @@ export class MissionDriver {
       await Promise.race(active.values())
     }
     if (active.size > 0) await Promise.allSettled(active.values())
+    let merge = null
+    if (options.mergeQueue && mergeCandidates.length > 0) {
+      for (const candidate of mergeCandidates) options.mergeQueue.enqueue(candidate)
+      merge = await options.mergeQueue.drain({ resolve: typeof options.resolveMergeConflict === 'function' ? options.resolveMergeConflict : null })
+    }
     const finalMission = this.runtime.getMission(missionId)
     return {
       missionId, status: finalMission.status, steps, workerRuns, evaluations, retries, workerErrors, evaluatorErrors, driverErrors,
       maxConcurrent, concurrency,
       maxStepsReached: steps >= maxSteps && finalMission.status === 'running',
+      mergeResults: merge?.results ?? [], mergePending: merge?.pending ?? 0,
       mission: finalMission, trace,
     }
   }

@@ -81,7 +81,7 @@ export class WorktreeManager {
 
 export class MergeQueue {
   /**
-   * @param {{repoDir: string, targetBranch?: string, baseRef?: string, worktreeDir: string}} options
+   * @param {{repoDir: string, targetBranch?: string, baseRef?: string, worktreeDir: string, queueFile?: string}} options
    */
   constructor(options = {}) {
     if (!options.repoDir || !options.worktreeDir) throw new TypeError('MergeQueue requires repoDir and worktreeDir')
@@ -91,6 +91,23 @@ export class MergeQueue {
     this.baseRef = options.baseRef ?? 'HEAD'
     this.integrationPath = path.join(this.worktreeDir, 'integration')
     this.queue = []; this.integrated = []; this.history = []
+    this.queueFile = options.queueFile ? path.resolve(options.queueFile) : null
+    if (this.queueFile && fs.existsSync(this.queueFile)) {
+      try {
+        const saved = JSON.parse(fs.readFileSync(this.queueFile, 'utf8'))
+        if (Array.isArray(saved.queue)) this.queue = saved.queue
+        if (Array.isArray(saved.integrated)) this.integrated = saved.integrated
+        if (Array.isArray(saved.history)) this.history = saved.history
+      } catch { /* corrupt queue file starts empty; integration branch remains authoritative */ }
+    }
+  }
+
+  _save() {
+    if (!this.queueFile) return
+    fs.mkdirSync(path.dirname(this.queueFile), { recursive: true })
+    const tmp = `${this.queueFile}.${process.pid}.${Date.now()}.tmp`
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, targetBranch: this.targetBranch, queue: this.queue, integrated: this.integrated, history: this.history }, null, 2) + '\n', 'utf8')
+    fs.renameSync(tmp, this.queueFile)
   }
 
   _ensureIntegration() {
@@ -106,7 +123,7 @@ export class MergeQueue {
   enqueue(item) {
     if (!item || typeof item.ref !== 'string' || !item.ref || item.ref.startsWith('-')) throw new TypeError('MergeQueue item requires a safe ref/branch/commit')
     const entry = { ...item, id: String(item.id ?? item.ref), status: 'pending', enqueuedAt: Date.now() }
-    this.queue.push(entry); return entry
+    this.queue.push(entry); this._save(); return entry
   }
 
   status() {
@@ -129,13 +146,13 @@ export class MergeQueue {
       const entry = { ...item, status: 'merged', mergeCommit, mergedAt: Date.now() }
       this.queue.shift(); this.integrated.push(entry)
       const result = { status: 'merged', id: item.id, mergeCommit, item: entry }
-      this.history.push(result); return result
+      this.history.push(result); this._save(); return result
     }
     const conflicts = git(wt, ['diff', '--name-only', '--diff-filter=U'], { allowFail: true }).stdout.split('\n').map((x) => x.trim()).filter(Boolean)
     if (conflicts.length === 0) {
       git(wt, ['merge', '--abort'], { allowFail: true })
       const result = { status: 'error', id: item.id, error: (merge.stderr || merge.stdout || 'merge failed').trim().slice(0, 500) }
-      this.history.push(result); return result
+      this.history.push(result); this._save(); return result
     }
     if (typeof resolve === 'function') {
       let ok = true
@@ -148,13 +165,13 @@ export class MergeQueue {
           const entry = { ...item, status: 'merged', mergeCommit, resolvedConflicts: conflicts, mergedAt: Date.now() }
           this.queue.shift(); this.integrated.push(entry)
           const result = { status: 'merged', id: item.id, mergeCommit, resolvedConflicts: conflicts, item: entry }
-          this.history.push(result); return result
+          this.history.push(result); this._save(); return result
         }
       }
     }
     git(wt, ['merge', '--abort'], { allowFail: true })
     const result = { status: 'conflict', id: item.id, conflicts }
-    this.history.push(result); return result
+    this.history.push(result); this._save(); return result
   }
 
   /** Drain in order. Stops at the first unresolved conflict/error; retry later. */

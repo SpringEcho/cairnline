@@ -30,3 +30,10 @@
 - 容器后端自包含交付与无全局 Docker 干净机器验证（不可用时明确 blocked）；
 - 本地小模型嵌入 + 外部 API；ACP/CLI/容器首批 worker adapter；
 - 并行修复夹具（N 工人独立工作区、冲突可解、过期工人被拒）+ 重启续跑端到端验收。
+
+### 第三片：MergeQueue 持久化 + 并行 Driver 自动入队（ADR-0034）
+
+- `MergeQueue` 支持 `queueFile`：enqueue/合并/冲突/错误后原子持久化 queue/integrated/history，重启恢复 pending 与队首冲突项。
+- `MissionDriver.runParallel` 支持 `mergeQueue`/`resolveMergeConflict`：pass 的 worker 输出 `output.branch`/`output.commit` 在全部 pipeline 收尾后自动入队并 drain；返回 `mergeResults`/`mergePending`；冲突不使 driver reject。
+- 证据：`tests/merge-persistence.test.js` 3/3；`evals/suites/m3-merge-persistence.mjs` 3/3 → `evals/reports/m3-merge-persistence.{json,md}`；全仓库测试 117/117。
+- 未实现：冲突任务自动编排/HITL、多进程 queueFile 单写者锁/幂等去重、容器后端、本地小模型/外部 API、非 DSH adapter、跨进程任务板锁。

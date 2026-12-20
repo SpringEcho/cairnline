@@ -37,6 +37,7 @@
 | [0031](0031-host-recovery-acceptance.md) | 真实 DSH 宿主强杀恢复验收与 M2 收口 | Accepted |
 | [0032](0032-parallel-dag-driver.md) | 并行 DAG MissionDriver（M3 第一片） | Accepted |
 | [0033](0033-worktree-merge-queue.md) | worktree 工人隔离 + MergeQueue 串行集成（M3 第二片） | Accepted |
+| [0034](0034-durable-merge-queue-auto-wiring.md) | MergeQueue 持久化 + 并行 Driver 自动入队（M3 第三片） | Accepted |
 
 ## 新增 ADR
 
