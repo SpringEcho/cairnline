@@ -1,0 +1,45 @@
+{
+  "suite": "m3-model-client",
+  "version": "0.1.0",
+  "startedAt": 1797754706810,
+  "durationMs": 187,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "model-client-chat-success",
+      "title": "OpenAI-compatible chat POST sends model/messages/auth and parses content/usage",
+      "passed": true,
+      "baseline": "only route selection exists; no model API invocation",
+      "cairnline": "content=\"hello back\"; usage={\"prompt_tokens\":5,\"completion_tokens\":2}; url=/v1/chat/completions; authHeaderSet=true",
+      "durationMs": 91
+    },
+    {
+      "id": "model-client-http-errors",
+      "title": "Non-2xx -> MODEL_HTTP_ERROR with status; invalid response -> MODEL_INVALID_RESPONSE",
+      "passed": true,
+      "baseline": "HTTP errors or malformed model payloads surface as opaque failures",
+      "cairnline": "http=MODEL_HTTP_ERROR/502; shape=MODEL_INVALID_RESPONSE",
+      "durationMs": 25
+    },
+    {
+      "id": "model-client-timeout",
+      "title": "Slow model server is aborted with transient MODEL_TIMEOUT",
+      "passed": true,
+      "baseline": "hung model request blocks worker indefinitely",
+      "cairnline": "code=MODEL_TIMEOUT; elapsedMs=68; classification=transient",
+      "durationMs": 70
+    },
+    {
+      "id": "model-client-validation-injectable",
+      "title": "Constructor validates baseUrl/model and supports injected fetchImpl/output_text",
+      "passed": true,
+      "baseline": "missing option validation or non-injectable fetch",
+      "cairnline": "invalidRejected=true; content=\"fake\"; url=http://x/v1/chat/completions",
+      "durationMs": 1
+    }
+  ]
+}

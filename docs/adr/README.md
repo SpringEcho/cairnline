@@ -44,6 +44,7 @@
 | [0038](0038-merge-queue-file-lock.md) | MergeQueue 跨进程单写者锁 + 锁内重载（M3 第七片） | Accepted |
 | [0039](0039-supervisor-periodic-worktree-prune.md) | MissionSupervisor tick 集成周期 worktree 清理（M3 第八片） | Accepted |
 | [0040](0040-model-router.md) | 本地/外部模型路由基础（M3 第九片） | Accepted |
+| [0041](0041-http-model-client.md) | HTTP 模型客户端（本地/外部 OpenAI 兼容路由，M3 第十片） | Accepted |
 
 ## 新增 ADR
 

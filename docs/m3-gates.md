@@ -74,3 +74,9 @@
 - `ModelRouter({local?,external?,fallback?,defaultRoute?,probe?})`：status 缓存 configured/enabled/available/model/baseUrl；select auto 优先 local→external，显式 route 主选后按 fallback(local/external/none) 尝试，返回 route/model/baseUrl/fallbackUsed/tried；全不可用抛 MODEL_UNAVAILABLE(blocked=true/tried/status)。
 - 证据：`tests/model-router.test.js` 3/3；`evals/suites/m3-model-router.mjs` 3/3 → `evals/reports/m3-model-router.{json,md}`；全仓库测试 138/138。
 - 未实现：实际本地小模型嵌入/推理、外部 API 真实请求/超时重试/成本记账、HTTP 健康检查/凭据；自包含容器运行时/执行/adapter、冲突任务/HITL、插件自动 timer/多实例锁、任务板锁。
+
+### 第十片：HTTP 模型客户端（本地/外部 OpenAI 兼容路由，ADR-0041）
+
+- `HttpModelAdapter({baseUrl,model,apiKey?,timeoutMs?,endpoint?,headers?,fetchImpl?})`：POST OpenAI 兼容 chat completions（model/messages/max_tokens/temperature；Bearer apiKey 不落日志），解析 choices[0].message.content/usage/model；非 2xx → MODEL_HTTP_ERROR(status)，非 JSON/缺 content → MODEL_INVALID_RESPONSE，超时/abort → MODEL_TIMEOUT transient；可注入 fetchImpl。
+- 证据：`tests/model-client.test.js` 4/4；`evals/suites/m3-model-client.mjs` 4/4 → `evals/reports/m3-model-client.{json,md}`；全仓库测试 142/142。
+- 未实现：本地小模型随包嵌入/运行时/进程管理、流式/工具调用/多模态/重试退避/成本记账/HTTP 健康检查/凭据存储；自包含容器后端/实际容器执行/adapter、冲突任务/HITL、插件自动 timer/多实例锁、任务板锁。

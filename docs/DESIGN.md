@@ -790,6 +790,7 @@ cairnline:
 29. **MergeQueue 跨进程单写者锁 + 锁内重载（ADR-0038，M3 第七片）**：`<queueFile>.lock` 原子 mkdir/owner pid/stale mtime/超时 QUEUE_LOCKED；enqueue 同步锁、processNext 异步锁；锁内 reload 后操作/save，finally 释放。证据：`tests/merge-lock.test.js` 4/4、`evals/suites/m3-merge-lock.mjs` 4/4；总测试 132。未实现通用任务板锁、租约心跳、容器运行时交付/执行、本地小模型、冲突任务/HITL。
 30. **MissionSupervisor tick 集成周期 worktree 清理（ADR-0039，M3 第八片）**：tick recoverOrphans 后按 active attempt ids 保护并 pruneStale，返回 prunedWorktrees；未配置 manager 为 null。证据：`tests/supervisor-prune.test.js` 3/3、`evals/suites/m3-supervisor-prune.mjs` 3/3；总测试 135。未实现插件自动 timer/多实例锁、自包含容器运行时/执行/adapter、本地小模型/API、冲突任务/HITL。
 31. **本地/外部模型路由基础（ADR-0040，M3 第九片）**：ModelRouter status 缓存可用性；auto local→external、显式 route 按 fallback(local/external/none)；成功返回 route/model/baseUrl/fallbackUsed/tried，全不可用抛 MODEL_UNAVAILABLE(blocked/tried/status)。证据：`tests/model-router.test.js` 3/3、`evals/suites/m3-model-router.mjs` 3/3；总测试 138。尚未实现实际本地模型推理/外部 API 请求/超时重试成本/HTTP 健康检查/凭据、自包含容器后端、冲突任务/HITL、插件 timer/多实例锁。
+32. **HTTP 模型客户端（ADR-0041，M3 第十片）**：HttpModelAdapter 调 OpenAI 兼容 chat completions（可选 Bearer apiKey 不落日志），解析 content/usage/model，结构化 MODEL_HTTP_ERROR/MODEL_INVALID_RESPONSE/MODEL_TIMEOUT（AbortController），可注入 fetchImpl。证据：`tests/model-client.test.js` 4/4、`evals/suites/m3-model-client.mjs` 4/4；总测试 142。未实现本地小模型随包嵌入/运行时/流式工具调用/成本/健康检查/凭据存储、自包含容器后端、冲突任务/HITL、插件 timer/锁。
 
 ---
 
