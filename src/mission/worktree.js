@@ -112,7 +112,7 @@ export class WorktreeManager {
 
 export class MergeQueue {
   /**
-   * @param {{repoDir: string, targetBranch?: string, baseRef?: string, worktreeDir: string, queueFile?: string}} options
+   * @param {{repoDir: string, targetBranch?: string, baseRef?: string, worktreeDir: string, queueFile?: string, lockTimeoutMs?: number, lockStaleMs?: number}} options
    */
   constructor(options = {}) {
     if (!options.repoDir || !options.worktreeDir) throw new TypeError('MergeQueue requires repoDir and worktreeDir')
@@ -123,6 +123,9 @@ export class MergeQueue {
     this.integrationPath = path.join(this.worktreeDir, 'integration')
     this.queue = []; this.integrated = []; this.history = []
     this.queueFile = options.queueFile ? path.resolve(options.queueFile) : null
+    this.lockTimeoutMs = Number.isFinite(options.lockTimeoutMs) ? options.lockTimeoutMs : 3000
+    this.lockStaleMs = Number.isFinite(options.lockStaleMs) ? options.lockStaleMs : 60000
+    this.lockPath = this.queueFile ? `${this.queueFile}.lock` : null
     if (this.queueFile && fs.existsSync(this.queueFile)) {
       try {
         const saved = JSON.parse(fs.readFileSync(this.queueFile, 'utf8'))
@@ -141,6 +144,53 @@ export class MergeQueue {
     fs.renameSync(tmp, this.queueFile)
   }
 
+  _reload() {
+    if (!this.queueFile || !fs.existsSync(this.queueFile)) return
+    try {
+      const saved = JSON.parse(fs.readFileSync(this.queueFile, 'utf8'))
+      if (Array.isArray(saved.queue)) this.queue = saved.queue
+      if (Array.isArray(saved.integrated)) this.integrated = saved.integrated
+      if (Array.isArray(saved.history)) this.history = saved.history
+    } catch { /* keep current state on corrupt file */ }
+  }
+
+  _staleLock() {
+    if (!this.lockPath) return false
+    try { return Date.now() - fs.statSync(this.lockPath).mtimeMs > this.lockStaleMs } catch { return false }
+  }
+
+  _tryLockSync() {
+    if (!this.lockPath) return true
+    fs.mkdirSync(path.dirname(this.lockPath), { recursive: true })
+    try { fs.mkdirSync(this.lockPath); fs.writeFileSync(path.join(this.lockPath, 'owner'), `${process.pid}\n`, 'utf8'); return true } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      if (this._staleLock()) { try { fs.rmSync(this.lockPath, { recursive: true, force: true }) } catch {} ; try { fs.mkdirSync(this.lockPath); fs.writeFileSync(path.join(this.lockPath, 'owner'), `${process.pid}\n`, 'utf8'); return true } catch { return false } }
+      return false
+    }
+  }
+
+  _releaseLock() { if (this.lockPath) { try { fs.rmSync(this.lockPath, { recursive: true, force: true }) } catch {} } }
+
+  _withSyncLock(fn) {
+    if (!this.lockPath) return fn()
+    const deadline = Date.now() + this.lockTimeoutMs
+    while (!this._tryLockSync()) {
+      if (Date.now() >= deadline) { const error = new Error('MergeQueue is locked by another writer'); error.code = 'QUEUE_LOCKED'; throw error }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15)
+    }
+    try { this._reload(); return fn() } finally { this._releaseLock() }
+  }
+
+  async _withAsyncLock(fn) {
+    if (!this.lockPath) return fn()
+    const deadline = Date.now() + this.lockTimeoutMs
+    while (!this._tryLockSync()) {
+      if (Date.now() >= deadline) { const error = new Error('MergeQueue is locked by another writer'); error.code = 'QUEUE_LOCKED'; throw error }
+      await new Promise((r) => setTimeout(r, 15))
+    }
+    try { this._reload(); return await fn() } finally { this._releaseLock() }
+  }
+
   _ensureIntegration() {
     if (fs.existsSync(path.join(this.integrationPath, '.git'))) return this.integrationPath
     fs.mkdirSync(this.worktreeDir, { recursive: true })
@@ -153,10 +203,12 @@ export class MergeQueue {
   /** @param {{id?: string, ref: string, taskId?: string, attemptId?: string}} item */
   enqueue(item) {
     if (!item || typeof item.ref !== 'string' || !item.ref || item.ref.startsWith('-')) throw new TypeError('MergeQueue item requires a safe ref/branch/commit')
-    const entry = { ...item, id: String(item.id ?? item.ref), status: 'pending', enqueuedAt: Date.now() }
-    const existing = this.queue.find((x) => x.id === entry.id) ?? this.integrated.find((x) => x.id === entry.id)
-    if (existing) return existing
-    this.queue.push(entry); this._save(); return entry
+    return this._withSyncLock(() => {
+      const entry = { ...item, id: String(item.id ?? item.ref), status: 'pending', enqueuedAt: Date.now() }
+      const existing = this.queue.find((x) => x.id === entry.id) ?? this.integrated.find((x) => x.id === entry.id)
+      if (existing) return existing
+      this.queue.push(entry); this._save(); return entry
+    })
   }
 
   status() {
@@ -171,6 +223,10 @@ export class MergeQueue {
    * the merge is aborted cleanly and the item stays at the head of the queue.
    */
   async processNext({ resolve = null } = {}) {
+    return this._withAsyncLock(() => this._processNextUnlocked({ resolve }))
+  }
+
+  async _processNextUnlocked({ resolve = null } = {}) {
     if (this.queue.length === 0) return null
     const item = this.queue[0]; const wt = this._ensureIntegration()
     const merge = git(wt, ['merge', '--no-ff', '--no-edit', item.ref], { allowFail: true })

@@ -56,3 +56,9 @@
 - `MergeQueue.enqueue` 按 id 幂等去重（pending 或 integrated 已存在直接返回）。
 - 证据：`tests/stale-worktree-cleanup.test.js` 3/3；`evals/suites/m3-stale-cleanup.mjs` 3/3 → `evals/reports/m3-stale-cleanup.{json,md}`；全仓库测试 128/128。
 - 未实现：多进程 queueFile 锁/并发原子合并、跨进程任务板锁、自包含容器运行时/实际执行/adapter、本地小模型+外部 API、冲突任务/HITL、定期 prune 调度。
+
+### 第七片：MergeQueue 跨进程单写者锁 + 锁内重载（ADR-0038）
+
+- `queueFile` 时使用 `<queueFile>.lock` 原子 mkdir 锁（owner pid；mtime 超 lockStaleMs 清理；等待超时 QUEUE_LOCKED）；`enqueue` 同步锁、`processNext` 异步锁，finally 释放；锁内 `_reload()` 最新 queue/integrated/history 后操作并 `_save()`，避免陈旧实例覆盖。
+- 证据：`tests/merge-lock.test.js` 4/4；`evals/suites/m3-merge-lock.mjs` 4/4 → `evals/reports/m3-merge-lock.{json,md}`；全仓库测试 132/132。
+- 未实现：通用任务板/账本跨进程锁、租约心跳替代 mtime、自包含容器运行时/实际执行/adapter、本地小模型+外部 API、冲突任务/HITL、定期 prune。

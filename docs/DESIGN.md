@@ -787,6 +787,7 @@ cairnline:
 26. **CliWorkerAdapter 非 DSH CLI worker（ADR-0035，M3 第四片）**：spawn 外部 CLI，stdin+CAIRNLINE_INPUT 传输入；解析 JSON 信封/纯文本；非零退出可配 transient/permanent、超时 SIGKILL CLI_TIMEOUT、spawn 错误 permanent；可直接接入 MissionDriver。证据：`tests/cli-adapter.test.js` 4/4、`evals/suites/m3-cli-adapter.mjs` 4/4；总测试 121。未实现 ACP/HTTP/容器 adapter、能力/凭据透传、容器后端、本地小模型/多进程锁。
 27. **容器后端能力探测 + 显式 blocked（ADR-0036，M3 第五片）**：`probeContainerRuntime` 探测 docker/podman `--version`，返回可用 runtime/version 或 blocked+CONTAINER_RUNTIME_UNAVAILABLE+checked+reason；`ContainerBackend.status/requireOrBlock` 缓存并抛结构化错误，拒绝静默 in-place 降级。证据：`tests/container-backend.test.js` 4/4、`evals/suites/m3-container-backend.mjs` 4/4；总测试 125。尚未实现自包含运行时/镜像随包交付、实际容器执行/隔离、容器 adapter/干净机器验收/plugin 调度阻塞；冲突任务/HITL、多进程锁、本地小模型仍待做。
 28. **过期 worktree/分支清理 + MergeQueue 幂等入队（ADR-0037，M3 第六片）**：`pruneStale` 保留 activeIds/maxAgeMs 内项与主 checkout/integration，清理过期 worker worktree 与 cairnline/wt-* 分支；`enqueue` 同 id 幂等。证据：`tests/stale-worktree-cleanup.test.js` 3/3、`evals/suites/m3-stale-cleanup.mjs` 3/3；总测试 128。未实现多进程锁、容器运行时交付/执行、本地小模型、冲突任务/HITL、定期 prune。
+29. **MergeQueue 跨进程单写者锁 + 锁内重载（ADR-0038，M3 第七片）**：`<queueFile>.lock` 原子 mkdir/owner pid/stale mtime/超时 QUEUE_LOCKED；enqueue 同步锁、processNext 异步锁；锁内 reload 后操作/save，finally 释放。证据：`tests/merge-lock.test.js` 4/4、`evals/suites/m3-merge-lock.mjs` 4/4；总测试 132。未实现通用任务板锁、租约心跳、容器运行时交付/执行、本地小模型、冲突任务/HITL。
 
 ---
 
