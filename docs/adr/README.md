@@ -24,6 +24,7 @@
 | [0018](0018-artifacts-and-structured-handoff.md) | 内容寻址工件库与结构化 Handoff | Accepted |
 | [0019](0019-dsh-subagent-adapters.md) | DSH Subagent Worker/Evaluator 适配器 | Accepted |
 | [0020](0020-workspace-git-verification-and-artifact-gc.md) | workspaceCommit Git 校验与 ArtifactStore 保留策略/GC | Accepted |
+| [0021](0021-automatic-tool-effect-interception.md) | 自动工具→EffectLedger 拦截与 attempt 会话绑定 | Accepted |
 
 ## 新增 ADR
 

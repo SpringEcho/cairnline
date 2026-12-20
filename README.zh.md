@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、带自适应校准的 CJK 感知 token 计量、官方人民币峰谷价目表、fail-open 工具/技能渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。**M2 门禁 G1–G4 均已按各自声明的范围通过**（ADR-0013/0014/0015）。**Mission Runtime 五片**：ADR-0016 事件溯源状态机；ADR-0017 `EffectLedger` + `MissionDriver`；ADR-0018 `ArtifactStore` + 结构化 Handoff；ADR-0019 DSH subagent worker/evaluator 适配器（假 activation 服务验证）；ADR-0020 `workspaceCommit` git 对象校验与 `ArtifactStore` 的 `stats/delete/gc`（年龄 + 字节配额、dry-run）。尚未在真实 DSH 宿主集成测试；ACP/CLI/容器适配器、自动工具→effect 拦截、独立评估子账户预算保护、引用钉住/自动 GC、后台调度、合并队列与容器是下一步。当前状态见 [docs/m2-gates.md](docs/m2-gates.md)。G1–G8 尚未达成。
+> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、带自适应校准的 CJK 感知 token 计量、官方人民币峰谷价目表、fail-open 工具/技能渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。**M2 门禁 G1–G4 均已按各自声明的范围通过**（ADR-0013/0014/0015）。**Mission Runtime 六片**：ADR-0016 事件溯源状态机；ADR-0017 `EffectLedger` + `MissionDriver`；ADR-0018 `ArtifactStore` + 结构化 Handoff；ADR-0019 DSH subagent 适配器；ADR-0020 workspaceCommit git 校验 + ArtifactStore GC；ADR-0021 自动工具→EffectLedger 拦截器（`tools/execute` 环绕层）与 attempt 会话绑定（DSH 适配器绑定 activation childId）。拦截器尚未挂进 live 插件 `tools/execute`，也尚未在真实 DSH 宿主集成测试；ACP/CLI/容器适配器、独立评估子账户预算保护、引用钉住/自动 GC、后台调度、合并队列与容器是下一步。当前状态见 [docs/m2-gates.md](docs/m2-gates.md)。G1–G8 尚未达成。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -83,7 +83,7 @@ M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已�
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
 - **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。
 
-alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；G1 技能目录压缩已按 A 口径通过（自动 top-k 放未来）；G2 均值误差目标经自适应校准达标（精确 tokenizer 放未来）；G3 真实基线、官方价格成本、崩溃一致性恢复 3/3 与安全拒绝 4/4 已记录；G4 官方价目表与 mission 父账户已实现；Mission Runtime 已实现事件溯源状态机、EffectLedger、MissionDriver、ArtifactStore + 结构化 Handoff、DSH subagent 适配器（假 activation 服务验证）、workspaceCommit git 对象校验与显式 ArtifactStore GC（年龄/字节配额、dry-run；尚无引用钉住）。真实 DSH 宿主集成、ACP/CLI/容器适配器、自动工具→effect、独立评估预算保护、引用钉住/自动 GC、后台调度、合并队列与容器仍属后续；预算默认 advisory，`wallMs` 不作为硬上限；重定向跳未逐跳复检。
+alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；G1 技能目录压缩已按 A 口径通过（自动 top-k 放未来）；G2 均值误差目标经自适应校准达标（精确 tokenizer 放未来）；G3 真实基线、官方价格成本、崩溃一致性恢复 3/3 与安全拒绝 4/4 已记录；G4 官方价目表与 mission 父账户已实现；Mission Runtime 已实现事件溯源状态机、EffectLedger、MissionDriver、ArtifactStore + 结构化 Handoff、DSH subagent 适配器（假 activation 服务验证）、workspaceCommit git 校验、显式 ArtifactStore GC 与库级自动工具→effect 拦截器 + attempt 会话绑定（尚未挂进 live 插件 `tools/execute`）。真实 DSH 宿主集成、ACP/CLI/容器适配器、独立评估预算保护、引用钉住/自动 GC、后台调度、合并队列与容器仍属后续；预算默认 advisory，`wallMs` 不作为硬上限；重定向跳未逐跳复检。
 
 ## 路线图
 

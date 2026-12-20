@@ -52,7 +52,8 @@
     "eval:effects": "node scripts/eval.mjs --suite evals/suites/m2-effects-driver.mjs",
     "eval:handoff": "node scripts/eval.mjs --suite evals/suites/m2-handoff-artifacts.mjs",
     "eval:dsh-adapters": "node scripts/eval.mjs --suite evals/suites/m2-dsh-adapters.mjs",
-    "eval:workspace-gc": "node scripts/eval.mjs --suite evals/suites/m2-workspace-gc.mjs"
+    "eval:workspace-gc": "node scripts/eval.mjs --suite evals/suites/m2-workspace-gc.mjs",
+    "eval:tool-effects": "node scripts/eval.mjs --suite evals/suites/m2-tool-effects.mjs"
   },
   "keywords": [
     "deepseek-harness",

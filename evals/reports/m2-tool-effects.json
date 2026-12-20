@@ -1,0 +1,45 @@
+{
+  "suite": "m2-tool-effects",
+  "version": "0.1.0",
+  "startedAt": 1797742630606,
+  "durationMs": 11,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "interceptor-intent-commit-replay",
+      "title": "Interceptor records intent before next(), commits on success with result digest, refuses committed replay",
+      "passed": true,
+      "baseline": "tool calls invisible to effect ledger; retries duplicate side effects",
+      "cairnline": "intentBeforeNext=intent; committed=committed; resultDigest=sha256:4062edaf750…; replay=EFFECT_REPLAYED; nextCalls=1",
+      "durationMs": 7
+    },
+    {
+      "id": "interceptor-failures-unknown",
+      "title": "isError results and throws are recorded failed; unknown and unresolved non-idempotent intents are refused before next()",
+      "passed": true,
+      "baseline": "failed calls look like success; unknown side effects retried",
+      "cairnline": "isErrorRecorded=true; thrownSame=true; unknown=EFFECT_UNKNOWN; unresolved=EFFECT_UNRESOLVED; nextCallsAfterRefusals=0",
+      "durationMs": 1
+    },
+    {
+      "id": "interceptor-nonmission-readonly-inactive",
+      "title": "Interceptor skips unrelated sessions, read-only/default-none tools, and attempts that are no longer active",
+      "passed": true,
+      "baseline": "every tool call recorded blindly or inactive attempts accepted",
+      "cairnline": "nextCalls=3; effects=0; activeAfterSubmit=null; bindAfterSubmit=ATTEMPT_NOT_ACTIVE",
+      "durationMs": 1
+    },
+    {
+      "id": "dsh-adapter-session-bind-intercept",
+      "title": "DshSubagentWorkerAdapter binds activation childId to active attempt; interceptor routes tool calls from that child session into the attempt effect ledger",
+      "passed": true,
+      "baseline": "child session id unknown to mission ledger; tool calls unattributed",
+      "cairnline": "childId=child-77; routedEffect=committed/write; rebind=true",
+      "durationMs": 2
+    }
+  ]
+}

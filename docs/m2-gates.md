@@ -62,3 +62,10 @@
 - `ArtifactStore`：`stats()`、`delete(ref)`、`gc({maxAgeMs,maxBytes,now,dryRun})`；先按年龄（严格大于）再按最旧优先裁到 maxBytes；dryRun 不删除；构造可配默认 maxAgeMs/maxBytes。**无引用图，调用方需保证不 GC 在用工件**。
 - 证据：`tests/workspace-gc.test.js` 3/3（真实临时 git 仓库、无效/注入拒绝、MissionRuntime 校验、GC dry-run/年龄/配额/delete 幂等）；`evals/suites/m2-workspace-gc.mjs` 4/4 → `evals/reports/m2-workspace-gc.{json,md}`；全仓库测试 71/71。
 - **仍未实现**：引用钉住/自动 GC/配额预警/压缩加密；workspace 与文件状态 diff 对应校验；child session 预算自动绑定、自动工具→effect、评估预算保护、真实 DSH 宿主集成、ACP/CLI/容器 adapter、后台调度、合并队列/HITL（详见 ADR-0020）。
+
+## M2 主体第六片：自动工具→EffectLedger 拦截（ADR-0021）
+
+- `src/mission/tool-effect-interceptor.js`：`createToolEffectInterceptor({runtime})` 可作为 DSH `tools/execute` 环绕层：按 exec sessionId 查 `runtime.findActiveAttemptBySession`，命中 active attempt 后先 `beginIntent` 再 `next()`；`isError:true` 结果写 failed 原样返回、抛错写 failed 原样重抛、成功写 committed + resultDigest；已 committed/unknown/未决非幂等重放分别抛 `EFFECT_REPLAYED`/`EFFECT_UNKNOWN`/`EFFECT_UNRESOLVED`，不重复执行；默认只读工具集为 none，其余保守 non-idempotent（classifier 可配）。`none`/非 mission session/无 active attempt 直接放行不记录。
+- `MissionRuntime`：新增 `attempt.session_bound` 事件、`bindAttemptSession(attemptId, sessionId)`、`findActiveAttemptBySession`；`DshSubagentWorkerAdapter` 在 startActivation 后自动把 `activation.childId` 绑定到当前 attempt，后续 child session 工具调用可归属该 attempt。
+- 证据：`tests/tool-effect-interceptor.test.js` 4/4；`evals/suites/m2-tool-effects.mjs` 4/4 → `evals/reports/m2-tool-effects.{json,md}`；全仓库测试 75/75。
+- **未接线**：live 插件尚未创建 host-wide MissionRuntime 或注册 `tools/execute` listener，当前只交付库级拦截器与 DSH 子代理绑定；真实 DSH 工具流水线集成、ACP/CLI/容器 adapter、评估预算子账户、artifact 引用钉住/自动 GC、后台调度/合并队列/HITL 仍未实现（详见 ADR-0021）。

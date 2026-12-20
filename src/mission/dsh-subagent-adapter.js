@@ -79,6 +79,11 @@ export class DshSubagentWorkerAdapter {
     const prompt = this.promptBuilder ? this.promptBuilder(input) : this._defaultPrompt(input)
     const activation = await this.subagents.startActivation(activationRequest(this, prompt))
     try {
+      // Bind the live child session to the active attempt so automatic tool→
+      // EffectLedger interception can resolve mission/task/attempt from it.
+      if (activation.childId && input.runtime && typeof input.runtime.bindAttemptSession === 'function' && input.attempt?.id) {
+        input.runtime.bindAttemptSession(input.attempt.id, activation.childId)
+      }
       const result = await activation.result
       if (result?.stopReason && result.stopReason !== 'completed') throw subagentFailure(result, 'worker')
       const structured = result?.structured

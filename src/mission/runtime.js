@@ -162,6 +162,11 @@ export class MissionRuntime {
         const a = this.attempts.get(data.attemptId); if (!a) return
         a.leaseExpiresAt = data.leaseExpiresAt; this._bump(data.missionId, data.at); return
       }
+      case 'attempt.session_bound': {
+        const a = this.attempts.get(data.attemptId); if (!a) return
+        a.sessionId = data.sessionId == null ? null : String(data.sessionId)
+        this._bump(data.missionId, data.at); return
+      }
       case 'attempt.submitted': {
         const a = this.attempts.get(data.attemptId); if (!a || a.status !== 'active') return
         a.status = 'submitted'; a.submittedAt = data.at; a.output = data.output ?? null; a.checkpoint = data.checkpoint ?? null; a.handoff = data.handoff ?? null
@@ -350,6 +355,30 @@ export class MissionRuntime {
     const leaseExpiresAt = Math.max(a.leaseExpiresAt ?? 0, at + (extendMs ?? this.leaseTtlMs))
     this._append('attempt.heartbeat', { attemptId, missionId: a.missionId, leaseExpiresAt, at })
     return this.getAttempt(attemptId)
+  }
+
+  /**
+   * Bind a live worker session (e.g. a DSH subagent childId) to an active
+   * attempt. Used by automatic tool→EffectLedger interception to resolve the
+   * owning mission/task/attempt from the DSH session id.
+   */
+  bindAttemptSession(attemptId, sessionId, { at = this.clock() } = {}) {
+    const a = this.attempts.get(attemptId); if (!a) throw failure('ATTEMPT_NOT_FOUND', `attempt not found: ${attemptId}`)
+    if (a.status !== 'active') throw failure('ATTEMPT_NOT_ACTIVE', `attempt is ${a.status}`)
+    if (!sessionId) throw failure('INVALID_SESSION', 'sessionId is required')
+    if (String(a.sessionId ?? '') === String(sessionId)) return this.getAttempt(attemptId)
+    this._append('attempt.session_bound', { attemptId, missionId: a.missionId, taskId: a.taskId, sessionId: String(sessionId), at })
+    return this.getAttempt(attemptId)
+  }
+
+  /** Return the active attempt bound to a session id, or null. */
+  findActiveAttemptBySession(sessionId) {
+    if (sessionId === undefined || sessionId === null) return null
+    const sid = String(sessionId)
+    for (const a of this.attempts.values()) {
+      if (a.status === 'active' && String(a.sessionId ?? '') === sid) return structuredClone(a)
+    }
+    return null
   }
 
   submitAttempt(attemptId, { epoch, output = null, checkpoint = null, handoff = null, at = this.clock() } = {}) {
