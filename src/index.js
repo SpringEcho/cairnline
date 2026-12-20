@@ -16,6 +16,7 @@ import { GrantStore } from './policy/grants.js'
 import { normalizeConfig, DEFAULT_CORE_TOOLS } from './config.js'
 import { DshToolExposure } from './runtime/dsh-tool-exposure.js'
 import { compactSkillCatalogMessages } from './context/skill-catalog.js'
+import { AdaptiveCalibration } from './context/calibration.js'
 
 export const name = 'cairnline'
 export const inject = ['tools']
@@ -26,6 +27,7 @@ export { SqliteProjection } from './core/sqlite-projection.js'
 export { BudgetLedger, splitLimits, normalizeLimits } from './budget/ledger.js'
 export { PriceTable } from './budget/pricing.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
+export { AdaptiveCalibration } from './context/calibration.js'
 export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
 export { compactSkillCatalog, selectSkills, renderCompactSkillIndex } from './context/skills.js'
 export { compactSkillCatalogMessages, renderCompactSkillCatalogText } from './context/skill-catalog.js'
@@ -174,6 +176,15 @@ export function apply(ctx, rawConfig = {}) {
   })
   const estimator = new TokenEstimator()
   const calibrator = new UsageCalibrator()
+  const calibration = new AdaptiveCalibration({
+    file: path.join(dataDir, 'token-calibration.json'),
+    window: config.budget.calibration?.window,
+    minSamples: config.budget.calibration?.minSamples,
+    clampMin: config.budget.calibration?.clampMin,
+    clampMax: config.budget.calibration?.clampMax,
+    defaults: config.budget.calibration?.defaults,
+  })
+  const calibrationEnabled = config.budget.calibration?.enabled !== false
   const grants = new GrantStore({
     log: new JsonlLog(path.join(dataDir, 'grants', 'events.jsonl')),
     ttlMs: config.policy.grantTtlMs, usesLeft: config.policy.grantUses,
@@ -235,9 +246,10 @@ export function apply(ctx, rawConfig = {}) {
         ledger.openAccount(accountId, { kind: 'auxiliary', limits: config.budget.auxiliaryLimit, parentId: baseAccountId })
       }
       const estimate = estimator.estimateRequest(options)
+      const promptTokens = calibrationEnabled ? calibration.adjust(route, purpose, estimate.promptTokens) : estimate.promptTokens
       const maxOut = Number.isFinite(options.maxTokens) ? options.maxTokens : config.budget.defaultMaxOutputTokens
       const reservation = ledger.reserve(accountId, {
-        tokensIn: estimate.promptTokens,
+        tokensIn: promptTokens,
         tokensOut: maxOut,
       }, { meta: { route, purpose }, enforce: config.budget.mode === 'enforce' })
       if (!reservation.ok) {
@@ -258,7 +270,10 @@ export function apply(ctx, rawConfig = {}) {
             const buckets = ledger.usageBuckets(route, usage)
             ledger.settle(reservation.reservationId, buckets, { estimated: false })
             const actualPrompt = (usage.inputTokens ?? 0) + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
-            if (actualPrompt > 0) calibrator.record({ route, estimatedPrompt: estimate.promptTokens, actualPrompt })
+            if (actualPrompt > 0) {
+              calibrator.record({ route, estimatedPrompt: estimate.promptTokens, actualPrompt })
+              if (calibrationEnabled) calibration.observe(route, purpose, estimate.promptTokens, actualPrompt)
+            }
           } else {
             // Provider gave no usage: settle at the reserved envelope (conservative), never silently free.
             ledger.settle(reservation.reservationId, reservation.buckets, { estimated: true })

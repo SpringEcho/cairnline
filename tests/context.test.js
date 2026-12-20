@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: MIT
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount, isCjkCodePoint } from '../src/context/tokenizer.js'
 import { searchTools, selectToolsForQuery, queryTerms, activeToolEntries } from '../src/context/tool-catalog.js'
 import { compactSkillCatalog, selectSkills, renderCompactSkillIndex } from '../src/context/skills.js'
 import { compactSkillCatalogMessages, renderCompactSkillCatalogText } from '../src/context/skill-catalog.js'
+import { AdaptiveCalibration } from '../src/context/calibration.js'
 
 test('cjkAwareCount charges CJK characters far above chars/4 and keeps ASCII reasonable', () => {
   const zh = '持久任务运行时'
@@ -137,4 +141,39 @@ test('skill catalog messages are compacted without touching source entries or no
   assert.match(renderCompactSkillCatalogText(entries, { maxDescriptionLength: 40, incomplete: true }), /incomplete/)
   const emptyCatalog = { ...catalog, source: { kind: 'skill-catalog', form: 'catalog', entries: [] } }
   assert.equal(compactSkillCatalogMessages([emptyCatalog], { maxDescriptionLength: 40 })[0], emptyCatalog)
+})
+
+test('adaptive calibration warms up, applies rolling median, clamps and persists ratios only', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-calibration-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const file = path.join(dir, 'token-calibration.json')
+  const calibration = new AdaptiveCalibration({ file, window: 5, minSamples: 3, clampMin: 0.5, clampMax: 2.0 })
+  const route = 'p/m'
+  const purpose = 'conversation'
+  assert.equal(calibration.factor(route, purpose), 1)
+  calibration.observe(route, purpose, 100, 110)
+  calibration.observe(route, purpose, 100, 112)
+  assert.equal(calibration.factor(route, purpose), 1, 'still below minSamples')
+  calibration.observe(route, purpose, 100, 108)
+  assert.equal(calibration.factor(route, purpose), 1.1)
+  assert.equal(calibration.adjust(route, purpose, 200), 220)
+  // Rolling window of 5: feed extreme ratios; median shifts but is clamped.
+  calibration.observe(route, purpose, 100, 1000)
+  calibration.observe(route, purpose, 100, 1200)
+  calibration.observe(route, purpose, 100, 1400)
+  assert.ok(calibration.factor(route, purpose) <= 2.0)
+  assert.ok(calibration.factor(route, purpose) >= 0.5)
+  // Persisted file contains only numeric ratios, no prompts; a new instance reloads it.
+  const raw = fs.readFileSync(file, 'utf8')
+  assert.ok(raw.includes('ratios'))
+  assert.ok(!raw.includes('secret prompt'))
+  const reopened = new AdaptiveCalibration({ file, window: 5, minSamples: 3, clampMin: 0.5, clampMax: 2.0 })
+  assert.deepEqual(reopened.factor(route, purpose), calibration.factor(route, purpose))
+  assert.equal(reopened.groups.get('conversation|p/m').length, 5)
+  // Corrupt cache falls back to an empty calibration without throwing.
+  const corruptFile = path.join(dir, 'corrupt.json')
+  fs.writeFileSync(corruptFile, '{not json', 'utf8')
+  const fallback = new AdaptiveCalibration({ file: corruptFile })
+  assert.equal(fallback.factor(route, purpose), 1)
+  assert.equal(fallback.adjust(route, purpose, 0), 0)
 })

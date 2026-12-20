@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-20T03:51:25.824Z",
+  "method": "strict online replay: predict with rolling median of past actual/estimate ratios, then observe provider usage (window 40, minSamples 3, clamp 0.5..2.0)",
+  "target": "G5/G2: mean absolute error <= 3% on a supported route (and max per-call error as a secondary diagnostic)",
+  "groups": [
+    {
+      "purpose": "auto-review",
+      "route": "deepseek-official/deepseek-flash",
+      "samples": 16,
+      "warmupExcluded": 3,
+      "evaluatedSamples": 13,
+      "rawMeanAbsErrorPct": 11.91,
+      "rawMaxAbsErrorPct": 13.7,
+      "calibratedMeanAbsErrorPct": 1.92,
+      "calibratedMaxAbsErrorPct": 3.53,
+      "finalFactor": 1.1217,
+      "meetsMeanTarget": true,
+      "meetsMaxTarget": false
+    },
+    {
+      "purpose": "conversation",
+      "route": "deepseek-official/deepseek-flash",
+      "samples": 195,
+      "warmupExcluded": 3,
+      "evaluatedSamples": 192,
+      "rawMeanAbsErrorPct": 5.06,
+      "rawMaxAbsErrorPct": 6.77,
+      "calibratedMeanAbsErrorPct": 0.77,
+      "calibratedMaxAbsErrorPct": 9.33,
+      "finalFactor": 1.0704,
+      "meetsMeanTarget": true,
+      "meetsMaxTarget": false
+    },
+    {
+      "purpose": "session-title",
+      "route": "deepseek-official/deepseek-flash",
+      "samples": 1,
+      "warmupExcluded": 3,
+      "evaluatedSamples": 0,
+      "rawMeanAbsErrorPct": 14.84,
+      "rawMaxAbsErrorPct": 14.84,
+      "calibratedMeanAbsErrorPct": null,
+      "calibratedMaxAbsErrorPct": null,
+      "finalFactor": 1,
+      "meetsMeanTarget": null,
+      "meetsMaxTarget": null
+    }
+  ],
+  "summary": {
+    "evaluatedGroups": 2,
+    "meanTargetMet": true,
+    "maxTargetMet": false,
+    "note": "Groups with fewer than minSamples+1 observations are reported but not evaluated; session-title noise is expected."
+  }
+}

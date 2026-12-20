@@ -44,6 +44,16 @@ export function defaultConfig() {
       // session account still enforces the combined total (ADR-0009).
       auxiliaryShare: 0.2,
       auxiliaryLimit: null,
+      // Usage-validated calibration of the CJK-aware prompt estimate, keyed by
+      // purpose+route. Starts at factor 1 until minSamples observations exist.
+      calibration: {
+        enabled: true,
+        window: 40,
+        minSamples: 3,
+        clampMin: 0.5,
+        clampMax: 2.0,
+        defaults: {},
+      },
       defaultMaxOutputTokens: 8192,
       prices: {},
     },

@@ -78,7 +78,7 @@ dsh plugin --profile web add .\cairnline
 M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已验收）：
 
 - **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算。**默认 `budget.mode: advisory`：账本照常记录并显示限额/压力，但不拦截模型流。** 需要硬上限时显式设 `budget.mode: enforce`；此时对话账户 `session:<id>` 是总信封，辅助调用（`auto-review`、`session-title` 等）记入子账户 `session:<id>:aux`（默认子限额为主限额的 20%）并上卷到总额。硬上限（仅 enforce 模式）只在 LLM 预留处拦截；恢复靠 `scripts/budget-admin.mjs` 人工调限后重载。默认 `tokensIn 100M / tokensOut 2M`（应急值）；`costMicros` 默认未配置价目表时不生效，`wallMs` 在 M1.1 仅展示。工具：`cairnline_budget`。
-- **CJK 感知的 token 计量**——内建的是*估算器*（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔 tokenizer 适配器与用量校准。**默认不带精确 tokenizer**，≤3% 误差目标尚未测量；提供方用量仍是记账真值。
+- **CJK 感知的 token 计量**——内建的是*估算器*（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔 tokenizer 适配器与用量校准。**默认不带精确 tokenizer**。M2 的自适应校准（ADR-0012）按 `purpose|route` 从提供方 usage 学习比值并在预留前应用滚动中位数：live usage 严格在线回放中 conversation 平均绝对误差 5.06% → **0.77%**、auto-review 11.91% → **1.92%**（均值 ≤3% 达标）；但最大单次离群误差（9.33% / 3.53%）与精确 tokenizer 仍待 G2 评审。
 - **工具与技能渐进披露**——核心工具保留可见；其余已观测工具用 fail-open deny-list 隐藏（host ∪ agent 作用域目录并集，`tools/change` 刷新）——这是 live 热加载时 allow-list 用残缺目录把 115 个工具砍到 4 个之后的事故修复。隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活。隔离 headless profile 中常驻工具 27→22、估算 schema token 5583→4360，属窄验证不是总体基准。技能目录消息在 prepend `agent/pre-step` 监听器中压缩（`src/context/skill-catalog.js`：名称 + 96 字短描述；`source.entries` 与按需 `skill` 加载不变）；种子技能集隔离 DSH 实测目录 1150→396 估算 token（−65.6%），按需加载正文已验证。
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
 - **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。

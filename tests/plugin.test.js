@@ -136,6 +136,7 @@ test('plugin charges actual provider usage and settles reservations', async (t) 
   assert.equal(status.account, 'session:sess-usage')
   assert.match(status.summary, /tokensIn settled\/reserved\/remaining: 55\/0\//)
   assert.match(status.summary, /tokensOut settled\/reserved\/remaining: 20\/0\//)
+  assert.ok(fs.existsSync(path.join(dir, 'token-calibration.json')), 'usage observation is persisted for adaptive calibration')
 })
 
 test('plugin refuses a model stream when the reservation exceeds the hard cap in enforce mode', async (t) => {
