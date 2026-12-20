@@ -13,6 +13,7 @@ import { BudgetLedger } from './budget/ledger.js'
 import { missionAccountId } from './budget/mission.js'
 import { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 import { MissionRuntime } from './mission/runtime.js'
+import { MissionSupervisor } from './mission/supervisor.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
 import { assertWorkflowAuthorized, deniedToolsForAgent } from './mission/workflow-authorization.js'
 import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
@@ -359,6 +360,13 @@ export function apply(ctx, rawConfig = {}) {
   // recovery failure must never prevent the plugin from loading.
   if (config.mission?.autoRecoverOnStart !== false) {
     try { missionRuntime.recoverOrphans({ now: Date.now() }) } catch { /* startup recovery is best-effort */ }
+  }
+  // ADR-0047: opt-in background supervisor tick (default off; host owns lifecycle).
+  if (config.mission?.supervisor?.autoStart === true) {
+    const supervisor = new MissionSupervisor({ runtime: missionRuntime })
+    const intervalMs = Number.isFinite(config.mission.supervisor.intervalMs) ? config.mission.supervisor.intervalMs : 30000
+    supervisor.start({ intervalMs })
+    ctx.effect(() => () => { try { supervisor.stop() } catch { /* already stopped */ } })
   }
   const estimator = new TokenEstimator()
   const calibrator = new UsageCalibrator()

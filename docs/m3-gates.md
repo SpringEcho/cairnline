@@ -110,3 +110,9 @@
 - MergeQueue `conflictMissions` 随 queueFile 持久化；dispatchConflictTask 记录 missionId/taskId/escalationId/state(draft|running)/dispatchedAt/resolvedAt；conflictMissionFor 返回副本；resolver 完成或人工 resolveEscalation 时将关联 mission 标记 resolved + resolvedAt 并保存。
 - 证据：`tests/conflict-task-dispatch.test.js` 4/4；全仓库测试 151/151。
 - 未实现：仅记录/标记 state，不实际完成 MissionRuntime conflict mission 任务；无自动驱动/HITL UI/审批；自包含容器后端、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板锁、完整并行修复端到端验收。
+
+### 第十六片：插件 opt-in supervisor 自动定时器 + 生命周期释放（ADR-0047）
+
+- `mission.supervisor={autoStart:false,intervalMs:30000}`；仅 autoStart true 时插件创建 MissionSupervisor 并 start(intervalMs)，注册 ctx.effect 停止钩子；timer unref、无 worker/evaluator 自动配置。
+- 证据：`tests/supervisor-autostart.test.js` 2/2；全仓库测试 153/153。
+- 未实现：多实例单写者锁；自动带 worker/evaluator 驱动；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、任务板跨进程锁、完整并行修复端到端验收。

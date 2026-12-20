@@ -98,6 +98,7 @@ export function defaultConfig() {
     // preserve existing single-operator setups.
     mission: {
       autoRecoverOnStart: true,
+      supervisor: { autoStart: false, intervalMs: 30000 },
       authorization: {
         enabled: false, operatorSessions: [], allowedRoles: {},
         // ADR-0027: evaluation-bound sessions get these tools denied by the

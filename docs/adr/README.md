@@ -50,6 +50,7 @@
 | [0044](0044-conflict-task-dispatch.md) | 将冲突 escalation 物化为 draft Mission（M3 第十三片） | Accepted |
 | [0045](0045-conflict-mission-optin-autostart.md) | 冲突 mission 显式 opt-in 自动启动（M3 第十四片） | Accepted |
 | [0046](0046-conflict-mission-linkage.md) | 冲突 escalation ↔ conflict mission 关联持久化与解决回写（M3 第十五片） | Accepted |
+| [0047](0047-plugin-supervisor-autostart.md) | 插件 opt-in supervisor 自动定时器 + 生命周期释放（M3 第十六片） | Accepted |
 
 ## 新增 ADR
 
