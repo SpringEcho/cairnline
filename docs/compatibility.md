@@ -10,6 +10,7 @@ Cairnline is a downstream DSH bundle. This page records which DSH versions and p
 | M1 `0.1.0-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2 | Verified locally | Isolated headless profile boot + loopback mock-LLM run; plugin applied from local directory, ledger written, progressive tool restriction visible in request header. CI smoke workflow pending. |
 | M1.1 `0.1.1-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2 | Verified locally | Live web profile after incident repair: fail-open deny-list, session-total + aux-child rollup, manual budget-admin recovery. CI verification tracked in GitHub Actions after push. |
 | M2 `0.2.0-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2 | Verified locally | Real DSH headless host strong-kill recovery smoke with local bundle + deterministic loopback provider (`scripts/m2-recovery-smoke.mjs`, PASS 9/9); full suite 106/106. |
+| M3 `0.3.0-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2 | In progress | ADR-0032 parallel DAG driver; tests 110/110 locally. |
 
 Policy: during the DSH rc period each Cairnline release pins exact verified versions; ranges widen only after CI verification. Missing seam or version mismatch at startup is reported explicitly (degrade or refuse to load) rather than failing at runtime.
 

@@ -1,0 +1,45 @@
+{
+  "suite": "m3-parallel-driver",
+  "version": "0.1.0",
+  "startedAt": 1797751131089,
+  "durationMs": 260,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "parallel-diamond-dag",
+      "title": "runParallel runs a diamond DAG with bounded concurrency; children overlap and join waits for both parents",
+      "passed": true,
+      "baseline": "serial driver runs one ready task at a time; no concurrent pipelines",
+      "cairnline": "status=completed; steps=4; maxConcurrent=2; b/cOverlap=true; joinAfterBoth=true",
+      "durationMs": 135
+    },
+    {
+      "id": "parallel-concurrency-cap",
+      "title": "runParallel caps active pipelines at concurrency across six independent tasks and completes all",
+      "passed": true,
+      "baseline": "unbounded fan-out or serial only",
+      "cairnline": "status=completed; steps=6; maxConcurrent=2; observedPeak=2",
+      "durationMs": 91
+    },
+    {
+      "id": "parallel-retry-isolation",
+      "title": "Retryable worker failure retries in new epoch while sibling pipeline continues and mission completes",
+      "passed": true,
+      "baseline": "failure aborts whole batch or loses sibling progress",
+      "cairnline": "status=completed; retries=1; flakyEpochs=1:failed,2:settled; steady=done",
+      "durationMs": 31
+    },
+    {
+      "id": "parallel-permanent-and-maxsteps",
+      "title": "Permanent failure resolves without rejecting driver; maxSteps bounds launches leaving remaining tasks ready",
+      "passed": true,
+      "baseline": "driver rejects on permanent failure or ignores maxSteps under concurrency",
+      "cairnline": "permanent=failed/1/0; cappedSteps=1; cappedStatus=running; maxStepsReached=true",
+      "durationMs": 3
+    }
+  ]
+}

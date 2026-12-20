@@ -121,4 +121,118 @@ export class MissionDriver {
       mission: finalMission, trace,
     }
   }
+
+  /**
+   * M3 parallel DAG driver (ADR-0032): run ready tasks concurrently up to
+   * `concurrency`. Dependencies are already enforced by MissionRuntime
+   * (task becomes ready only after all deps are done); after one pipeline
+   * settles this loop launches newly unblocked tasks. Each task pipeline is
+   * the same claim -> worker.run -> submit -> evaluator.evaluate ->
+   * recordEvaluation sequence as runUntilIdle, so leases/epoch fencing,
+   * retries, handoffs and evidence remain authoritative in the runtime.
+   * @param {string} missionId
+   * @param {{worker: FunctionWorkerAdapter, evaluator: FunctionEvaluator, concurrency?: number, maxSteps?: number}} options
+   */
+  async runParallel(missionId, options = {}) {
+    const { worker, evaluator, maxSteps = 200 } = options
+    const concurrency = Number.isInteger(options.concurrency) && options.concurrency > 0 ? options.concurrency : 4
+    if (!worker || typeof worker.run !== 'function') throw new TypeError('runParallel requires worker.run')
+    if (!evaluator || typeof evaluator.evaluate !== 'function') throw new TypeError('runParallel requires evaluator.evaluate')
+    const mission = this.runtime.getMission(missionId)
+    if (!mission) {
+      const error = new Error(`mission not found: ${missionId}`); error.code = 'MISSION_NOT_FOUND'; throw error
+    }
+    let steps = 0; let workerRuns = 0; let evaluations = 0; let retries = 0; let workerErrors = 0; let evaluatorErrors = 0; let driverErrors = 0; let maxConcurrent = 0
+    const trace = []
+    const active = new Map() // taskId -> promise
+    const launch = (ready) => {
+      let attempt
+      let handoff = null
+      try {
+        const sessionId = typeof worker.sessionId === 'function'
+          ? worker.sessionId({ missionId, task: structuredClone(ready), runtime: this.runtime })
+          : worker.sessionId ?? null
+        handoff = typeof this.runtime.buildHandoffForTask === 'function' ? this.runtime.buildHandoffForTask(ready.id, { missionId }) : null
+        attempt = this.runtime.claimTask(ready.id, {
+          workerId: typeof worker.workerIdFor === 'function' ? worker.workerIdFor({ missionId, task: structuredClone(ready), runtime: this.runtime }) : (worker.id ?? 'worker'),
+          sessionId, missionId,
+        })
+        steps++; workerRuns++
+      } catch (error) {
+        driverErrors++
+        trace.push({ taskId: ready.id, driverError: error?.message ?? String(error), code: error?.code })
+        return Promise.resolve()
+      }
+      const startedAt = this.clock()
+      const pipeline = (async () => {
+        try {
+          let result
+          try {
+            result = await worker.run({ missionId, task: structuredClone(ready), attempt: structuredClone(attempt), handoff, runtime: this.runtime, effects: this.effects })
+          } catch (error) {
+            workerErrors++
+            const retryable = error?.classification !== 'permanent'
+            this.runtime.failAttempt(attempt.id, { epoch: attempt.epoch, reason: error?.message ?? String(error), retryable, at: this.clock() })
+            retries++
+            trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, workerError: error?.message ?? String(error), retryable, durationMs: this.clock() - startedAt })
+            return
+          }
+          const submitted = this.runtime.submitAttempt(attempt.id, {
+            epoch: attempt.epoch, output: result?.output ?? null, checkpoint: result?.checkpoint ?? null, handoff: result?.handoff ?? null, at: this.clock(),
+          })
+          let verdict
+          try {
+            verdict = await evaluator.evaluate({ missionId, task: structuredClone(ready), attempt: structuredClone(submitted), runtime: this.runtime, effects: this.effects })
+          } catch (error) {
+            evaluatorErrors++
+            this.runtime.recordEvaluation(ready.id, {
+              attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? 'evaluator',
+              verdict: 'fail', reason: `evaluator error: ${error?.message ?? String(error)}`, at: this.clock(), missionId,
+            })
+            evaluations++; retries++
+            trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, evaluatorError: error?.message ?? String(error), durationMs: this.clock() - startedAt })
+            return
+          }
+          const normalizedVerdict = verdict?.verdict === 'pass' ? 'pass' : 'fail'
+          const evaluation = this.runtime.recordEvaluation(ready.id, {
+            attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? 'evaluator',
+            verdict: normalizedVerdict, evidence: verdict?.evidence ?? [], reason: verdict?.reason ?? '', at: this.clock(), missionId,
+          })
+          evaluations++; if (normalizedVerdict !== 'pass') retries++
+          trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, verdict: normalizedVerdict, evaluationId: evaluation.evaluationId, durationMs: this.clock() - startedAt })
+        } catch (error) {
+          driverErrors++
+          trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, driverError: error?.message ?? String(error), code: error?.code, durationMs: this.clock() - startedAt })
+        } finally {
+          active.delete(ready.id)
+        }
+      })()
+      active.set(ready.id, pipeline)
+      return pipeline
+    }
+    while (steps < maxSteps) {
+      const current = this.runtime.getMission(missionId)
+      if (current.status !== 'running') break
+      const ready = this.runtime.listTasks(missionId).filter((task) => task.status === 'ready')
+      let launched = 0
+      for (const task of ready) {
+        if (active.size >= concurrency || steps >= maxSteps) break
+        // Re-read status: a previous launch in this batch cannot affect a
+        // different task, but a concurrent external actor could.
+        if (this.runtime.getMission(missionId)?.status !== 'running') break
+        launch(task); launched++
+        maxConcurrent = Math.max(maxConcurrent, active.size)
+      }
+      if (active.size === 0) break
+      await Promise.race(active.values())
+    }
+    if (active.size > 0) await Promise.allSettled(active.values())
+    const finalMission = this.runtime.getMission(missionId)
+    return {
+      missionId, status: finalMission.status, steps, workerRuns, evaluations, retries, workerErrors, evaluatorErrors, driverErrors,
+      maxConcurrent, concurrency,
+      maxStepsReached: steps >= maxSteps && finalMission.status === 'running',
+      mission: finalMission, trace,
+    }
+  }
 }

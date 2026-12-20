@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **M3 parallel DAG MissionDriver (ADR-0032)**: `runParallel` bounded-concurrency pipelines over runtime deps/ready tasks; per-task sessionId/workerIdFor, epoch retries, error isolation, maxSteps, maxConcurrent/trace metrics. Evidence: `tests/parallel-driver.test.js` 4/4, `evals/suites/m3-parallel-driver.mjs` 4/4 → `evals/reports/m3-parallel-driver.{json,md}`, total tests 110/110; version 0.3.0-alpha.0 M3 in progress. Scope: no per-worker worktree/container isolation, merge queue/conflicts, local small model, non-DSH adapters or self-contained container backend yet.
+
 ## [0.2.0-alpha.0] - 2026-12-20
 
 M2 exit criteria met within declared scope: ADR-0010 G1–G4 gates passed (declared scopes), Mission Runtime ADR-0016–0031 delivered, real DSH headless host strong-kill recovery smoke PASS 9/9 checks with falseCompletionRate=0 and pass evidence. Acceptance report: `docs/m2-acceptance.md`.
