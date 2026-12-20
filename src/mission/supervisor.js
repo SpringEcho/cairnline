@@ -54,6 +54,9 @@ export class MissionSupervisor {
    */
   async tick(options = {}) {
     const now = Number.isFinite(options.now) ? options.now : this.clock()
+    // ADR-0050: refresh the held lock directory mtime on every tick so a
+    // long-running owner is not mistaken for a crashed one (lock heartbeat).
+    if (this._heldLock) { try { const stamp = new Date(); fs.utimesSync(this._heldLock, stamp, stamp) } catch { /* lock may have been removed */ } }
     const recovered = this.runtime.recoverOrphans({ now })
     // ADR-0039: periodic stale-worker worktree cleanup. Active attempt ids
     // (after orphan recovery) are always protected; integration worktree and

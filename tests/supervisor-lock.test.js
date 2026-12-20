@@ -32,3 +32,12 @@ test('stale lock directory is reclaimed after lockStaleMs; fresh lock is respect
   fs.mkdirSync(lockFile, { recursive: true }); const fresh = new MissionSupervisor({ runtime: rt, lockFile, lockStaleMs: 60000 })
   assert.equal(fresh.start({ intervalMs: 1000 }), false); assert.equal(fs.existsSync(lockFile), true); fs.rmSync(lockFile, { recursive: true, force: true })
 })
+
+test('tick refreshes held lock mtime as heartbeat so a live owner stays fresh', async (t) => {
+  const dir = tmp(t); const lockFile = path.join(dir, 'mission', 'supervisor.lock'); const rt = new MissionRuntime({ clock: () => Date.now() })
+  const s = new MissionSupervisor({ runtime: rt, lockFile, lockStaleMs: 60 }); assert.equal(s.start({ intervalMs: 1000 }), true)
+  const old = new Date(Date.now() - 5000); fs.utimesSync(lockFile, old, old); const before = fs.statSync(lockFile).mtimeMs
+  await s.tick({ now: Date.now() }); const after = fs.statSync(lockFile).mtimeMs
+  assert.ok(after > before, 'held lock mtime refreshed'); const contender = new MissionSupervisor({ runtime: rt, lockFile, lockStaleMs: 60000 }); assert.equal(contender.start({ intervalMs: 1000 }), false)
+  s.stop(); assert.equal(fs.existsSync(lockFile), false)
+})

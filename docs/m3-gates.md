@@ -128,3 +128,9 @@
 - `MissionSupervisor` 新增 `lockStaleMs=60000`；start 遇 EEXIST 且锁目录 mtime 超限视为陈旧，删除并重新获取；新鲜锁返回 false 尊重持有者。
 - 证据：`tests/supervisor-lock.test.js` 3/3；全仓库测试 156/156。
 - 未实现：租约心跳/主动续租；通用任务板/账本锁；自包含容器后端/执行/adapter、本地小模型随包嵌入、完整并行修复端到端验收。
+
+### 第十九片：Supervisor 锁心跳刷新（ADR-0050）
+
+- `tick()` 持有锁时刷新锁目录 mtime（utimesSync）作为心跳，避免长运行持有者被误判陈旧；竞争实例仍被拒绝；stop 释放。
+- 证据：`tests/supervisor-lock.test.js` 4/4；全仓库测试 157/157。
+- 未实现：锁内 owner pid 存活检查/租约续期协议；通用任务板/账本锁；自包含容器后端/执行/adapter、本地小模型随包嵌入、完整并行修复端到端验收。
