@@ -1,0 +1,101 @@
+{
+  "generatedAt": "2026-12-20T13:16:41.783Z",
+  "kind": "M3 real QEMU microVM container-worker acceptance (bundled QEMU 11.2 TCG + Alpine 3.25 minirootfs; no Docker/WSL/admin)",
+  "pass": true,
+  "checks": {
+    "qemuRuntimeAvailable": true,
+    "missionCompleted": true,
+    "workerEnvelopeParsed": true,
+    "guestIsAlpineLinux": true,
+    "noNonLoopbackNetwork": true,
+    "evidenceRecorded": true
+  },
+  "runtime": {
+    "runtimeDir": "D:/dsh/cairnline-runtime/qemu-offline-bundle",
+    "status": {
+      "available": true,
+      "blocked": false,
+      "code": null,
+      "runtime": "qemu-microvm",
+      "version": "QEMU 11.2 + Alpine 3.25 minirootfs",
+      "checked": [
+        {
+          "path": "D:\\dsh\\cairnline-runtime\\qemu-offline-bundle\\qemu\\qemu-system-x86_64.exe",
+          "exists": true
+        },
+        {
+          "path": "D:\\dsh\\cairnline-runtime\\qemu-offline-bundle\\cache\\vmlinuz-virt",
+          "exists": true
+        },
+        {
+          "path": "D:\\dsh\\cairnline-runtime\\qemu-offline-bundle\\cache\\alpine-minirootfs.tar.gz",
+          "exists": true
+        }
+      ]
+    },
+    "guest": {
+      "alpine": "3.25.0",
+      "arch": "x86_64",
+      "nonLoopbackNics": 0,
+      "rootMounts": 1
+    },
+    "note": "Ephemeral initramfs guest; no disk; -nic none; memory 256MB; QEMU TCG software emulation; worker runs as guest root inside isolated VM."
+  },
+  "mission": {
+    "id": "qemu-container-demo",
+    "status": "completed",
+    "steps": 1,
+    "workerRuns": 1,
+    "evaluations": 1,
+    "attempts": [
+      {
+        "id": "att_f96040befc3f44cf8470",
+        "status": "settled",
+        "epoch": 1
+      }
+    ],
+    "output": {
+      "guest": "alpine-microvm",
+      "alpine": "3.25.0",
+      "arch": "x86_64",
+      "nonLoopbackNics": 0,
+      "rootMounts": 1,
+      "input": {
+        "missionId": "qemu-container-demo",
+        "task": {
+          "missionId": "qemu-container-demo",
+          "id": "microvm-task",
+          "goal": "report guest facts",
+          "deps": [],
+          "maxAttempts": 1,
+          "status": "ready",
+          "attemptCount": 0,
+          "ownerAttempt": null,
+          "latestEvaluationId": null,
+          "createdAt": 1797772587627,
+          "updatedAt": 1797772587627
+        },
+        "attempt": {
+          "id": "att_f96040befc3f44cf8470",
+          "missionId": "qemu-container-demo",
+          "taskId": "microvm-task",
+          "workerId": "qemu-microvm-worker",
+          "sessionId": null,
+          "epoch": 1,
+          "status": "active",
+          "startedAt": 1797772587628,
+          "leaseExpiresAt": 1797772707628,
+          "endedAt": null,
+          "exitReason": null,
+          "output": null,
+          "checkpoint": null,
+          "handoff": null,
+          "submittedAt": null,
+          "settledAt": null
+        },
+        "handoff": null
+      }
+    }
+  },
+  "caveat": "This is a real QEMU microVM (stronger than process sandbox) with a bundled runtime directory, but it is not an OCI/Docker container and the runtime assets are provisioned separately from git (see scripts/provision-qemu-runtime). Provider/worker script is deterministic."
+}

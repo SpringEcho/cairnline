@@ -170,3 +170,9 @@
 - `src/mission/qemu-container.js`：QEMU 11.2 TCG + Alpine 3.25 minirootfs 临时 microVM（-nic none、无盘、256MB、initramfs 内存 rootfs、每 attempt 独立 guest）；`QemuContainerBackend.run` 注入 /init、/worker.sh、/input.json、/workspace，串口 marker 解析；`QemuContainerWorkerAdapter` 接入 MissionDriver；`scripts/provision-qemu-runtime.mjs` 下载并 SHA-256 校验 QEMU/Alpine 资产并静默安装到运行目录。
 - 实测：`scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime` 真实启动 QEMU microVM，Alpine 3.25.0 x86_64，nonLoopbackNics=0，MissionRuntime+MissionDriver 任务 completed、attempt settled、evidence=1 → **PASS 6/6 checks**，报告 `evals/reports/m3-qemu-container.{json,md}`；单测 `tests/qemu-container.test.js` 3/3。
 - 范围：QEMU microVM 不是 OCI/Docker 镜像；运行时资产不提交 git，由 provisioning 下载到运行目录（离线安装器/随包资产打包仍需收口）；guest worker 为 root（隔离在无盘无网络 VM 内）；容器内并行修复端到端/本地小模型/HITL/通用锁仍待做；0.3.0-beta 未发布。
+
+### QEMU 离线运行时 bundle（ADR-0057）
+
+- `verifyQemuBundle` + `scripts/build-qemu-offline-bundle.mjs`：从 provisioned runtime 构建独立 bundle 目录（qemu/** + cache/kernel/minirootfs + manifest SHA-256），校验必需资产/路径安全/哈希；构建后立即验证。
+- 实测：`build:qemu-bundle` built & verified；`smoke:qemu-offline` 从 D:/dsh/cairnline-runtime/qemu-offline-bundle 真实启动 QEMU microVM → **PASS 6/6 checks**，报告 `evals/reports/m3-qemu-container-offline.{json,md}`；单测 `tests/qemu-container.test.js` 4/4。
+- 仍未完成：发布安装器/MSI/离线 zip 发行件、全新无缓存无网络干净机器安装验收、容器内 worktree 并行修复闭环、本地小模型随包嵌入、HITL 真实驱动/通知、通用锁、M3 重启续跑验收与 0.3.0-beta。

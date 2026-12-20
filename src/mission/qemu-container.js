@@ -9,8 +9,25 @@ import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { spawn } from 'node:child_process'
+import crypto from 'node:crypto'
 
 export const QEMU_BLOCKED_CODE = 'QEMU_RUNTIME_UNAVAILABLE'
+
+/** Verify an offline QEMU runtime bundle directory against its manifest.json. */
+export function verifyQemuBundle(bundleDir) {
+  const dir = path.resolve(bundleDir); const errors = []
+  let manifest = null
+  try { manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) } catch { errors.push('manifest.json missing or invalid'); return { ok: false, errors, manifest } }
+  if (!manifest.assets || typeof manifest.assets !== 'object') errors.push('manifest.assets missing')
+  const required = ['qemu/qemu-system-x86_64.exe', 'cache/vmlinuz-virt', 'cache/alpine-minirootfs.tar.gz']
+  for (const rel of required) if (!manifest.assets || typeof manifest.assets[rel] !== 'string') errors.push(`manifest missing required asset ${rel}`)
+  for (const [rel, expected] of Object.entries(manifest.assets ?? {})) {
+    if (rel.includes('..') || path.isAbsolute(rel)) { errors.push(`unsafe asset path ${rel}`); continue }
+    const file = path.join(dir, rel)
+    try { const actual = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'); if (actual !== expected) errors.push(`sha256 mismatch for ${rel}`) } catch { errors.push(`missing asset ${rel}`) }
+  }
+  return { ok: errors.length === 0, errors, manifest }
+}
 
 const pad4 = (n) => (4 - (n % 4)) % 4
 function cpioEntry(name, mode, data, ino) {

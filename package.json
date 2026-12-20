@@ -80,7 +80,9 @@
     "eval:conflict-task-dispatch": "node scripts/eval.mjs --suite evals/suites/m3-conflict-task-dispatch.mjs",
     "smoke:parallel-repair": "node scripts/m3-parallel-repair-smoke.mjs --out evals/reports/m3-parallel-repair.json",
     "smoke:qemu-container": "node scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime --out evals/reports/m3-qemu-container.json",
-    "provision:qemu-runtime": "node scripts/provision-qemu-runtime.mjs"
+    "provision:qemu-runtime": "node scripts/provision-qemu-runtime.mjs",
+    "build:qemu-bundle": "node scripts/build-qemu-offline-bundle.mjs",
+    "smoke:qemu-offline": "node scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle --out evals/reports/m3-qemu-container-offline.json"
   },
   "keywords": [
     "deepseek-harness",

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { QemuContainerBackend, QemuContainerWorkerAdapter, QEMU_BLOCKED_CODE } from '../src/mission/qemu-container.js'
+import crypto from 'node:crypto'
+import { QemuContainerBackend, QemuContainerWorkerAdapter, QEMU_BLOCKED_CODE, verifyQemuBundle } from '../src/mission/qemu-container.js'
 
 test('QemuContainerBackend reports explicit blocked status when runtime assets are missing', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-qemu-missing-')); try {
@@ -29,4 +30,17 @@ test('QemuContainerWorkerAdapter validates options and propagates backend blocke
   const blocked = new QemuContainerBackend({ runtimeDir: path.join(os.tmpdir(), 'cairnline-qemu-does-not-exist-xyz') }); let called = 0
   const a = new QemuContainerWorkerAdapter({ backend: { run: async () => { called++; return blocked.run({ script: 'x' }) } }, script: 'echo' })
   await assert.rejects(() => a.run({}), (e) => e.code === QEMU_BLOCKED_CODE); assert.equal(called, 1)
+})
+
+test('verifyQemuBundle validates required assets and SHA-256 hashes of an offline bundle', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-qemu-bundle-')); try {
+    assert.equal(verifyQemuBundle(dir).ok, false)
+    fs.mkdirSync(path.join(dir, 'qemu'), { recursive: true }); fs.mkdirSync(path.join(dir, 'cache'), { recursive: true })
+    const files = { 'qemu/qemu-system-x86_64.exe': 'fake-qemu', 'cache/vmlinuz-virt': 'fake-kernel', 'cache/alpine-minirootfs.tar.gz': 'fake-rootfs' }
+    const assets = {}
+    for (const [rel, data] of Object.entries(files)) { fs.writeFileSync(path.join(dir, rel), data); assets[rel] = crypto.createHash('sha256').update(data).digest('hex') }
+    fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ assets })); assert.equal(verifyQemuBundle(dir).ok, true)
+    fs.writeFileSync(path.join(dir, 'cache/vmlinuz-virt'), 'tampered'); const bad = verifyQemuBundle(dir); assert.equal(bad.ok, false); assert.ok(bad.errors.some((e) => e.includes('sha256 mismatch for cache/vmlinuz-virt')))
+    fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ assets: { '../escape': assets['cache/vmlinuz-virt'], ...assets } })); const unsafe = verifyQemuBundle(dir); assert.equal(unsafe.ok, false); assert.ok(unsafe.errors.some((e) => e.includes('unsafe asset path')))
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 })
