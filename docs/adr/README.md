@@ -71,6 +71,8 @@
 | [0065](0065-qemu-runtime-install-wiring.md) | QEMU runtime 安装接入插件默认隔离路径 + 离线安装器 | Accepted |
 | [0066](0066-clean-room-install-acceptance.md) | 干净环境离线安装验收（release zip → 默认 runtime → 真实 QEMU smoke） | Accepted（同物理机 clean-room） |
 | [0067](0067-external-api-adapter-acceptance.md) | 外部 API 适配路径验收（真实 HTTP loopback，非 fetch mock） | Accepted（真实第三方 provider 无 key 未调用） |
+| [0068](0068-memory-service-local.md) | M4 Memory Service seam + 本地混合召回 + 敏感拒绝/审计 | Accepted |
+| [0069](0069-failure-proposal-pipeline.md) | M4 失败→提案流水线（人工评审，不自动生效） | Accepted |
 
 ## 新增 ADR
 

@@ -123,6 +123,8 @@ export function defaultConfig() {
       grantUses: 5,
       rules: [],
     },
+    // M4 memory service defaults: local hash n-gram vectors + JSON durable store.
+    memory: { enabled: true, provider: 'local', nearDuplicateThreshold: 0.95 },
     context: {
       progressiveTools: true,
       coreTools: [...DEFAULT_CORE_TOOLS],

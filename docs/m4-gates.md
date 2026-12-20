@@ -1,0 +1,34 @@
+# M4 进度与验收（1.0.0 目标）
+
+- 开始日期：2026-12-20；开发版本：`0.4.0-alpha.0`（M4 `1.0.0` 退出标准远未满足）。
+- M3 状态：`0.3.0-beta`，条件收口；第二台物理干净机器/真实第三方 provider 凭据为外部暂缓项，见 `docs/m3-acceptance.md`。
+
+## DESIGN §14 M4 关键交付
+
+Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案流水线、模型分层路由与降级、完整政策页面与文档。
+
+退出标准：全部目标指标有基线对比；文档、贡献指南、兼容矩阵、安全公告流程就绪；至少 3 个外部贡献者合入。
+
+## 已完成切片
+
+### 第一片：Memory Service seam + 本地混合召回 + 敏感拒绝/审计（ADR-0068）
+
+- `src/memory/embeddings.js`：`LocalHashEmbedding`（离线多语言 char/word n-gram 哈希向量）、`ExternalEmbeddingAdapter`（OpenAI-compatible `/embeddings` HTTP，Bearer/超时/结构化错误）、`createEmbeddingService`。
+- `src/memory/memory-service.js`：`MemoryService` remember/recall/forget/consolidate/review/export/status；scope/kind/refs/source/confidence/importance/topic/TTL；secret 扫描拒绝 + 审计无内容；精确/近邻去重；topic 冲突并存并 conflictsWith；global pending_review；混合召回（vector+lexical+importance+recency）与预算截断；持久化 records.json + audit.jsonl；forget/consolidate 审计不含内容。
+- 插件 apply：`ctx.cairnlineMemory`；config `memory` defaults。
+- 证据：`tests/memory-service.test.js` 4/4。
+
+### 第二片：失败→提案流水线（ADR-0069）
+
+- `src/learning/proposals.js`：`ProposalPipeline` + `classifyFailure` + `proposalKindFor`；失败归类 → draft proposal（eval-case/skill-draft/policy-rule/context-adjustment），含证据与目标版本；`pending_review` → 人工 `review(accept/reject)`；accepted 仍 `applied:false`，不自动改策略/技能；持久化 `<dataDir>/learning/proposals.json`。
+- 插件 apply：`ctx.cairnlineProposals`。
+- 证据：`tests/proposal-pipeline.test.js` 3/3。
+
+## M4 仍待完成
+
+- Memory：默认本地**神经嵌入模型**（当前 LocalHashEmbedding 是离线哈希向量，非量化神经模型；DESIGN 要求默认自带本地小型嵌入模型）；SQLite FTS5 + sqlite-vec 混合存储；memcore 桥（只读导出/查询）；记忆维护 UI/工具注册；自动失败抽取。
+- Eval：评测回归门禁（阈值/基线对比自动化）；真实 vanilla DSH vs Cairnline A/B 基线；失败→proposal 自动从 failed mission/attempt hook 收集。
+- Learning：审核 UI、accepted proposal → PR/eval suite/skill 版本化合入；重新评测闭环。
+- Model：模型分层路由与降级（tier selection、budget-aware degradation、健康检查/回退策略）；真实外部 provider 调用。
+- Policy/文档：完整政策页面、贡献指南/兼容矩阵/安全公告流程就绪；至少 3 个外部贡献者合入。
+- 全部目标指标基线对比（G1–G8 / M4 指标）。
