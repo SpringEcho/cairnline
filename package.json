@@ -89,7 +89,10 @@
     "smoke:qemu-parallel-repair": "node scripts/m3-qemu-parallel-repair-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle --out evals/reports/m3-qemu-parallel-repair.json",
     "smoke:local-model": "node scripts/m3-local-model-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/local-model --out evals/reports/m3-local-model.json",
     "provision:local-model": "node scripts/provision-local-model.mjs",
-    "smoke:restart": "node scripts/m3-restart-smoke.mjs --out evals/reports/m3-restart-resume.json"
+    "smoke:restart": "node scripts/m3-restart-smoke.mjs --out evals/reports/m3-restart-resume.json",
+    "install:qemu-runtime": "node scripts/install-qemu-runtime.mjs",
+    "smoke:clean-room-install": "node scripts/m3-clean-room-install-smoke.mjs",
+    "smoke:external-api": "node scripts/m3-external-api-smoke.mjs"
   },
   "keywords": [
     "deepseek-harness",

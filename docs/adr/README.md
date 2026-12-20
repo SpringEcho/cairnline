@@ -68,6 +68,9 @@
 | [0062](0062-conflict-mission-driver-hitl-notifier.md) | 冲突 mission 真实驱动完成 + HITL 通知 outbox/webhook | Accepted |
 | [0063](0063-general-instance-lock.md) | dataDir 通用单写者实例锁 + 租约/fencing | Accepted |
 | [0064](0064-m3-restart-acceptance.md) | M3 重启续跑综合验收 + M3 收口 | Accepted（干净机器安装测试按用户指示暂缓） |
+| [0065](0065-qemu-runtime-install-wiring.md) | QEMU runtime 安装接入插件默认隔离路径 + 离线安装器 | Accepted |
+| [0066](0066-clean-room-install-acceptance.md) | 干净环境离线安装验收（release zip → 默认 runtime → 真实 QEMU smoke） | Accepted（同物理机 clean-room） |
+| [0067](0067-external-api-adapter-acceptance.md) | 外部 API 适配路径验收（真实 HTTP loopback，非 fetch mock） | Accepted（真实第三方 provider 无 key 未调用） |
 
 ## 新增 ADR
 

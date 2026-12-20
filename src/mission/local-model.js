@@ -5,6 +5,7 @@
 // can also inject spawnImpl for deterministic tests.
 
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 
@@ -15,7 +16,8 @@ export class LlamaCliModelAdapter {
    * @param {{runtimeDir?: string, executable?: string, modelPath?: string, threads?: number, timeoutMs?: number, maxTokens?: number, temp?: number, seed?: number, spawnImpl?: Function}} options
    */
   constructor(options = {}) {
-    this.runtimeDir = path.resolve(options.runtimeDir ?? process.env.CAIRNLINE_LOCAL_MODEL_DIR ?? 'D:/dsh/cairnline-runtime/local-model')
+    const dshHome = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
+    this.runtimeDir = path.resolve(options.runtimeDir ?? process.env.CAIRNLINE_LOCAL_MODEL_DIR ?? path.join(dshHome, 'cairnline', 'runtime', 'local-model'))
     this.executable = options.executable ?? path.join(this.runtimeDir, 'llama', 'llama-cli.exe')
     this.modelPath = options.modelPath ?? path.join(this.runtimeDir, 'stories260K.gguf')
     this.threads = Number.isFinite(options.threads) ? options.threads : 2
@@ -62,4 +64,12 @@ export class LlamaCliModelAdapter {
     if (!content) { const e = new Error('local model produced no content'); e.code = 'LOCAL_MODEL_EMPTY'; throw e }
     return { content, model: status.model, runtime: status.runtime, usage: null, raw: { exitCode: result.status } }
   }
+}
+
+/** Resolve the plugin's local-model runtime (default <dataDir>/runtime/local-model). */
+export function createLocalModelRuntime(options = {}) {
+  const dataDir = path.resolve(options.dataDir ?? '.'); const config = options.config ?? {}; const env = options.env ?? process.env
+  const runtimeDir = path.resolve(config.runtimeDir || env.CAIRNLINE_LOCAL_MODEL_DIR || path.join(dataDir, 'runtime', 'local-model'))
+  const adapter = new LlamaCliModelAdapter({ runtimeDir, timeoutMs: config.timeoutMs, maxTokens: config.maxTokens, temp: config.temp, seed: config.seed })
+  return { runtimeDir, adapter, status: adapter.status() }
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE } from '../src/mission/local-model.js'
+import { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE, createLocalModelRuntime } from '../src/mission/local-model.js'
 
 test('LlamaCliModelAdapter reports explicit blocked when binary/model missing', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-local-model-missing-')); try {
@@ -33,5 +33,12 @@ test('LlamaCliModelAdapter maps non-zero/timeout/empty output to structured erro
     await assert.rejects(() => new LlamaCliModelAdapter({ runtimeDir: dir, spawnImpl: () => ({ status: 1, stdout: '', stderr: '', error: { code: 'ETIMEDOUT', message: 'timeout' } }) }).chat('p'), (e) => e.code === 'LOCAL_MODEL_TIMEOUT')
     await assert.rejects(() => new LlamaCliModelAdapter({ runtimeDir: dir, spawnImpl: () => ({ status: 0, stdout: '> p\r\n\r\n[ Prompt: 1 ]', stderr: '' }) }).chat('p'), (e) => e.code === 'LOCAL_MODEL_EMPTY')
     await assert.rejects(() => new LlamaCliModelAdapter({ runtimeDir: dir, spawnImpl: () => ({ status: 0, stdout: '', stderr: '' }) }).chat(''), /must not be empty/)
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('createLocalModelRuntime resolves default <dataDir>/runtime/local-model and reports blocked/available', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-local-wiring-')); try {
+    const missing = createLocalModelRuntime({ dataDir: dir, config: {}, env: {} }); assert.equal(missing.runtimeDir, path.join(dir, 'runtime', 'local-model')); assert.equal(missing.status.code, LOCAL_MODEL_BLOCKED_CODE); assert.equal(missing.status.available, false)
+    const rt = missing.runtimeDir; fs.mkdirSync(path.join(rt, 'llama'), { recursive: true }); fs.writeFileSync(path.join(rt, 'llama', 'llama-cli.exe'), 'x'); fs.writeFileSync(path.join(rt, 'stories260K.gguf'), 'x'); const ok = createLocalModelRuntime({ dataDir: dir, config: {}, env: {} }); assert.equal(ok.status.available, true); assert.equal(ok.status.model, 'stories260K.gguf')
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 })

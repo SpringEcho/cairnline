@@ -4,7 +4,7 @@
 
 ## 结论
 
-M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker（CLI/容器）、真实 QEMU microVM 容器后端、本地小模型真实推理、冲突 mission 驱动 + HITL 通知、dataDir 通用实例锁与重启续跑综合验收均已完成并提交。按用户要求，**另一台全新无缓存无网络干净机器的安装测试暂缓**；本机已完成 release zip 构建/校验/全新临时目录解压启动验收。
+M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker（CLI/容器）、真实 QEMU microVM 容器后端、本地小模型真实推理、冲突 mission 驱动 + HITL 通知、dataDir 通用实例锁与重启续跑综合验收均已完成并提交。ADR-0065–0067 已补：QEMU runtime 默认隔离接入/离线安装器、同机 clean-room 离线安装验收 PASS 6/6（fresh home/cache/temp、sanitized PATH 无 docker/qemu、真实 QEMU smoke）、外部 API 真实 HTTP loopback adapter 验收 PASS 5/5。**另一台物理干净机器安装测试仍是用户暂缓项**；真实第三方 provider 无可用 key 未调用（外部依赖）。
 
 ## 主要验收证据
 
@@ -31,3 +31,13 @@ M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker�
 - TinyStories-260K 是真实本地 GGUF 小模型，用于真实推理 smoke，不是指令跟随助手模型；真实外部 API key 未配置，OpenAI 兼容客户端有本地 HTTP 测试。
 - 冲突 mission 真实完成/通知不会自动 resolve escalation 或代解 git 合并冲突；escalation 仍由真实 resolver/人工 dashboard 处理。
 - 通用实例锁要求所有写入通过插件 apply 或显式 `acquireInstanceLock`；裸脚本/测试直接打开 store 不自动加锁；fencing token 未在每条 JSONL append 强制校验。
+
+| QEMU 默认隔离接入 + 离线安装器 | `docs/adr/0065-qemu-runtime-install-wiring.md`、`tests/qemu-isolation-wiring.test.js` 2/2 | PASS |
+| 干净环境离线安装验收 | `evals/reports/m3-clean-room-install.*` | PASS 6/6（同机 clean-room） |
+| 外部 API adapter 验收 | `evals/reports/m3-external-api.*` | PASS 5/5（loopback；真实 provider 无 key） |
+
+## 更新的暂缓/边界
+
+- 第二台物理干净机器安装测试：用户暂缓；同机 clean-room 已通过，不能冒充第二台机器。
+- 真实第三方 API key 不在环境：adapter/router 路径已通过真实 HTTP loopback 验证，真实 provider smoke 待用户提供凭据。
+- QEMU runtime 安装到 `C:/Users/Fancy/.dsh/cairnline/runtime/qemu-container`，local model 到 `.../runtime/local-model`；资产由 release zip/provisioning 外置交付，不提交 git。

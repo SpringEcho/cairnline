@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-20T14:35:23.362Z",
+  "kind": "M3 clean-room offline QEMU runtime install + plugin default resolver + real microVM smoke",
+  "pass": true,
+  "checks": {
+    "emptyCleanHomeBeforeInstall": true,
+    "installerVerifiedZipAndBundle": true,
+    "installedIntoDshRuntimeDir": true,
+    "pluginDefaultResolverUsesInstalledRuntime": true,
+    "cleanPathHasNoDocker": true,
+    "realQemuSmokeFromCleanInstall": true
+  },
+  "zipPath": "D:\\dsh\\cairnline-runtime\\dist\\cairnline-qemu-runtime-0.3.0-alpha.0-win-x64.zip",
+  "cleanHome": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-clean-home-T2vYDI",
+  "target": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-clean-home-T2vYDI\\cairnline\\runtime\\qemu-container",
+  "install": {
+    "installed": true,
+    "target": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-clean-home-T2vYDI\\cairnline\\runtime\\qemu-container",
+    "zipSha256": "614d9103947981ef460cf17f45a5ae27d25d582ec3897c27564baea089db7c7b",
+    "bundleFormat": "cairnline-qemu-offline-bundle-v1",
+    "assets": [
+      "qemu/qemu-system-x86_64.exe",
+      "qemu/qemu-system-x86_64w.exe",
+      "cache/vmlinuz-virt",
+      "cache/alpine-minirootfs.tar.gz"
+    ],
+    "offline": true,
+    "networkUsed": false,
+    "adminRequired": false
+  },
+  "plugin": {
+    "mode": "container",
+    "runtimeDir": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-clean-home-T2vYDI\\cairnline\\runtime\\qemu-container",
+    "blocked": false,
+    "status": {
+      "available": true,
+      "blocked": false,
+      "code": null,
+      "runtime": "qemu-microvm",
+      "version": "QEMU 11.2 + Alpine 3.25 minirootfs",
+      "checked": [
+        {
+          "path": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-clean-home-T2vYDI\\cairnline\\runtime\\qemu-container\\qemu\\qemu-system-x86_64.exe",
+          "exists": true
+        },
+        {
+          "path": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-clean-home-T2vYDI\\cairnline\\runtime\\qemu-container\\cache\\vmlinuz-virt",
+          "exists": true
+        },
+        {
+          "path": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-clean-home-T2vYDI\\cairnline\\runtime\\qemu-container\\cache\\alpine-minirootfs.tar.gz",
+          "exists": true
+        }
+      ]
+    },
+    "bundleOk": true
+  },
+  "smoke": {
+    "pass": true,
+    "checks": {
+      "qemuRuntimeAvailable": true,
+      "missionCompleted": true,
+      "workerEnvelopeParsed": true,
+      "guestIsAlpineLinux": true,
+      "noNonLoopbackNetwork": true,
+      "evidenceRecorded": true
+    },
+    "guest": {
+      "alpine": "3.25.0",
+      "arch": "x86_64",
+      "nonLoopbackNics": 0,
+      "rootMounts": 1
+    },
+    "mission": "completed"
+  },
+  "sanitizedEnv": {
+    "PATH": "C:\\Windows\\System32;C:\\Windows",
+    "proxyVars": "none",
+    "qemuEnvHook": "none"
+  },
+  "caveat": "Clean-room isolation on the same physical Windows host (fresh home/cache/temp, offline installer, sanitized PATH with no docker/qemu, no proxy env). No second physical clean machine was available; user previously deferred that machine test, this closes the install-from-release-zip + default plugin resolver path locally."
+}

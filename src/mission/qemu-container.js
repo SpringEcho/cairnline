@@ -29,6 +29,28 @@ export function verifyQemuBundle(bundleDir) {
   return { ok: errors.length === 0, errors, manifest }
 }
 
+/**
+ * Resolve + verify the plugin's default QEMU isolation runtime.
+ * Order: config.runtimeDir -> CAIRNLINE_QEMU_RUNTIME_DIR -> <dataDir>/runtime/qemu-container.
+ * Missing/invalid runtime is an explicit blocked status; no silent downgrade.
+ */
+export function createQemuIsolation(options = {}) {
+  const dataDir = path.resolve(options.dataDir ?? '.'); const config = options.config ?? {}; const env = options.env ?? process.env
+  const mode = config.mode === 'worktree' && config.allowWorktreeFallback === true ? 'worktree' : 'container'
+  const runtimeDir = path.resolve(config.runtimeDir || env.CAIRNLINE_QEMU_RUNTIME_DIR || path.join(dataDir, 'runtime', 'qemu-container'))
+  const backend = new QemuContainerBackend({ runtimeDir, memoryMb: config.memoryMb, timeoutMs: config.timeoutMs })
+  let status = backend.status(); let bundle = null
+  const manifestPath = path.join(runtimeDir, 'manifest.json')
+  if (status.available && fs.existsSync(manifestPath)) {
+    bundle = verifyQemuBundle(runtimeDir)
+    if (!bundle.ok) { status = { available: false, blocked: true, code: 'QEMU_BUNDLE_INVALID', runtime: null, reason: 'runtime bundle verification failed', errors: bundle.errors, checked: status.checked }; backend._status = status }
+  }
+  const blockedReason = mode === 'container' && !status.available ? (status.code || QEMU_BLOCKED_CODE) : null
+  return { mode, runtimeDir, backend, status, bundle, blocked: Boolean(blockedReason), blockedReason, worktreeFallbackAllowed: config.allowWorktreeFallback === true,
+    requireContainer() { if (mode === 'container') backend.requireOrBlock(); return backend },
+    createWorker({ worktreeManager, script, id } = {}) { if (mode === 'container') backend.requireOrBlock(); if (!worktreeManager) throw new TypeError('createWorker requires worktreeManager'); return new QemuWorktreeWorkerAdapter({ backend, script, worktreeManager, id }) } }
+}
+
 /** Collect UTF-8 text worktree files for injection into /workspace (skips .git/node_modules). */
 export function collectWorktreeFiles(rootDir, options = {}) {
   const root = path.resolve(rootDir); const maxBytes = Number.isFinite(options.maxBytes) ? options.maxBytes : 1024 * 1024; const out = []

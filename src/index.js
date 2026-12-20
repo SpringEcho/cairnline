@@ -14,6 +14,8 @@ import { missionAccountId } from './budget/mission.js'
 import { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 import { MissionRuntime } from './mission/runtime.js'
 import { acquireInstanceLock } from './core/instance-lock.js'
+import { createQemuIsolation } from './mission/qemu-container.js'
+import { createLocalModelRuntime } from './mission/local-model.js'
 import { MissionSupervisor } from './mission/supervisor.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
 import { assertWorkflowAuthorized, deniedToolsForAgent } from './mission/workflow-authorization.js'
@@ -50,8 +52,8 @@ export { WorktreeManager, MergeQueue } from './mission/worktree.js'
 export { CliWorkerAdapter } from './mission/cli-adapter.js'
 export { ContainerBackend, probeContainerRuntime, CONTAINER_BLOCKED_CODE } from './mission/container.js'
 export { ContainerWorkerAdapter } from './mission/container-worker.js'
-export { QemuContainerBackend, QemuContainerWorkerAdapter, QemuWorktreeWorkerAdapter, minirootfsToCpio, QEMU_BLOCKED_CODE, verifyQemuBundle, collectWorktreeFiles, applyWorktreeFiles } from './mission/qemu-container.js'
-export { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE } from './mission/local-model.js'
+export { QemuContainerBackend, QemuContainerWorkerAdapter, QemuWorktreeWorkerAdapter, minirootfsToCpio, QEMU_BLOCKED_CODE, verifyQemuBundle, collectWorktreeFiles, applyWorktreeFiles, createQemuIsolation } from './mission/qemu-container.js'
+export { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE, createLocalModelRuntime } from './mission/local-model.js'
 export { JsonlOutbox, HttpNotifier, CompositeNotifier } from './mission/notifier.js'
 export { acquireInstanceLock, readInstanceLock, INSTANCE_LOCKED_CODE } from './core/instance-lock.js'
 export { ModelRouter, MODEL_UNAVAILABLE_CODE } from './mission/model-router.js'
@@ -344,6 +346,10 @@ export function apply(ctx, rawConfig = {}) {
   const dataDir = config.dataDir || defaultDataDir()
   const instanceLock = config.mission?.instanceLock?.enabled === false ? null : acquireInstanceLock({ dataDir, staleMs: config.mission?.instanceLock?.staleMs, samePidTakeover: true })
   if (instanceLock && typeof ctx.effect === 'function') ctx.effect(() => () => { try { instanceLock.release() } catch { /* already released */ } })
+  const isolation = createQemuIsolation({ dataDir, config: config.mission?.isolation ?? {} })
+  try { ctx.cairnlineIsolation = isolation } catch { /* read-only ctx host: helper still exported */ }
+  const localModel = config.mission?.localModel?.enabled === false ? null : createLocalModelRuntime({ dataDir, config: config.mission?.localModel ?? {} })
+  try { ctx.cairnlineLocalModel = localModel } catch { /* read-only ctx host: helper still exported */ }
   const ledgerLog = new JsonlLog(path.join(dataDir, 'ledger', 'events.jsonl'))
   const ledgerProjection = new SqliteProjection(path.join(dataDir, 'ledger', 'ledger.sqlite'), { log: ledgerLog })
   if (typeof ctx.effect === 'function') {

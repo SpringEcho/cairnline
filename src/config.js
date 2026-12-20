@@ -100,6 +100,11 @@ export function defaultConfig() {
       autoRecoverOnStart: true,
       autoRecoverOnHotReload: false,
       instanceLock: { enabled: true, staleMs: 120000 },
+      // M3 exit: container isolation is the default policy for untrusted workers.
+      // Worktree/snapshot is only an explicit fallback; missing runtime is blocked,
+      // never silently downgraded. runtimeDir defaults to <dataDir>/runtime/qemu-container.
+      isolation: { mode: 'container', runtime: 'qemu', runtimeDir: '', memoryMb: 256, timeoutMs: 90000, allowWorktreeFallback: false },
+      localModel: { enabled: true, runtimeDir: '', timeoutMs: 30000, maxTokens: 24, temp: 0, seed: 1 },
       supervisor: { autoStart: false, intervalMs: 30000 },
       authorization: {
         enabled: false, operatorSessions: [], allowedRoles: {},

@@ -1,7 +1,7 @@
 # M3 进度与验收（0.3.0-beta 目标）
 
 - M2 已于 `0.2.0-alpha.0` 按声明范围收口，见 [m2-acceptance.md](m2-acceptance.md)。
-- M3 开发版本：`0.3.0-alpha.0`（`0.3.0-beta` 仅在 DESIGN §14 M3 退出标准全部满足后发布）。
+- M3 当前版本：`0.3.0-beta`；ADR-0065–0067 已补：QEMU runtime 安装接入插件默认隔离路径、同机 clean-room 离线安装验收（fresh home/cache/temp + sanitized PATH 无 docker/qemu + 真实 QEMU smoke）、外部 API 真实 HTTP loopback adapter 验收（真实第三方 provider 无 key）。第二台物理干净机器安装验收为用户暂缓项；真实外部 provider 凭据为外部依赖。
 
 ## DESIGN §14 M3 目标 / 退出标准
 
@@ -218,3 +218,20 @@
 - `scripts/m3-restart-smoke.mjs`：真实持久化 MissionRuntime events + worktree/MergeQueue queueFile + 实例锁；模拟进程 A 崩溃遗留 active attempt → 进程 B replay + recoverOrphans + epoch 重试 + runParallel 合并 → 进程 C 重开验证持久完成。
 - 实测：**PASS 10/10 checks**，报告 `evals/reports/m3-restart-resume.{json,md}`。
 - 版本升至 `0.3.0-beta`，验收报告 `docs/m3-acceptance.md`。**按用户指示暂缓**另一台全新无缓存无网络干净机器的安装测试（本机 release zip 全新解压目录真实 QEMU smoke 已 PASS 6/6）。
+
+### QEMU 默认隔离接入 + 离线安装（ADR-0065）
+
+- `mission.isolation` 默认 mode=container/runtime=qemu/allowWorktreeFallback=false；`createQemuIsolation` 解析 config→env→`<dataDir>/runtime/qemu-container`，manifest 校验，缺失 QEMU_RUNTIME_UNAVAILABLE、哈希不符 QEMU_BUNDLE_INVALID，不静默降级；`createWorker` 返回 QemuWorktreeWorkerAdapter；`ctx.cairnlineIsolation` 暴露；`mission.localModel` + `createLocalModelRuntime` 默认 `<dataDir>/runtime/local-model`。
+- `scripts/install-qemu-runtime.mjs`：zip SHA-256 校验 + 解压 staging + verifyQemuBundle + 原子替换 + installed.json，纯离线无管理员。本机已安装到 `C:/Users/Fancy/.dsh/cairnline/runtime/qemu-container`，local model 到 `.../runtime/local-model`；live 热重载成功。
+- 测试：`tests/qemu-isolation-wiring.test.js` 2/2；`tests/local-model.test.js` 4/4。
+
+### 干净环境离线安装验收（ADR-0066）
+
+- `scripts/m3-clean-room-install-smoke.mjs`：全新空临时 home/cache/temp，release zip SHA-256 校验并安装到 fresh `<home>/cairnline/runtime/qemu-container`；sanitized PATH=`C:\\Windows\\System32;C:\\Windows`（无 docker/podman/qemu）、无代理/无 QEMU env hook；验证插件默认 resolver mode=container/blocked=false/bundleOk=true 并真实 QEMU microVM smoke。
+- 实测：**PASS 6/6 checks**，报告 `evals/reports/m3-clean-room-install.{json,md}`。
+- 边界：同物理机 clean-room；第二台物理干净机器仍为用户暂缓项。
+
+### 外部 API adapter 验收（ADR-0067）
+
+- `scripts/m3-external-api-smoke.mjs`：真实 TCP HTTP OpenAI-compatible loopback server（非 fetch mock），ModelRouter 选 external → HttpModelAdapter Bearer 请求 → content/usage 解析；**PASS 5/5 checks**，报告 `evals/reports/m3-external-api.{json,md}`。
+- 边界：环境无 DEEPSEEK/OPENAI/ALIYUN key，真实第三方 provider 未调用，不声称完成。
