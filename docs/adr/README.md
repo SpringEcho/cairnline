@@ -19,6 +19,7 @@
 | [0013](0013-m2-gate-decisions-and-g3-baseline.md) | M2 G1/G2 按 A 口径通过；G3 真实 A/B 基线 | Accepted |
 | [0014](0014-g4-official-pricing-and-mission-parent.md) | G4 官方价目表、G3 正式成本报告与 mission 父账户 | Accepted |
 | [0015](0015-g3-closure-and-g4-mission-coordinator.md) | G3 残余指标补齐与 G4 mission 父账户接入 | Accepted |
+| [0016](0016-mission-runtime-first-slice.md) | M2 Mission Runtime 第一片：持久任务状态机、评估与恢复 | Accepted |
 
 ## 新增 ADR
 

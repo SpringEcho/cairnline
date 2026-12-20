@@ -1,6 +1,6 @@
 # M2 门禁状态（ADR-0010）
 
-> 更新：2026-12-20。**G1–G4 四项 M2 门禁均已通过（各自范围与限制见下）；M2 主体 Mission Runtime 尚未开始。** 本页只记录可复现的证据与范围，不用“在做”代替“已验收”。
+> 更新：2026-12-20。**G1–G4 四项 M2 门禁均已通过（各自范围与限制见下）；M2 主体 Mission Runtime 第一片已完成（ADR-0016）。** 本页只记录可复现的证据与范围，不用“在做”代替“已验收”。
 
 | 门禁 | 状态 | 现有证据 | 距离通过还差什么 |
 |---|---|---|---|
@@ -20,7 +20,15 @@
 | `node scripts/cost-report.mjs` | 读取 `g3-real-ab.json` 中捕获的 token 用量，用官方 CNY 峰谷价目表生成 `g3-cost.{json,md}`（当前报告时间周日为 offPeak） | 否，只读本地报告并写成本报告 |
 | `node scripts/eval.mjs --suite evals/suites/g3-recovery.mjs` | 3 个崩溃一致性夹具（进程死亡后从 JSONL 重建、orphan 释放、mission/aux 上卷）；写 `g3-recovery.{json,md}` | 否，纯临时账本 |
 | `node scripts/eval.mjs --suite evals/suites/g3-security.mjs` | 4 个安全拒绝夹具（SSRF/策略 deny/ask 不静默放行）；写 `g3-security.{json,md}` | 否，纯内存策略引擎 |
+| `node scripts/eval.mjs --suite evals/suites/m2-mission.mjs` | 4 个 Mission Runtime 夹具（DAG/重试、CAS/证据、崩溃恢复/围栏、mission 预算信封）；写 `m2-mission.{json,md}` | 否，临时 JSONL/内存 |
 
 ## G3 真实 A/B 已完成（ADR-0013）
 
 项目所有者授权单独官方 API key 后，已用隔离 `DSH_HOME` + `@deepseek-ai/dsh-experimental-auto-review` 完成真实 provider A/B：长会话夹具（2.25M 字符语料，最大请求 446,873/445,862 输入 token）与大 MCP 目录夹具（80 个合成只读工具，常驻工具 107→22），两份变体均完成 `G3_OK`。报告与限制见 `evals/reports/g3-real-ab.{json,md}`；官方价目表下的正式成本见 `evals/reports/g3-cost.{json,md}`。API key 未进入仓库/报告/日志并已删除临时文件。**恢复率与安全拒绝夹具已补齐（ADR-0015）**：`g3-recovery` 3/3 通过（账本/会话/mission 崩溃一致性），`g3-security` 4/4 通过（SSRF/deny/ask 不静默放行）。G3 按 M2 门禁范围通过；范围限制见上表。
+
+## M2 主体：Mission Runtime 第一片（ADR-0016）
+
+- `src/mission/runtime.js` 的 `MissionRuntime` 已实现并导出：JSONL 事件溯源的单写者 Mission/Task/Attempt 状态机；`expectedRevision` CAS；Plan DAG 校验与依赖就绪；attempt `epoch` 围栏与租约/心跳；`submitAttempt` 保存 output/checkpoint/handoff；`recordEvaluation`（pass 必须有含 hash 的 evidence；fail 在 maxAttempts 内自动重试、耗尽后 mission failed）；全部任务 done 且通过评估后 mission verifying→completed；取消传播；`recoverOrphans` 从日志恢复并回收过期租约。
+- 与 G4 打通：构造传入 `MissionBudgetCoordinator` 时，`createMission` 打开 `mission:<id>:total`；带 sessionId 的 `claimTask` 把执行会话绑定到 mission 信封。
+- 证据：`tests/mission.test.js` 6/6；`evals/suites/m2-mission.mjs` 4/4，报告 `evals/reports/m2-mission.{json,md}`；仓库测试 54/54。
+- **仍是第一片**：尚未调用真实 DSH worker/评估节点；Effect Ledger、handoff 上下文重建、checkpoint/artifact hash 校验、独立评估子账户预算保护、自动调度循环、合并队列/容器隔离/HITL 尚未实现（详见 ADR-0016）。

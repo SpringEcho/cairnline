@@ -1,0 +1,45 @@
+{
+  "suite": "m2-mission",
+  "version": "0.1.0",
+  "startedAt": 1797741009090,
+  "durationMs": 110,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "mission-lifecycle-dag-retry",
+      "title": "Mission DAG: ready tasks, attempt fencing, failed verification retries once, all-pass completes mission",
+      "passed": true,
+      "baseline": "no durable retry/attempt fencing state",
+      "cairnline": "mission=completed; tasks=done,done,done; attempts=4; attemptsB epochs 1->2; evaluations=4",
+      "durationMs": 7
+    },
+    {
+      "id": "mission-cas-and-evidence",
+      "title": "Mission CAS rejects stale revisions; pass evaluation without evidence is rejected without state change",
+      "passed": true,
+      "baseline": "stale writes/pass-without-evidence accepted",
+      "cairnline": "CAS rejected=true; evidence rejected=true; revision unchanged=true",
+      "durationMs": 1
+    },
+    {
+      "id": "mission-crash-recovery-fencing",
+      "title": "Crash recovery: reload from JSONL, expire orphan lease, fenced old worker, new epoch completes",
+      "passed": true,
+      "baseline": "lost in-memory state on crash; stale worker accepted",
+      "cairnline": "restored active=true; recovered=1; old fenced=true; new epoch=2; reloaded mission=completed",
+      "durationMs": 90
+    },
+    {
+      "id": "mission-budget-envelope",
+      "title": "Mission create opens mission total; claim binds worker session under mission envelope",
+      "passed": true,
+      "baseline": "mission tasks not tied to mission budget envelope",
+      "cairnline": "mission total exists=true; worker session parent=mission:m-b:total",
+      "durationMs": 12
+    }
+  ]
+}
