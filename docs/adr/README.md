@@ -61,6 +61,7 @@
 | [0055](0055-dispatch-lock-dashboard-cli.md) | 冲突任务派发纳入队列锁 + Dashboard CLI 挂载 MergeQueue（M3 P1 一致性续修） | Accepted |
 | [0056](0056-qemu-microvm-container-backend.md) | 自包含 QEMU microVM 容器后端（M3 第二十二片，真实执行 PASS） | Accepted（离线安装包打包仍待收口） |
 | [0057](0057-qemu-offline-runtime-bundle.md) | QEMU 离线运行时 bundle + 校验（M3 容器交付收口第一步） | Accepted |
+| [0058](0058-qemu-release-zip-artifact.md) | QEMU 运行时离线发布 zip 产物 + 解压后 smoke（M3 容器交付收口） | Accepted |
 
 ## 新增 ADR
 

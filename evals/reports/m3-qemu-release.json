@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-12-20T13:27:19.283Z",
+  "pass": true,
+  "format": "cairnline-qemu-runtime-release-v1",
+  "version": "0.3.0-alpha.0",
+  "platform": "windows-x64",
+  "artifact": {
+    "zipPath": "D:\\dsh\\cairnline-runtime\\dist\\cairnline-qemu-runtime-0.3.0-alpha.0-win-x64.zip",
+    "bytes": 301428438,
+    "sha256": "614d9103947981ef460cf17f45a5ae27d25d582ec3897c27564baea089db7c7b",
+    "extractedDirName": "cairnline-qemu-runtime-0.3.0-alpha.0-win-x64"
+  },
+  "verifiedExtracted": true,
+  "smoke": {
+    "pass": true,
+    "checks": {
+      "qemuRuntimeAvailable": true,
+      "missionCompleted": true,
+      "workerEnvelopeParsed": true,
+      "guestIsAlpineLinux": true,
+      "noNonLoopbackNetwork": true,
+      "evidenceRecorded": true
+    },
+    "guest": {
+      "alpine": "3.25.0",
+      "arch": "x86_64",
+      "nonLoopbackNics": 0,
+      "rootMounts": 1
+    },
+    "mission": "completed"
+  },
+  "note": "Offline runtime zip built from provisioned QEMU/Alpine assets; extracted to clean temp dir and booted real microVM without network/Docker/WSL. Release artifact is outside git."
+}
