@@ -99,3 +99,10 @@
 - 修复 MissionDriver.recordEvaluation 两条路径未传 missionId 导致多 mission 同名 task id 串台的问题。
 - 证据：`tests/mission-supervisor.test.js` 4/4；`evals/suites/m2-supervisor.mjs` 4/4 → `evals/reports/m2-supervisor.{json,md}`；全仓库测试 87/87。
 - **未实现**：插件自动启动定时器/多实例单写者锁、自动提额/重试策略、evaluator 权限隔离、workflow 授权策略、artifact pin/auto-GC、并行 DAG、合并队列、HITL、ACP/CLI/容器 adapter、真实 DSH 宿主 + 实 provider 端到端（详见 ADR-0025）。
+
+## M2 主体第十一片：cairnline_workflow 授权策略（ADR-0026）
+
+- opt-in `mission.authorization = {enabled:false, operatorSessions:[], allowedRoles:{}}`（默认 disabled 保持兼容）。启用后按角色检查 `cairnline_workflow` action：绑定 execution 的 session 可 status/list/claim/submit，不可 evaluate/cancel/create/resume/recover；绑定 evaluation 的 session 可 status/list/evaluate，不可 claim/submit/cancel/create；未绑定 session 依据 operatorSessions 为 operator 或 guest（为空时未绑定即 operator；guest 仅 list/status）；`allowedRoles` 可按 action 覆盖。拒绝抛 `CAIRNLINE_WORKFLOW_FORBIDDEN` 且不触碰状态机。
+- 新模块 `src/mission/workflow-authorization.js`（`authorizeWorkflowAction`/`assertWorkflowAuthorized`/`workflowCallerRole`/`DEFAULT_WORKFLOW_ACTION_ROLES`）；`workflowTool.execute` 顶部强制。
+- 证据：`tests/workflow-authorization.test.js` 3/3；`evals/suites/m2-workflow-auth.mjs` 4/4 → `evals/reports/m2-workflow-auth.{json,md}`；全仓库测试 90/90。
+- **注意**：operator 若用自己的 session claim 会被绑定为 execution，后续按 execution 权限；需要分开角色请用独立 worker sessionId 或 allowedRoles 覆盖。仍是配置级信任，不是用户认证；工具可见性隐藏、其它工具细粒度 ACL、evaluator 只读能力约束、artifact pin/auto-GC、并行 DAG/合并队列/HITL、ACP/CLI/容器 adapter、真实 DSH 宿主 + 实 provider 端到端未实现（详见 ADR-0026）。

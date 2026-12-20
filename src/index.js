@@ -14,6 +14,7 @@ import { missionAccountId } from './budget/mission.js'
 import { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 import { MissionRuntime } from './mission/runtime.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
+import { assertWorkflowAuthorized } from './mission/workflow-authorization.js'
 import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
 import { PolicyEngine } from './policy/engine.js'
 import { GrantStore } from './policy/grants.js'
@@ -41,6 +42,7 @@ export { DshSubagentWorkerAdapter, DshSubagentEvaluator } from './mission/dsh-su
 export { verifyGitCommit, resolveGitHead, workspaceVerifier } from './mission/workspace.js'
 export { createToolEffectInterceptor, defaultSideEffectForTool } from './mission/tool-effect-interceptor.js'
 export { MissionSupervisor } from './mission/supervisor.js'
+export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES } from './mission/workflow-authorization.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { AdaptiveCalibration } from './context/calibration.js'
 export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
@@ -207,6 +209,7 @@ function toolDefinitions(ctx, deps) {
     },
     async execute(args, exec) {
       const action = String(args?.action ?? '')
+      assertWorkflowAuthorized({ action, exec, config, coordinator: missionCoordinator })
       const missionId = args?.missionId ? String(args.missionId) : ''
       const summary = (state) => {
         if (!state) return `mission not found: ${missionId}`

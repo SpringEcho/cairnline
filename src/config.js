@@ -94,6 +94,11 @@ export function defaultConfig() {
       prices: officialPriceRoutes(),
       pricing: officialPricingMeta(),
     },
+    // Opt-in workflow-tool authorization (ADR-0026). Disabled by default to
+    // preserve existing single-operator setups.
+    mission: {
+      authorization: { enabled: false, operatorSessions: [], allowedRoles: {} },
+    },
     policy: {
       enabled: true,
       ssrfGuard: true,
