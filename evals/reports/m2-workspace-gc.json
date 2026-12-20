@@ -1,0 +1,45 @@
+{
+  "suite": "m2-workspace-gc",
+  "version": "0.1.0",
+  "startedAt": 1797742370306,
+  "durationMs": 3272,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "workspace-git-verify",
+      "title": "verifyGitCommit resolves real commits and rejects unknown or option-like commitish values",
+      "passed": true,
+      "baseline": "workspaceCommit stored as an unverified string",
+      "cairnline": "head=a0a9552993…; valid=true; abbreviated=true; invalid=false; optionInjection=false",
+      "durationMs": 1980
+    },
+    {
+      "id": "runtime-workspace-checkpoint",
+      "title": "MissionRuntime rejects unresolvable workspaceCommit before submit, accepts real git commit, and leaves state unchanged on rejection",
+      "passed": true,
+      "baseline": "invalid workspace commit accepted as opaque string",
+      "cairnline": "invalidRejected=true; rejectedWithoutStateChange=true; validCommit=e02ddb00cf… accepted; final=completed",
+      "durationMs": 1230
+    },
+    {
+      "id": "artifact-gc-age-dryrun",
+      "title": "ArtifactStore gc expires old artifacts, supports dry-run without deleting, and persists stats",
+      "passed": true,
+      "baseline": "artifacts accumulate forever; no retention",
+      "cairnline": "stats=3/19B; dryRunRemoved=1 kept=true; agedRemoved=1 freed=3B remaining=16B",
+      "durationMs": 34
+    },
+    {
+      "id": "artifact-gc-quota-delete",
+      "title": "ArtifactStore gc trims oldest artifacts to fit maxBytes; delete removes blob+meta and is idempotent",
+      "passed": true,
+      "baseline": "no byte quota or deletion path",
+      "cairnline": "quotaRemoved=2 remaining=5B/1; delete=true deleteAgain=false; finalCount=0",
+      "durationMs": 28
+    }
+  ]
+}

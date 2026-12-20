@@ -55,3 +55,10 @@
 - 与 MissionDriver/MissionRuntime：可直接传入两个适配器运行；重试 worker prompt 收到上一 attempt 的结构化 handoff；evaluator 合成 evidence 通过 ArtifactStore 校验。
 - 证据：`tests/dsh-subagent-adapter.test.js` 4/4；`evals/suites/m2-dsh-adapters.mjs` 4/4 → `evals/reports/m2-dsh-adapters.{json,md}`；全仓库测试 68/68。
 - **测试范围**：使用 `FakeSubagents` 模拟 DSH 文档化 activation 形状；尚未在真实 DSH 宿主用实 `ctx.subagents` 集成运行；child session 尚未自动绑定 mission 预算信封；ACP/CLI/容器 adapter、自动工具→effect、评估预算保护、git 校验、配额/GC、后台调度、合并队列/HITL 未实现（详见 ADR-0019）。
+
+## M2 主体第五片：Workspace Git 校验与 Artifact GC（ADR-0020）
+
+- `src/mission/workspace.js`：`verifyGitCommit(dir,commit)` 用 `git -C dir cat-file -e <commit>^{commit}`（argv 数组、拒绝以 `-` 开头或含空白的 commitish、5s 超时、无网络）验证 commit 对象真实存在；`resolveGitHead`；`workspaceVerifier(dir)`。MissionRuntime 可选 `workspaceDir` 或自定义 `workspaceVerifier`；`submitAttempt` 前若 checkpoint.workspaceCommit 非空则必须验证通过，否则 `CHECKPOINT_CORRUPT` 且不改状态；未配置时保持旧行为。
+- `ArtifactStore`：`stats()`、`delete(ref)`、`gc({maxAgeMs,maxBytes,now,dryRun})`；先按年龄（严格大于）再按最旧优先裁到 maxBytes；dryRun 不删除；构造可配默认 maxAgeMs/maxBytes。**无引用图，调用方需保证不 GC 在用工件**。
+- 证据：`tests/workspace-gc.test.js` 3/3（真实临时 git 仓库、无效/注入拒绝、MissionRuntime 校验、GC dry-run/年龄/配额/delete 幂等）；`evals/suites/m2-workspace-gc.mjs` 4/4 → `evals/reports/m2-workspace-gc.{json,md}`；全仓库测试 71/71。
+- **仍未实现**：引用钉住/自动 GC/配额预警/压缩加密；workspace 与文件状态 diff 对应校验；child session 预算自动绑定、自动工具→effect、评估预算保护、真实 DSH 宿主集成、ACP/CLI/容器 adapter、后台调度、合并队列/HITL（详见 ADR-0020）。

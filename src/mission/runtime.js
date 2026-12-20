@@ -9,6 +9,7 @@ import { JsonlLog } from '../core/jsonl-log.js'
 import { newId } from '../core/util.js'
 import { EffectLedger } from './effect-ledger.js'
 import { buildHandoff } from './handoff.js'
+import { verifyGitCommit } from './workspace.js'
 
 const TERMINAL_MISSION = new Set(['completed', 'failed', 'cancelled'])
 const ACTIVE_ATTEMPT = new Set(['starting', 'active'])
@@ -29,6 +30,9 @@ export class MissionRuntime {
     this.budgetCoordinator = options.budgetCoordinator ?? null
     this.leaseTtlMs = options.leaseTtlMs ?? 120_000
     this.artifacts = options.artifacts ?? options.artifactStore ?? null
+    this.workspaceVerifier = typeof options.workspaceVerifier === 'function'
+      ? options.workspaceVerifier
+      : options.workspaceDir ? (commit) => verifyGitCommit(options.workspaceDir, commit) : null
     // Effect records may share the mission JSONL log; MissionRuntime ignores
     // effect.* events during its own projection replay.
     this.effects = options.effectLedger ?? new EffectLedger({ log: this.log, clock: this.clock })
@@ -369,6 +373,11 @@ export class MissionRuntime {
     if (this.artifacts && Array.isArray(checkpoint.artifactRefs)) {
       for (const ref of checkpoint.artifactRefs) {
         if (!this.artifacts.verify(ref)) throw failure('CHECKPOINT_CORRUPT', `checkpoint artifact missing or hash mismatch: ${ref}`)
+      }
+    }
+    if (this.workspaceVerifier && checkpoint.workspaceCommit !== undefined && checkpoint.workspaceCommit !== null) {
+      if (typeof checkpoint.workspaceCommit !== 'string' || checkpoint.workspaceCommit.length === 0 || this.workspaceVerifier(checkpoint.workspaceCommit) !== true) {
+        throw failure('CHECKPOINT_CORRUPT', `checkpoint.workspaceCommit cannot be resolved: ${checkpoint.workspaceCommit}`)
       }
     }
   }

@@ -22,6 +22,8 @@ export class ArtifactStore {
     this.blobDir = path.join(this.dir, 'sha256')
     this.metaDir = path.join(this.dir, 'meta')
     this.clock = options.clock ?? Date.now
+    this.maxAgeMs = Number.isFinite(options.maxAgeMs) ? options.maxAgeMs : null
+    this.maxBytes = Number.isFinite(options.maxBytes) ? options.maxBytes : null
   }
 
   /**
@@ -86,6 +88,73 @@ export class ArtifactStore {
         try { const stat = fs.statSync(blobPath); size = stat.size; createdAt = stat.mtimeMs } catch { /* ignore */ }
         try { const meta = JSON.parse(fs.readFileSync(path.join(this.metaDir, `${hex}.json`), 'utf8')); mediaType = meta.mediaType ?? null; createdAt = meta.createdAt ?? createdAt } catch { /* ignore */ }
         return { ref: `sha256:${hex}`, hex, size, mediaType, createdAt }
+    })
+  }
+
+  /** Aggregate storage stats across blobs and metadata. */
+  stats() {
+    const items = this.list()
+    const totalBytes = items.reduce((sum, item) => sum + Number(item.size || 0), 0)
+    const times = items.map((item) => item.createdAt).filter((t) => Number.isFinite(t))
+    return {
+      count: items.length, totalBytes,
+      oldestCreatedAt: times.length ? Math.min(...times) : null,
+      newestCreatedAt: times.length ? Math.max(...times) : null,
+      maxAgeMs: this.maxAgeMs, maxBytes: this.maxBytes,
+    }
+  }
+
+  /** Delete one artifact blob and its metadata. */
+  delete(ref) {
+    const hex = normalizeArtifactRef(ref)
+    if (!hex) return false
+    let removed = false
+    for (const target of [path.join(this.blobDir, hex), path.join(this.metaDir, `${hex}.json`)]) {
+      if (fs.existsSync(target)) { fs.rmSync(target, { force: true }); removed = true }
+    }
+    return removed
+  }
+
+  /**
+   * Garbage-collect artifacts by age and/or total-byte quota. Expired items
+   * (now - createdAt > maxAgeMs) are removed first; then oldest remaining
+   * items are removed until totalBytes <= maxBytes. Caller is responsible for
+   * not collecting artifacts still referenced by live checkpoints/evidence.
+   * @param {{maxAgeMs?: number, maxBytes?: number, now?: number, dryRun?: boolean}} [options]
+   */
+  gc(options = {}) {
+    const maxAgeMs = Number.isFinite(options.maxAgeMs) ? options.maxAgeMs : this.maxAgeMs
+    const maxBytes = Number.isFinite(options.maxBytes) ? options.maxBytes : this.maxBytes
+    const now = Number.isFinite(options.now) ? options.now : this.clock()
+    const dryRun = options.dryRun === true
+    let items = this.list()
+    const removedSet = new Set()
+    let freedBytes = 0
+    if (maxAgeMs !== null && maxAgeMs >= 0) {
+      for (const item of items) {
+        if (Number.isFinite(item.createdAt) && now - item.createdAt > maxAgeMs) {
+          removedSet.add(item.ref); freedBytes += Number(item.size || 0)
+        }
+      }
+    }
+    let remaining = items.filter((item) => !removedSet.has(item.ref))
+    if (maxBytes !== null && maxBytes >= 0) {
+      let total = remaining.reduce((sum, item) => sum + Number(item.size || 0), 0)
+      const oldestFirst = [...remaining].sort((a, b) => {
+        const ta = Number.isFinite(a.createdAt) ? a.createdAt : -Infinity
+        const tb = Number.isFinite(b.createdAt) ? b.createdAt : -Infinity
+        if (ta !== tb) return ta - tb
+        return a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0
       })
+      for (const item of oldestFirst) {
+        if (total <= maxBytes) break
+        removedSet.add(item.ref); freedBytes += Number(item.size || 0); total -= Number(item.size || 0)
+      }
+    }
+    const removed = [...removedSet]
+    if (!dryRun) for (const ref of removed) this.delete(ref)
+    const remainingItems = dryRun ? items.filter((item) => !removedSet.has(item.ref)) : this.list()
+    const remainingBytes = remainingItems.reduce((sum, item) => sum + Number(item.size || 0), 0)
+    return { removed, removedCount: removed.length, freedBytes, remainingBytes, remainingCount: remainingItems.length, dryRun, maxAgeMs, maxBytes, now }
   }
 }

@@ -36,6 +36,7 @@ export { MissionDriver, FunctionWorkerAdapter, FunctionEvaluator } from './missi
 export { ArtifactStore, normalizeArtifactRef } from './mission/artifacts.js'
 export { buildHandoff, formatHandoff } from './mission/handoff.js'
 export { DshSubagentWorkerAdapter, DshSubagentEvaluator } from './mission/dsh-subagent-adapter.js'
+export { verifyGitCommit, resolveGitHead, workspaceVerifier } from './mission/workspace.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { AdaptiveCalibration } from './context/calibration.js'
 export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
