@@ -40,3 +40,11 @@
 - `src/mission/driver.js`：`MissionDriver.runUntilIdle` + 可插拔 `FunctionWorkerAdapter`/`FunctionEvaluator`：claim ready task → worker.run（可调用 runToolEffect）→ submit → evaluator.evaluate → recordEvaluation；worker 抛错 failAttempt（transient/permanent），evaluator 抛错记 failed 评估并有限重试；返回 steps/retries/workerErrors/evaluatorErrors/trace 等统计。
 - 证据：`tests/effects-driver.test.js` 6/6；`evals/suites/m2-effects-driver.mjs` 4/4 → `evals/reports/m2-effects-driver.{json,md}`；全仓库测试 60/60。
 - **仍是进程内适配器**：真实 DSH subagent/ACP/CLI worker 适配器、工具调用自动写入 EffectLedger、独立评估子账户预算保护、artifact/checkpoint 校验、handoff 上下文重建、自动后台调度、合并队列/容器/HITL 尚未实现（详见 ADR-0017）。
+
+## M2 主体第三片：ArtifactStore 与结构化 Handoff（ADR-0018）
+
+- `src/mission/artifacts.js`：`ArtifactStore` 按 sha256 内容寻址存放工件（`<dir>/sha256/<hex>` + `meta/<hex>.json`），原子写入、去重、`get/verify/has/list`；`sha256:<hex>` 引用，recompute hash 检测篡改。
+- `src/mission/runtime.js`：可选 `artifacts` 配置；`submitAttempt` 前校验 checkpoint（必须对象、`sessionSeq` 非负整数、`artifactRefs` 均存在且哈希匹配，否则 `CHECKPOINT_CORRUPT` 且不改状态）；`recordEvaluation` 的 pass evidence 若配置了 store 则校验 artifact 存在/哈希匹配（否则 `EVIDENCE_NOT_FOUND` 且任务保持 submitted）。
+- `src/mission/handoff.js`：`buildHandoff` 从上一 Attempt 输出/checkpoint/handoff 字段与 evaluation 历史生成 schemaVersion 1 简报（done/remaining/decisions/nextSteps/pitfalls/failure/evidenceRefs/output/checkpoint）；`formatHandoff` 渲染紧凑 Markdown；`MissionRuntime.buildHandoffForTask` 只读查询；`MissionDriver` 在 claim **之前**取 handoff 并传给 retry worker（首次为 null）。
+- 证据：`tests/handoff-artifacts.test.js` 4/4；`evals/suites/m2-handoff-artifacts.mjs` 4/4 → `evals/reports/m2-handoff-artifacts.{json,md}`；全仓库测试 64/64。
+- **仍未实现**：workspaceCommit 的真实 git 可达性校验；真实 DSH/ACP/CLI worker/evaluator 适配器；自动工具调用→EffectLedger 拦截；独立评估子账户预算保护；工件配额/保留期/加密/GC；后台自动调度、合并队列/容器/HITL（详见 ADR-0018）。

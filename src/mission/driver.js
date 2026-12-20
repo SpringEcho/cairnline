@@ -65,13 +65,16 @@ export class MissionDriver {
       const sessionId = typeof worker.sessionId === 'function'
         ? worker.sessionId({ missionId, task: structuredClone(ready), runtime: this.runtime })
         : worker.sessionId ?? null
+      const handoff = typeof this.runtime.buildHandoffForTask === 'function'
+        ? this.runtime.buildHandoffForTask(ready.id, { missionId })
+        : null
       const attempt = this.runtime.claimTask(ready.id, { workerId: worker.id ?? 'worker', sessionId, missionId })
       steps++
       workerRuns++
       const startedAt = this.clock()
       let result
       try {
-        result = await worker.run({ missionId, task: structuredClone(ready), attempt: structuredClone(attempt), runtime: this.runtime, effects: this.effects })
+        result = await worker.run({ missionId, task: structuredClone(ready), attempt: structuredClone(attempt), handoff, runtime: this.runtime, effects: this.effects })
       } catch (error) {
         workerErrors++
         const retryable = error?.classification !== 'permanent'

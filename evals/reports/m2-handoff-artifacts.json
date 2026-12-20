@@ -1,0 +1,45 @@
+{
+  "suite": "m2-handoff-artifacts",
+  "version": "0.1.0",
+  "startedAt": 1797741773763,
+  "durationMs": 69,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "artifact-store-integrity",
+      "title": "ArtifactStore deduplicates by sha256, persists across reload and detects tampering",
+      "passed": true,
+      "baseline": "no content-addressed evidence store; tampering undetectable",
+      "cairnline": "ref=sha256:9f13531bac26… size=13; dedup=true; reloadVerify=true; tamperDetected=true",
+      "durationMs": 26
+    },
+    {
+      "id": "runtime-verifies-checkpoints-evidence",
+      "title": "MissionRuntime rejects checkpoint with missing artifact and pass evidence with unknown hash; accepts verified artifacts",
+      "passed": true,
+      "baseline": "corrupt checkpoint / missing evidence accepted",
+      "cairnline": "badCheckpoint=true rejectedWithoutStateChange=true; badEvidence=true rejectedWithoutStateChange=true; final=completed",
+      "durationMs": 24
+    },
+    {
+      "id": "driver-structured-handoff-retry",
+      "title": "Retry worker receives structured handoff derived from failed attempt (done/remaining/decisions/failure/checkpoint/evidence refs)",
+      "passed": true,
+      "baseline": "retry starts from scratch with no structured failure context",
+      "cairnline": "status=completed; steps=2; handoffFromEpoch=1; failure=\"assertion mismatch at line 12\"; formattedChars=369",
+      "durationMs": 16
+    },
+    {
+      "id": "handoff-format-deterministic",
+      "title": "formatHandoff renders a compact deterministic prompt section and handles null",
+      "passed": true,
+      "baseline": "raw conversation must be replayed for retries",
+      "cairnline": "formattedChars=276; sections=done/remaining/decisions/next/pitfalls/failure/checkpoint; nullEmpty=true",
+      "durationMs": 2
+    }
+  ]
+}

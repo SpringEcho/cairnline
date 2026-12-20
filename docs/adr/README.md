@@ -21,6 +21,7 @@
 | [0015](0015-g3-closure-and-g4-mission-coordinator.md) | G3 残余指标补齐与 G4 mission 父账户接入 | Accepted |
 | [0016](0016-mission-runtime-first-slice.md) | M2 Mission Runtime 第一片：持久任务状态机、评估与恢复 | Accepted |
 | [0017](0017-effect-ledger-and-mission-driver.md) | Effect Ledger 与 MissionDriver（可插拔 worker/evaluator 节点） | Accepted |
+| [0018](0018-artifacts-and-structured-handoff.md) | 内容寻址工件库与结构化 Handoff | Accepted |
 
 ## 新增 ADR
 

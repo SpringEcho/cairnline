@@ -8,6 +8,7 @@
 import { JsonlLog } from '../core/jsonl-log.js'
 import { newId } from '../core/util.js'
 import { EffectLedger } from './effect-ledger.js'
+import { buildHandoff } from './handoff.js'
 
 const TERMINAL_MISSION = new Set(['completed', 'failed', 'cancelled'])
 const ACTIVE_ATTEMPT = new Set(['starting', 'active'])
@@ -27,6 +28,7 @@ export class MissionRuntime {
     this.log = options.log ?? (options.file ? new JsonlLog(options.file) : null)
     this.budgetCoordinator = options.budgetCoordinator ?? null
     this.leaseTtlMs = options.leaseTtlMs ?? 120_000
+    this.artifacts = options.artifacts ?? options.artifactStore ?? null
     // Effect records may share the mission JSONL log; MissionRuntime ignores
     // effect.* events during its own projection replay.
     this.effects = options.effectLedger ?? new EffectLedger({ log: this.log, clock: this.clock })
@@ -352,8 +354,23 @@ export class MissionRuntime {
     if (a.status !== 'active') throw failure('ATTEMPT_NOT_ACTIVE', `attempt is ${a.status}`)
     const m = this._requireMission(a.missionId)
     if (m.status !== 'running') throw failure('MISSION_NOT_RUNNING', `mission is ${m.status}`)
+    this._verifyCheckpoint(checkpoint)
     this._append('attempt.submitted', { attemptId, missionId: a.missionId, taskId: a.taskId, epoch: a.epoch, output, checkpoint, handoff, at })
     return this.getAttempt(attemptId)
+  }
+
+  /** Validate checkpoint shape and, when an ArtifactStore is configured, verify artifact refs. */
+  _verifyCheckpoint(checkpoint) {
+    if (checkpoint === null || checkpoint === undefined) return
+    if (typeof checkpoint !== 'object' || Array.isArray(checkpoint)) throw failure('CHECKPOINT_CORRUPT', 'checkpoint must be an object')
+    if (checkpoint.sessionSeq !== undefined && (!Number.isInteger(checkpoint.sessionSeq) || checkpoint.sessionSeq < 0)) {
+      throw failure('CHECKPOINT_CORRUPT', 'checkpoint.sessionSeq must be a non-negative integer')
+    }
+    if (this.artifacts && Array.isArray(checkpoint.artifactRefs)) {
+      for (const ref of checkpoint.artifactRefs) {
+        if (!this.artifacts.verify(ref)) throw failure('CHECKPOINT_CORRUPT', `checkpoint artifact missing or hash mismatch: ${ref}`)
+      }
+    }
   }
 
   /**
@@ -385,6 +402,11 @@ export class MissionRuntime {
     if (!['pass', 'fail'].includes(verdict)) throw failure('INVALID_VERDICT', 'verdict must be pass or fail')
     if (verdict === 'pass' && (!Array.isArray(evidence) || evidence.length === 0 || evidence.some((e) => !e || typeof e.hash !== 'string' || e.hash.length === 0))) {
       throw failure('EVIDENCE_REQUIRED', 'passing evaluation requires at least one evidence item with a hash')
+    }
+    if (verdict === 'pass' && this.artifacts) {
+      for (const e of evidence) {
+        if (!this.artifacts.verify(e.hash)) throw failure('EVIDENCE_NOT_FOUND', `evidence artifact missing or hash mismatch: ${e.hash}`)
+      }
     }
     this._append('task.verifying', { missionId: m.id, taskId, at })
     const evaluationId = newId('eval')
@@ -445,6 +467,21 @@ export class MissionRuntime {
 
   listEvaluations(missionId) {
     return [...this.evaluations.values()].filter((e) => e.missionId === missionId).map((e) => structuredClone(e))
+  }
+
+  /**
+   * Build the structured handoff from the most recent Attempt of a task.
+   * Returns null when no Attempt exists yet.
+   */
+  buildHandoffForTask(taskId, { missionId } = {}) {
+    const task = missionId ? this._getTask(missionId, taskId) : [...this.tasks.values()].find((t) => t.id === taskId)
+    if (!task) return null
+    const mission = this.missions.get(task.missionId)
+    const attempts = [...this.attempts.values()].filter((a) => a.missionId === task.missionId && a.taskId === taskId)
+    if (attempts.length === 0) return null
+    const attempt = attempts[attempts.length - 1]
+    const evaluations = [...this.evaluations.values()].filter((e) => e.missionId === task.missionId && e.taskId === taskId)
+    return buildHandoff({ mission: structuredClone(mission), task: structuredClone(task), attempt: structuredClone(attempt), evaluations: evaluations.map((e) => structuredClone(e)) })
   }
 
   getState(missionId) {
