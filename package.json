@@ -48,7 +48,8 @@
     "cost:g3": "node scripts/cost-report.mjs",
     "eval:g3-recovery": "node scripts/eval.mjs --suite evals/suites/g3-recovery.mjs",
     "eval:g3-security": "node scripts/eval.mjs --suite evals/suites/g3-security.mjs",
-    "eval:mission": "node scripts/eval.mjs --suite evals/suites/m2-mission.mjs"
+    "eval:mission": "node scripts/eval.mjs --suite evals/suites/m2-mission.mjs",
+    "eval:effects": "node scripts/eval.mjs --suite evals/suites/m2-effects-driver.mjs"
   },
   "keywords": [
     "deepseek-harness",

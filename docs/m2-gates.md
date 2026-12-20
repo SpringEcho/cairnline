@@ -32,3 +32,11 @@
 - 与 G4 打通：构造传入 `MissionBudgetCoordinator` 时，`createMission` 打开 `mission:<id>:total`；带 sessionId 的 `claimTask` 把执行会话绑定到 mission 信封。
 - 证据：`tests/mission.test.js` 6/6；`evals/suites/m2-mission.mjs` 4/4，报告 `evals/reports/m2-mission.{json,md}`；仓库测试 54/54。
 - **仍是第一片**：尚未调用真实 DSH worker/评估节点；Effect Ledger、handoff 上下文重建、checkpoint/artifact hash 校验、独立评估子账户预算保护、自动调度循环、合并队列/容器隔离/HITL 尚未实现（详见 ADR-0016）。
+
+## M2 主体第二片：Effect Ledger 与 MissionDriver（ADR-0017）
+
+- `src/mission/effect-ledger.js`：事件溯源（共享 Mission JSONL 日志）的 `EffectLedger`：`intent → committed | failed → unknown → compensated`；`beginIntent` 幂等键（attemptId+tool+toolCallId/args digest）；`runToolEffect` 先 intent 后执行，已 committed 的幂等键不重复执行，失败写 failed，unknown 抛 `EFFECT_UNKNOWN` 拒绝自动重试；`handleOrphanedAttempt`：非幂等未决 intent 标 unknown，幂等/无副作用保持可重试，committed 不变；不承诺 exactly-once。
+- `src/mission/runtime.js`：默认持有共享日志的 `effects`；`recoverOrphans` 对账 orphan 的 effect 并返回摘要；新增 `failAttempt`（worker 自身失败，transient 在 maxAttempts 内重试、permanent 终止）。
+- `src/mission/driver.js`：`MissionDriver.runUntilIdle` + 可插拔 `FunctionWorkerAdapter`/`FunctionEvaluator`：claim ready task → worker.run（可调用 runToolEffect）→ submit → evaluator.evaluate → recordEvaluation；worker 抛错 failAttempt（transient/permanent），evaluator 抛错记 failed 评估并有限重试；返回 steps/retries/workerErrors/evaluatorErrors/trace 等统计。
+- 证据：`tests/effects-driver.test.js` 6/6；`evals/suites/m2-effects-driver.mjs` 4/4 → `evals/reports/m2-effects-driver.{json,md}`；全仓库测试 60/60。
+- **仍是进程内适配器**：真实 DSH subagent/ACP/CLI worker 适配器、工具调用自动写入 EffectLedger、独立评估子账户预算保护、artifact/checkpoint 校验、handoff 上下文重建、自动后台调度、合并队列/容器/HITL 尚未实现（详见 ADR-0017）。

@@ -7,6 +7,7 @@
 
 import { JsonlLog } from '../core/jsonl-log.js'
 import { newId } from '../core/util.js'
+import { EffectLedger } from './effect-ledger.js'
 
 const TERMINAL_MISSION = new Set(['completed', 'failed', 'cancelled'])
 const ACTIVE_ATTEMPT = new Set(['starting', 'active'])
@@ -26,6 +27,9 @@ export class MissionRuntime {
     this.log = options.log ?? (options.file ? new JsonlLog(options.file) : null)
     this.budgetCoordinator = options.budgetCoordinator ?? null
     this.leaseTtlMs = options.leaseTtlMs ?? 120_000
+    // Effect records may share the mission JSONL log; MissionRuntime ignores
+    // effect.* events during its own projection replay.
+    this.effects = options.effectLedger ?? new EffectLedger({ log: this.log, clock: this.clock })
     /** @type {Map<string, any>} */
     this.missions = new Map()
     /** @type {Map<string, any>} */
@@ -186,6 +190,16 @@ export class MissionRuntime {
         }
         this._bump(a.missionId, data.at); return
       }
+      case 'attempt.failed': {
+        const a = this.attempts.get(data.attemptId); if (!a || a.status !== 'active') return
+        a.status = 'failed'; a.endedAt = data.at; a.exitReason = data.reason ?? 'failed'; a.retryable = data.retryable === true
+        const t = this._getTask(a.missionId, a.taskId)
+        if (t && t.ownerAttempt === a.id) {
+          t.ownerAttempt = null; t.updatedAt = data.at
+          t.status = data.retryable === true && t.attemptCount < t.maxAttempts ? 'ready' : 'failed'
+        }
+        this._bump(a.missionId, data.at); return
+      }
       case 'attempt.cancelled': {
         const a = this.attempts.get(data.attemptId); if (!a) return
         if (ACTIVE_ATTEMPT.has(a.status)) { a.status = 'cancelled'; a.endedAt = data.at; a.exitReason = data.reason ?? 'cancelled' }
@@ -342,6 +356,23 @@ export class MissionRuntime {
     return this.getAttempt(attemptId)
   }
 
+  /**
+   * Mark an active worker attempt failed (e.g. worker threw). Retryable errors
+   * return the task to ready within maxAttempts; otherwise task/mission fail.
+   */
+  failAttempt(attemptId, { epoch, reason = 'failed', retryable = false, at = this.clock() } = {}) {
+    const a = this.attempts.get(attemptId); if (!a) throw failure('ATTEMPT_NOT_FOUND', `attempt not found: ${attemptId}`)
+    if (Number(epoch) !== a.epoch) throw failure('FENCED', `stale epoch ${epoch}; current ${a.epoch}`)
+    if (a.status !== 'active') throw failure('ATTEMPT_NOT_ACTIVE', `attempt is ${a.status}`)
+    this._append('attempt.failed', { attemptId, missionId: a.missionId, taskId: a.taskId, epoch: a.epoch, reason, retryable: retryable === true, at })
+    const task = this._getTask(a.missionId, a.taskId)
+    const mission = this.missions.get(a.missionId)
+    if (task?.status === 'failed' && mission?.status === 'running') {
+      this._append('mission.failed', { missionId: a.missionId, reason: `task ${task.id} failed after ${task.attemptCount} attempts: ${reason}`, at })
+    }
+    return { attempt: this.getAttempt(attemptId), task: task ? structuredClone(task) : null, mission: this.getMission(a.missionId) }
+  }
+
   recordEvaluation(taskId, { attemptId, epoch, evaluatorId = 'evaluator', verdict, evidence = [], reason = '', at = this.clock(), missionId } = {}) {
     const task = missionId ? this._getTask(missionId, taskId) : [...this.tasks.values()].find((t) => t.id === taskId)
     if (!task) throw failure('TASK_NOT_FOUND', `task not found: ${taskId}`)
@@ -374,8 +405,11 @@ export class MissionRuntime {
   recoverOrphans({ now = this.clock(), missionId = null } = {}) {
     const expired = [...this.attempts.values()].filter((a) => a.status === 'active' && a.leaseExpiresAt <= now && (!missionId || a.missionId === missionId))
     const recovered = []
+    const effectSummary = { unknown: [], retryable: [], committed: [] }
     for (const a of expired) {
       this._append('attempt.orphaned', { attemptId: a.id, missionId: a.missionId, taskId: a.taskId, epoch: a.epoch, reason: 'lease-expired', at: now })
+      const effects = this.effects.handleOrphanedAttempt(a.id, { at: now })
+      effectSummary.unknown.push(...effects.unknown); effectSummary.retryable.push(...effects.retryable); effectSummary.committed.push(...effects.committed)
       const t = this._getTask(a.missionId, a.taskId)
       if (t?.status === 'failed') {
         const m = this.missions.get(a.missionId)
@@ -383,7 +417,7 @@ export class MissionRuntime {
       }
       recovered.push(a.id)
     }
-    return { recovered: recovered.length, attemptIds: recovered, at: now }
+    return { recovered: recovered.length, attemptIds: recovered, effects: effectSummary, at: now }
   }
 
   // ----------------------------------------------------------------- queries

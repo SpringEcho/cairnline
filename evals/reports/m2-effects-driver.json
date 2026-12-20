@@ -1,0 +1,45 @@
+{
+  "suite": "m2-effects-driver",
+  "version": "0.1.0",
+  "startedAt": 1797741448818,
+  "durationMs": 87,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "effect-idempotency-and-unknown",
+      "title": "runToolEffect records intent-first, never re-executes a committed idempotency key, records known failure and refuses unknown retry",
+      "passed": true,
+      "baseline": "at-least-once / no intent record; duplicate side effects after retry",
+      "cairnline": "executions=1; committed=eff_8445fe4c992f45c6992f; replayReused=true; knownFailure=true; unknownRefused=true",
+      "durationMs": 4
+    },
+    {
+      "id": "effect-orphan-reconciliation",
+      "title": "Orphaned attempt: non-idempotent pending intents become unknown, idempotent stay retryable, committed untouched, persisted in shared JSONL",
+      "passed": true,
+      "baseline": "pending effects lost or blindly retried after crash",
+      "cairnline": "recovered=1; pay=unknown; fetch=intent; write=committed; retryable task=ready",
+      "durationMs": 77
+    },
+    {
+      "id": "driver-dag-effects-retry",
+      "title": "MissionDriver runs ready DAG, commits worker effects, retries one failed verification, completes mission",
+      "passed": true,
+      "baseline": "no driver or effect accounting across worker attempts",
+      "cairnline": "status=completed; steps=3; evaluations=3; retries=1; committedEffects=3",
+      "durationMs": 4
+    },
+    {
+      "id": "driver-retry-policies",
+      "title": "MissionDriver retries transient worker errors and evaluator exceptions; permanent worker error fails task/mission",
+      "passed": true,
+      "baseline": "retry storm or permanent failure ignored",
+      "cairnline": "transient/evaluator run: status=completed steps=4 retries=2 workerErrors=1 evaluatorErrors=1; permanent run: status=failed calls=1",
+      "durationMs": 2
+    }
+  ]
+}
