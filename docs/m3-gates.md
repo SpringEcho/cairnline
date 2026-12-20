@@ -86,3 +86,9 @@
 - 未解决冲突创建/复用 `escalations` 记录（id esc:<itemId>、itemId/ref/taskId/attemptId/conflicts/status open/createdAt），持久化于 queueFile 并随 status().escalations/escalationsList() 暴露；resolver 完成 merge 自动标记 resolved（resolvedBy=resolver/resolvedAt）；`resolveEscalation(itemId,{resolvedBy,note,at})` 人工标记，无匹配返回 null。
 - 证据：`tests/merge-escalation.test.js` 3/3；`evals/suites/m3-merge-escalation.mjs` 3/3 → `evals/reports/m3-merge-escalation.{json,md}`；全仓库测试 145/145。
 - 未实现：自动创建冲突解决任务/HITL UI/审批通知；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板锁、完整并行修复端到端验收。
+
+### 第十二片：冲突解决任务描述符 + escalation 通知回调（ADR-0043）
+
+- MergeQueue `onEscalation` 新建 open escalation 时通知一次（复用不重复；回调异常隔离）；`conflictTaskFor(itemId)` 返回 `{id:conflict-task:<id>,kind:conflict-resolution,goal,conflicts,ref,taskId,attemptId,maxAttempts:2,allowedActions:[read,edit,test],escalationId}`，无 open escalation 或解决后返回 null。
+- 证据：`tests/escalation-task.test.js` 2/2；`evals/suites/m3-escalation-task.mjs` 2/2 → `evals/reports/m3-escalation-task.{json,md}`；全仓库测试 147/147。
+- 未实现：描述符尚未自动提交 MissionRuntime/调度/HITL UI/审批；通知仅本地回调；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板跨进程锁、完整并行修复端到端验收。

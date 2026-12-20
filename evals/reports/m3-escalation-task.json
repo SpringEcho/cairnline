@@ -1,0 +1,29 @@
+{
+  "suite": "m3-escalation-task",
+  "version": "0.1.0",
+  "startedAt": 1797756238380,
+  "durationMs": 10966,
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "escalation-notify-task",
+      "title": "onEscalation notifies once per open escalation; conflictTaskFor returns bounded descriptor; reuse does not re-notify",
+      "passed": true,
+      "baseline": "no push notification or bounded conflict task for HITL solver",
+      "cairnline": "notified=1 (esc:two); task=conflict-task:two; actions=read,edit,test; reusedNoNotify=true",
+      "durationMs": 5092
+    },
+    {
+      "id": "escalation-task-cleared-after-resolve",
+      "title": "Throwing onEscalation is isolated; conflictTaskFor becomes null after resolver completes merge",
+      "passed": true,
+      "baseline": "notifier failure breaks conflict handling or task stays open after resolve",
+      "cairnline": "first=conflict; notifyCalls=1; hadTask=true; retry=merged; taskAfterResolve=null",
+      "durationMs": 5874
+    }
+  ]
+}

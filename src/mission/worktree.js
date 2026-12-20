@@ -127,6 +127,7 @@ export class MergeQueue {
     this.lockTimeoutMs = Number.isFinite(options.lockTimeoutMs) ? options.lockTimeoutMs : 3000
     this.lockStaleMs = Number.isFinite(options.lockStaleMs) ? options.lockStaleMs : 60000
     this.lockPath = this.queueFile ? `${this.queueFile}.lock` : null
+    this.onEscalation = typeof options.onEscalation === 'function' ? options.onEscalation : null
     if (this.queueFile && fs.existsSync(this.queueFile)) {
       try {
         const saved = JSON.parse(fs.readFileSync(this.queueFile, 'utf8'))
@@ -231,7 +232,21 @@ export class MergeQueue {
     const existing = this.escalations.find((x) => x.itemId === item.id && x.status === 'open')
     if (existing) { existing.conflicts = [...conflicts]; return existing }
     const entry = { id: `esc:${item.id}`, itemId: item.id, ref: item.ref, taskId: item.taskId ?? null, attemptId: item.attemptId ?? null, conflicts: [...conflicts], status: 'open', createdAt: Date.now(), resolvedBy: null, note: '', resolvedAt: null }
-    this.escalations.push(entry); return entry
+    this.escalations.push(entry)
+    if (this.onEscalation) { try { this.onEscalation({ ...entry }) } catch { /* notifier failures must not corrupt the queue */ } }
+    return entry
+  }
+
+  /** Build a bounded conflict-resolution task descriptor for an open escalation (ADR-0043). */
+  conflictTaskFor(itemId) {
+    const esc = this.escalations.find((x) => x.itemId === String(itemId) && x.status === 'open')
+    if (!esc) return null
+    return {
+      id: `conflict-task:${esc.itemId}`, kind: 'conflict-resolution',
+      goal: `Resolve merge conflict for ${esc.itemId} on ${esc.conflicts.join(', ')}`,
+      conflicts: [...esc.conflicts], ref: esc.ref, taskId: esc.taskId ?? null, attemptId: esc.attemptId ?? null,
+      maxAttempts: 2, allowedActions: ['read', 'edit', 'test'], escalationId: esc.id,
+    }
   }
 
   /**
