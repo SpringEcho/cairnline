@@ -363,10 +363,12 @@ export function apply(ctx, rawConfig = {}) {
   }
   // ADR-0047: opt-in background supervisor tick (default off; host owns lifecycle).
   if (config.mission?.supervisor?.autoStart === true) {
-    const supervisor = new MissionSupervisor({ runtime: missionRuntime })
+    const lockFile = config.mission.supervisor.lockFile ?? path.join(dataDir, 'mission', 'supervisor.lock')
+    const supervisor = new MissionSupervisor({ runtime: missionRuntime, lockFile })
     const intervalMs = Number.isFinite(config.mission.supervisor.intervalMs) ? config.mission.supervisor.intervalMs : 30000
-    supervisor.start({ intervalMs })
-    ctx.effect(() => () => { try { supervisor.stop() } catch { /* already stopped */ } })
+    if (supervisor.start({ intervalMs, lockFile })) {
+      ctx.effect(() => () => { try { supervisor.stop() } catch { /* already stopped */ } })
+    }
   }
   const estimator = new TokenEstimator()
   const calibrator = new UsageCalibrator()

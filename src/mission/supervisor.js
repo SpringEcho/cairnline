@@ -7,6 +7,8 @@
 // auto-resumed here.
 
 import { MissionDriver } from './driver.js'
+import fs from 'node:fs'
+import path from 'node:path'
 
 const BUDGET_BLOCK_REASONS = new Set(['evaluator-budget-exhausted', 'budget-exhausted'])
 
@@ -25,6 +27,8 @@ export class MissionSupervisor {
     this.worktreeManager = options.worktreeManager ?? null
     this.worktreeMaxAgeMs = Number.isFinite(options.worktreeMaxAgeMs) ? options.worktreeMaxAgeMs : 0
     this.deleteWorktreeBranches = options.deleteWorktreeBranches !== false
+    this.lockFile = options.lockFile ?? null
+    this._heldLock = null
     this._timer = null
   }
 
@@ -94,18 +98,41 @@ export class MissionSupervisor {
    */
   start(options = {}) {
     if (this._timer) return false
+    const lockFile = options.lockFile ?? this.lockFile
+    if (lockFile) {
+      try {
+        fs.mkdirSync(path.dirname(path.resolve(lockFile)), { recursive: true })
+        fs.mkdirSync(path.resolve(lockFile))
+        fs.writeFileSync(path.join(path.resolve(lockFile), 'owner'), `${process.pid}\n`, 'utf8')
+        this._heldLock = path.resolve(lockFile)
+      } catch (error) {
+        if (error?.code === 'EEXIST') return false
+        throw error
+      }
+    }
     const intervalMs = Math.max(100, Number.isFinite(options.intervalMs) ? options.intervalMs : 30_000)
-    this._timer = setInterval(() => {
-      void this.tick({ worker: options.worker, evaluator: options.evaluator, maxSteps: options.maxSteps }).catch(() => {})
-    }, intervalMs)
-    this._timer.unref?.()
-    return true
+    try {
+      this._timer = setInterval(() => {
+        void this.tick({ worker: options.worker, evaluator: options.evaluator, maxSteps: options.maxSteps }).catch(() => {})
+      }, intervalMs)
+      this._timer.unref?.()
+      return true
+    } catch (error) {
+      this._releaseLock()
+      throw error
+    }
   }
 
   stop() {
-    if (!this._timer) return false
-    clearInterval(this._timer)
-    this._timer = null
-    return true
+    let stopped = false
+    if (this._timer) { clearInterval(this._timer); this._timer = null; stopped = true }
+    if (this._heldLock) { this._releaseLock(); stopped = true }
+    return stopped
+  }
+
+  _releaseLock() {
+    if (!this._heldLock) return
+    try { fs.rmSync(this._heldLock, { recursive: true, force: true }) } catch { /* best effort */ }
+    this._heldLock = null
   }
 }

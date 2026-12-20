@@ -116,3 +116,9 @@
 - `mission.supervisor={autoStart:false,intervalMs:30000}`；仅 autoStart true 时插件创建 MissionSupervisor 并 start(intervalMs)，注册 ctx.effect 停止钩子；timer unref、无 worker/evaluator 自动配置。
 - 证据：`tests/supervisor-autostart.test.js` 2/2；全仓库测试 153/153。
 - 未实现：多实例单写者锁；自动带 worker/evaluator 驱动；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、任务板跨进程锁、完整并行修复端到端验收。
+
+### 第十七片：MissionSupervisor 多实例单写者锁（ADR-0048）
+
+- Supervisor start 前原子 mkdir(lockFile)+owner pid；EEXIST 返回 false 不启动 timer；stop 清除 timer 并释放锁，非持有者 stop 不影响他人锁；插件 autoStart 默认 `<dataDir>/mission/supervisor.lock`（可配置），仅 start 成功注册 ctx.effect 释放。
+- 证据：`tests/supervisor-lock.test.js` 2/2、`tests/supervisor-autostart.test.js` 2/2；全仓库测试 155/155。
+- 未实现：陈旧锁崩溃恢复/租约心跳；通用任务板/账本跨进程锁；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、完整并行修复端到端验收。
