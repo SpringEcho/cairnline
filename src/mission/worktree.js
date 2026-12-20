@@ -122,6 +122,7 @@ export class MergeQueue {
     this.baseRef = options.baseRef ?? 'HEAD'
     this.integrationPath = path.join(this.worktreeDir, 'integration')
     this.queue = []; this.integrated = []; this.history = []
+    this.escalations = []
     this.queueFile = options.queueFile ? path.resolve(options.queueFile) : null
     this.lockTimeoutMs = Number.isFinite(options.lockTimeoutMs) ? options.lockTimeoutMs : 3000
     this.lockStaleMs = Number.isFinite(options.lockStaleMs) ? options.lockStaleMs : 60000
@@ -132,6 +133,7 @@ export class MergeQueue {
         if (Array.isArray(saved.queue)) this.queue = saved.queue
         if (Array.isArray(saved.integrated)) this.integrated = saved.integrated
         if (Array.isArray(saved.history)) this.history = saved.history
+        if (Array.isArray(saved.escalations)) this.escalations = saved.escalations
       } catch { /* corrupt queue file starts empty; integration branch remains authoritative */ }
     }
   }
@@ -140,7 +142,7 @@ export class MergeQueue {
     if (!this.queueFile) return
     fs.mkdirSync(path.dirname(this.queueFile), { recursive: true })
     const tmp = `${this.queueFile}.${process.pid}.${Date.now()}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify({ version: 1, targetBranch: this.targetBranch, queue: this.queue, integrated: this.integrated, history: this.history }, null, 2) + '\n', 'utf8')
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, targetBranch: this.targetBranch, queue: this.queue, integrated: this.integrated, history: this.history, escalations: this.escalations }, null, 2) + '\n', 'utf8')
     fs.renameSync(tmp, this.queueFile)
   }
 
@@ -151,6 +153,7 @@ export class MergeQueue {
       if (Array.isArray(saved.queue)) this.queue = saved.queue
       if (Array.isArray(saved.integrated)) this.integrated = saved.integrated
       if (Array.isArray(saved.history)) this.history = saved.history
+      if (Array.isArray(saved.escalations)) this.escalations = saved.escalations
     } catch { /* keep current state on corrupt file */ }
   }
 
@@ -212,7 +215,23 @@ export class MergeQueue {
   }
 
   status() {
-    return { queue: this.queue.map((x) => ({ ...x })), integrated: this.integrated.map((x) => ({ ...x })), history: this.history.map((x) => ({ ...x })), integrationPath: this.integrationPath, targetBranch: this.targetBranch }
+    return { queue: this.queue.map((x) => ({ ...x })), integrated: this.integrated.map((x) => ({ ...x })), history: this.history.map((x) => ({ ...x })), escalations: this.escalations.map((x) => ({ ...x })), integrationPath: this.integrationPath, targetBranch: this.targetBranch }
+  }
+
+  escalationsList() { return this.escalations.map((x) => ({ ...x })) }
+
+  resolveEscalation(itemId, { resolvedBy = 'human', note = '', at = Date.now() } = {}) {
+    const e = this.escalations.find((x) => x.itemId === String(itemId) && x.status === 'open')
+    if (!e) return null
+    e.status = 'resolved'; e.resolvedBy = String(resolvedBy); e.note = String(note); e.resolvedAt = at
+    this._save(); return { ...e }
+  }
+
+  _openEscalation(item, conflicts) {
+    const existing = this.escalations.find((x) => x.itemId === item.id && x.status === 'open')
+    if (existing) { existing.conflicts = [...conflicts]; return existing }
+    const entry = { id: `esc:${item.id}`, itemId: item.id, ref: item.ref, taskId: item.taskId ?? null, attemptId: item.attemptId ?? null, conflicts: [...conflicts], status: 'open', createdAt: Date.now(), resolvedBy: null, note: '', resolvedAt: null }
+    this.escalations.push(entry); return entry
   }
 
   /**
@@ -253,13 +272,15 @@ export class MergeQueue {
           const mergeCommit = git(wt, ['rev-parse', 'HEAD']).stdout.trim()
           const entry = { ...item, status: 'merged', mergeCommit, resolvedConflicts: conflicts, mergedAt: Date.now() }
           this.queue.shift(); this.integrated.push(entry)
+          this.resolveEscalation(item.id, { resolvedBy: 'resolver', note: 'conflicts resolved by resolver' })
           const result = { status: 'merged', id: item.id, mergeCommit, resolvedConflicts: conflicts, item: entry }
           this.history.push(result); this._save(); return result
         }
       }
     }
     git(wt, ['merge', '--abort'], { allowFail: true })
-    const result = { status: 'conflict', id: item.id, conflicts }
+    const escalation = this._openEscalation(item, conflicts)
+    const result = { status: 'conflict', id: item.id, conflicts, escalation: { ...escalation } }
     this.history.push(result); this._save(); return result
   }
 

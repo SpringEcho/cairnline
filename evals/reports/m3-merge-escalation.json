@@ -1,0 +1,37 @@
+{
+  "suite": "m3-merge-escalation",
+  "version": "0.1.0",
+  "startedAt": 1797755756418,
+  "durationMs": 13078,
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "escalation-open-persisted",
+      "title": "Unresolved conflict opens persisted HITL escalation with item/files/taskId",
+      "passed": true,
+      "baseline": "conflicts only return an error; nothing durable for humans to act on",
+      "cairnline": "escalation=esc:two; status=open; conflicts=line.txt; persisted=true",
+      "durationMs": 4133
+    },
+    {
+      "id": "escalation-resolved-by-resolver",
+      "title": "Resolver-completed merge marks escalation resolved with resolver/resolvedAt and persists it",
+      "passed": true,
+      "baseline": "resolved conflict leaves escalation open forever",
+      "cairnline": "merge=merged; escalation=resolved by=resolver; persisted=resolved",
+      "durationMs": 4842
+    },
+    {
+      "id": "escalation-manual-and-clean",
+      "title": "Manual resolveEscalation records human/note/time; clean merge creates no escalation",
+      "passed": true,
+      "baseline": "no manual HITL resolution audit or false escalation on clean merge",
+      "cairnline": "manual=resolved/alice/12345; repeat=null; cleanEscalations=0",
+      "durationMs": 4103
+    }
+  ]
+}

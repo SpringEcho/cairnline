@@ -74,7 +74,8 @@
     "eval:merge-lock": "node scripts/eval.mjs --suite evals/suites/m3-merge-lock.mjs",
     "eval:supervisor-prune": "node scripts/eval.mjs --suite evals/suites/m3-supervisor-prune.mjs",
     "eval:model-router": "node scripts/eval.mjs --suite evals/suites/m3-model-router.mjs",
-    "eval:model-client": "node scripts/eval.mjs --suite evals/suites/m3-model-client.mjs"
+    "eval:model-client": "node scripts/eval.mjs --suite evals/suites/m3-model-client.mjs",
+    "eval:merge-escalation": "node scripts/eval.mjs --suite evals/suites/m3-merge-escalation.mjs"
   },
   "keywords": [
     "deepseek-harness",

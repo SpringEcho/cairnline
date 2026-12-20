@@ -80,3 +80,9 @@
 - `HttpModelAdapter({baseUrl,model,apiKey?,timeoutMs?,endpoint?,headers?,fetchImpl?})`：POST OpenAI 兼容 chat completions（model/messages/max_tokens/temperature；Bearer apiKey 不落日志），解析 choices[0].message.content/usage/model；非 2xx → MODEL_HTTP_ERROR(status)，非 JSON/缺 content → MODEL_INVALID_RESPONSE，超时/abort → MODEL_TIMEOUT transient；可注入 fetchImpl。
 - 证据：`tests/model-client.test.js` 4/4；`evals/suites/m3-model-client.mjs` 4/4 → `evals/reports/m3-model-client.{json,md}`；全仓库测试 142/142。
 - 未实现：本地小模型随包嵌入/运行时/进程管理、流式/工具调用/多模态/重试退避/成本记账/HTTP 健康检查/凭据存储；自包含容器后端/实际容器执行/adapter、冲突任务/HITL、插件自动 timer/多实例锁、任务板锁。
+
+### 第十一片：MergeQueue 冲突升级/HITL 记录（ADR-0042）
+
+- 未解决冲突创建/复用 `escalations` 记录（id esc:<itemId>、itemId/ref/taskId/attemptId/conflicts/status open/createdAt），持久化于 queueFile 并随 status().escalations/escalationsList() 暴露；resolver 完成 merge 自动标记 resolved（resolvedBy=resolver/resolvedAt）；`resolveEscalation(itemId,{resolvedBy,note,at})` 人工标记，无匹配返回 null。
+- 证据：`tests/merge-escalation.test.js` 3/3；`evals/suites/m3-merge-escalation.mjs` 3/3 → `evals/reports/m3-merge-escalation.{json,md}`；全仓库测试 145/145。
+- 未实现：自动创建冲突解决任务/HITL UI/审批通知；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板锁、完整并行修复端到端验收。
