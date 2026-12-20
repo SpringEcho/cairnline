@@ -46,3 +46,18 @@ test('autoRecoverOnStart:false leaves expired attempts untouched for explicit re
     assert.equal(events.filter((e) => e.type === 'attempt.started').length, 1); assert.equal(events[events.length - 1].type, 'attempt.started')
   } finally { try { ctx.dispose() } catch {} }
 })
+
+test('hot reload in the same process does not auto-orphan by default; autoRecoverOnHotReload:true opts in', (t) => {
+  const dir = tmp(t, 'reload'); const seeded = seedExpiredAttempt(dir)
+  const first = new FakeCtx(); const second = new FakeCtx(); const third = new FakeCtx()
+  try {
+    apply(first, { dataDir: dir, context: { progressiveTools: false }, policy: { ssrfResolveDns: false }, mission: { autoRecoverOnStart: false } }); first.dispose()
+    apply(second, { dataDir: dir, context: { progressiveTools: false }, policy: { ssrfResolveDns: false } }); second.dispose()
+    const events = fs.readFileSync(path.join(dir, 'mission', 'events.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+    assert.ok(!events.some((e) => e.type === 'attempt.orphaned'), 'hot reload must not orphan')
+    assert.equal(events.filter((e) => e.type === 'attempt.started').length, 1)
+    apply(third, { dataDir: dir, context: { progressiveTools: false }, policy: { ssrfResolveDns: false }, mission: { autoRecoverOnHotReload: true } })
+    const after = fs.readFileSync(path.join(dir, 'mission', 'events.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+    const orphan = after.find((e) => e.type === 'attempt.orphaned'); assert.ok(orphan); assert.equal(orphan.data.attemptId, seeded.id)
+  } finally { for (const c of [first, second, third]) { try { c.dispose() } catch {} } }
+})

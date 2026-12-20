@@ -98,6 +98,7 @@ export function defaultConfig() {
     // preserve existing single-operator setups.
     mission: {
       autoRecoverOnStart: true,
+      autoRecoverOnHotReload: false,
       supervisor: { autoStart: false, intervalMs: 30000 },
       authorization: {
         enabled: false, operatorSessions: [], allowedRoles: {},

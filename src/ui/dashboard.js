@@ -4,6 +4,7 @@
 // no write endpoints, no external assets or credentials.
 
 import http from 'node:http'
+import crypto from 'node:crypto'
 
 const escapeHtml = (value) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 
@@ -43,7 +44,8 @@ const table = (headers, rows, emptyText) => {
 }
 const usage = (bucket) => `${escapeHtml(bucket.settled?.tokensIn ?? 0)}+${escapeHtml(bucket.reserved?.tokensIn ?? 0)} / ${escapeHtml(bucket.limits?.tokensIn ?? '∞')} in; ${escapeHtml(bucket.settled?.tokensOut ?? 0)}+${escapeHtml(bucket.reserved?.tokensOut ?? 0)} / ${escapeHtml(bucket.limits?.tokensOut ?? '∞')} out`
 
-export function renderDashboardHtml(state) {
+export function renderDashboardHtml(state, options = {}) {
+  const token = options.token ?? ''
   const missionRows = state.missions.map((m) => [
     `<strong>${escapeHtml(m.id)}</strong>`, escapeHtml(m.status) + (m.blockedReason ? ` <span class="warn">(${escapeHtml(m.blockedReason)})</span>` : ''), escapeHtml(m.goal),
     escapeHtml(m.tasks.map((t) => `${t.id}:${t.status}@${t.attemptCount}`).join(', ') || '—'),
@@ -57,7 +59,7 @@ export function renderDashboardHtml(state) {
   const escalationRows = (state.escalations ?? []).map((e) => [
     `<code>${escapeHtml(e.id)}</code>`, escapeHtml(e.itemId), escapeHtml((e.conflicts ?? []).join(', ')), escapeHtml(e.status),
     e.status === 'open'
-      ? `<form method="POST" action="/api/escalations/${encodeURIComponent(e.itemId)}/resolve"><input name="resolvedBy" value="human" aria-label="resolved by"><input name="note" placeholder="resolution note" aria-label="note"><button type="submit">Resolve</button></form>`
+      ? `<form method="POST" action="/api/escalations/${encodeURIComponent(e.itemId)}/resolve"><input type="hidden" name="token" value="${escapeHtml(token)}"><input name="resolvedBy" value="human" aria-label="resolved by"><input name="note" placeholder="resolution note" aria-label="note"><button type="submit">Resolve</button></form>`
       : `${escapeHtml(e.resolvedBy ?? '')}${e.note ? `: ${escapeHtml(e.note)}` : ''}`,
   ])
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="5"><title>Cairnline Mission Dashboard</title>
@@ -82,16 +84,29 @@ export function createDashboardServer(options = {}) {
   const host = options.host ?? '127.0.0.1'
   const port = Number.isFinite(options.port) ? options.port : 0
   const now = typeof options.now === 'function' ? options.now : Date.now
+  const token = typeof options.token === 'string' && options.token ? options.token : crypto.randomBytes(24).toString('hex')
   const server = http.createServer(async (req, res) => {
     try {
       const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
       const resolveMatch = pathname.match(/^\/api\/escalations\/([^/]+)\/resolve$/)
       if (req.method === 'POST' && resolveMatch) {
+        if (options.checkOrigin !== false) {
+          const origin = req.headers.origin
+          if (origin) { let originHost = null; try { originHost = new URL(origin).host } catch { /* invalid origin */ } if (originHost !== req.headers.host) { res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'origin rejected' })); return } }
+          const site = req.headers['sec-fetch-site']
+          if (site && site !== 'same-origin' && site !== 'none') { res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'cross-site request rejected' })); return }
+        }
         if (typeof options.mergeQueue?.resolveEscalation !== 'function') { res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'merge queue not attached' })); return }
         let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 65536) { res.writeHead(413, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'payload too large' })); return } }
         let body = {}
         try { body = raw ? (raw.trim().startsWith('{') ? JSON.parse(raw) : Object.fromEntries(new URLSearchParams(raw))) : {} } catch { body = {} }
-        const itemId = decodeURIComponent(resolveMatch[1]); const resolved = options.mergeQueue.resolveEscalation(itemId, { resolvedBy: String(body.resolvedBy ?? 'human'), note: String(body.note ?? '') })
+        if (options.allowUnauthenticatedWrites !== true && String(body.token ?? req.headers['x-cairnline-token'] ?? '') !== token) { res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'missing or invalid CSRF token' })); return }
+        const itemId = decodeURIComponent(resolveMatch[1])
+        let resolved = null
+        try { resolved = options.mergeQueue.resolveEscalation(itemId, { resolvedBy: String(body.resolvedBy ?? 'human'), note: String(body.note ?? '') }) } catch (error) {
+          if (error?.code === 'QUEUE_LOCKED') { res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'merge queue busy; retry later' })); return }
+          throw error
+        }
         if (!resolved) { res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'no open escalation for item' })); return }
         res.writeHead(303, { location: '/', 'cache-control': 'no-store' }); res.end(); return
       }
@@ -107,7 +122,7 @@ export function createDashboardServer(options = {}) {
         return
       }
       if (pathname === '/' || pathname === '/index.html') {
-        const body = renderDashboardHtml(buildDashboardState({ runtime: options.runtime, ledger: options.ledger ?? null, coordinator: options.coordinator ?? null, mergeQueue: options.mergeQueue ?? null, now: now() }))
+        const body = renderDashboardHtml(buildDashboardState({ runtime: options.runtime, ledger: options.ledger ?? null, coordinator: options.coordinator ?? null, mergeQueue: options.mergeQueue ?? null, now: now() }), { token })
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
         res.end(req.method === 'HEAD' ? undefined : body)
         return
@@ -125,7 +140,7 @@ export function createDashboardServer(options = {}) {
     server.listen(port, host, () => {
       server.off('error', onError)
       const address = server.address()
-      resolve({ server, host, port: address.port, url: `http://${host}:${address.port}`, close: () => new Promise((done) => server.close(() => done())) })
+      resolve({ server, host, port: address.port, url: `http://${host}:${address.port}`, token, close: () => new Promise((done) => server.close(() => done())) })
     })
   })
 }

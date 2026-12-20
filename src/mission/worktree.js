@@ -224,11 +224,23 @@ export class MergeQueue {
 
   escalationsList() { return this.escalations.map((x) => ({ ...x })) }
 
-  resolveEscalation(itemId, { resolvedBy = 'human', note = '', at = Date.now() } = {}) {
+  resolveEscalation(itemId, options = {}) {
+    // ADR-0054: public mutation is serialized with enqueue/processNext under
+    // the queueFile lock and reloads latest state before writing.
+    return this._withSyncLock(() => this._resolveEscalationUnlocked(itemId, options))
+  }
+
+  _resolveEscalationUnlocked(itemId, { resolvedBy = 'human', note = '', at = Date.now() } = {}) {
     const e = this.escalations.find((x) => x.itemId === String(itemId) && x.status === 'open')
     if (!e) return null
     e.status = 'resolved'; e.resolvedBy = String(resolvedBy); e.note = String(note); e.resolvedAt = at
-    if (this.conflictMissions[String(itemId)]) { this.conflictMissions[String(itemId)].state = 'resolved'; this.conflictMissions[String(itemId)].resolvedAt = at }
+    if (this.conflictMissions[String(itemId)]) {
+      // Escalation resolution is advisory for the queue; it never claims the
+      // MissionRuntime task completed (mission state remains authoritative).
+      this.conflictMissions[String(itemId)].escalationResolved = true
+      this.conflictMissions[String(itemId)].resolvedAt = at
+      this.conflictMissions[String(itemId)].completionAuthority = 'mission-runtime'
+    }
     this._save(); return { ...e }
   }
 
@@ -266,7 +278,7 @@ export class MergeQueue {
     if (!descriptor) return null
     const missionId = `${missionIdPrefix}-${String(itemId)}`
     if (runtime.getMission(missionId)) {
-      this.conflictMissions[String(itemId)] = { ...(this.conflictMissions[String(itemId)] ?? {}), missionId, taskId: descriptor.id, escalationId: descriptor.escalationId, state: runtime.getMission(missionId).status === 'draft' ? 'draft' : 'running' }
+      this.conflictMissions[String(itemId)] = { ...(this.conflictMissions[String(itemId)] ?? {}), missionId, taskId: descriptor.id, escalationId: descriptor.escalationId, state: runtime.getMission(missionId).status === 'draft' ? 'draft' : 'running', completionAuthority: 'mission-runtime' }
       this._save()
       return { missionId, taskId: descriptor.id, descriptor, created: false, started: false }
     }
@@ -280,7 +292,7 @@ export class MergeQueue {
       runtime.startMission(missionId, { expectedRevision: runtime.getMission(missionId).revision })
       started = true
     }
-    this.conflictMissions[String(itemId)] = { missionId, taskId: descriptor.id, escalationId: descriptor.escalationId, state: started ? 'running' : 'draft', dispatchedAt: Date.now(), resolvedAt: null }
+    this.conflictMissions[String(itemId)] = { missionId, taskId: descriptor.id, escalationId: descriptor.escalationId, state: started ? 'running' : 'draft', escalationResolved: false, dispatchedAt: Date.now(), resolvedAt: null, completionAuthority: 'mission-runtime' }
     this._save()
     return { missionId, taskId: descriptor.id, descriptor, created: true, started }
   }
@@ -325,7 +337,7 @@ export class MergeQueue {
           const mergeCommit = git(wt, ['rev-parse', 'HEAD']).stdout.trim()
           const entry = { ...item, status: 'merged', mergeCommit, resolvedConflicts: conflicts, mergedAt: Date.now() }
           this.queue.shift(); this.integrated.push(entry)
-          this.resolveEscalation(item.id, { resolvedBy: 'resolver', note: 'conflicts resolved by resolver' })
+          this._resolveEscalationUnlocked(item.id, { resolvedBy: 'resolver', note: 'conflicts resolved by resolver' })
           const result = { status: 'merged', id: item.id, mergeCommit, resolvedConflicts: conflicts, item: entry }
           this.history.push(result); this._save(); return result
         }

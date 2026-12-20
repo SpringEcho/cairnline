@@ -19,3 +19,5 @@
 ## 未实现 / 范围
 
 - Dashboard 仍是独立本地服务（非 DSH Web slot）；CLI `scripts/dashboard.mjs` 尚未自动挂载 queueFile 的 MergeQueue；无认证/CSRF（仅 localhost 设计）；POST 只是记录人工 escalation 解决，不驱动冲突 mission 实际完成或通知；自包含容器运行时/实际执行/adapter、本地小模型随包嵌入、0.3.0-beta 其余项仍待做。
+
+> 2026-12-20 加固（ADR-0054）：resolve 端点默认要求随机 token + Origin/Sec-Fetch-Site 校验，resolveEscalation 走 MergeQueue 文件锁；原“无认证/无 CSRF”描述已过时。

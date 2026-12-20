@@ -56,7 +56,8 @@
 | [0050](0050-supervisor-lock-heartbeat.md) | Supervisor 锁心跳刷新（M3 第十九片） | Accepted |
 | [0051](0051-parallel-repair-acceptance.md) | M3 并行修复端到端验收夹具（worktree+MergeQueue+冲突解决+过期工人拒绝） | Accepted |
 | [0052](0052-container-worker-adapter.md) | 容器 worker adapter + 严格 blocked 执行路径（M3 第二十片） | Accepted（自包含运行时交付仍阻塞） |
-| [0053](0053-dashboard-hitl-escalations.md) | Dashboard HITL 冲突升级视图 + 人工解决表单/端点（M3 第二十一片） | Accepted |
+| [0053](0053-dashboard-hitl-escalations.md) | Dashboard HITL 冲突升级视图 + 人工解决表单/端点（M3 第二十一片） | Accepted（已由 ADR-0054 加固） |
+| [0054](0054-security-consistency-hardening.md) | M3 P0 安全与一致性止血批次（CLI env 白名单、Dashboard CSRF/token、容器参数、状态语义、热重载 orphan） | Accepted |
 
 ## 新增 ADR
 

@@ -24,12 +24,14 @@ test('dashboard state and HTML include open escalations with resolve form', asyn
 })
 
 test('POST resolve endpoint records human resolution and redirects; unknown item 404; unattached queue 404', async (t) => {
-  const q = setup(t); await q.drain(); const rt = new MissionRuntime({ clock: () => 1000 }); const dashboard = await createDashboardServer({ runtime: rt, mergeQueue: q, port: 0 })
+  const q = setup(t); await q.drain(); const rt = new MissionRuntime({ clock: () => 1000 }); const dashboard = await createDashboardServer({ runtime: rt, mergeQueue: q, port: 0, token: 'test-token' })
   try {
-    const res = await fetch(`${dashboard.url}/api/escalations/two/resolve`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'resolvedBy=alice&note=kept+both', redirect: 'manual' })
+    const missingToken = await fetch(`${dashboard.url}/api/escalations/two/resolve`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'resolvedBy=alice&note=kept+both', redirect: 'manual' }); assert.equal(missingToken.status, 403); assert.equal(q.escalationsList()[0].status, 'open')
+    const badOrigin = await fetch(`${dashboard.url}/api/escalations/two/resolve`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'http://evil.example' }, body: 'resolvedBy=alice&note=kept+both&token=test-token', redirect: 'manual' }); assert.equal(badOrigin.status, 403); assert.equal(q.escalationsList()[0].status, 'open')
+    const res = await fetch(`${dashboard.url}/api/escalations/two/resolve`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'resolvedBy=alice&note=kept+both&token=test-token', redirect: 'manual' })
     assert.equal(res.status, 303); assert.equal(res.headers.get('location'), '/'); const esc = q.escalationsList()[0]; assert.equal(esc.status, 'resolved'); assert.equal(esc.resolvedBy, 'alice'); assert.equal(esc.note, 'kept both'); assert.ok(Number.isFinite(esc.resolvedAt))
     const html = await (await fetch(`${dashboard.url}/`)).text(); assert.ok(html.includes('resolved')); assert.ok(html.includes('alice: kept both')); assert.ok(!html.includes('action="/api/escalations/two/resolve"'))
-    assert.equal((await fetch(`${dashboard.url}/api/escalations/missing/resolve`, { method: 'POST', body: 'resolvedBy=bob' })).status, 404)
+    assert.equal((await fetch(`${dashboard.url}/api/escalations/missing/resolve`, { method: 'POST', body: 'resolvedBy=bob&token=test-token' })).status, 404)
   } finally { await dashboard.close() }
   const plain = await createDashboardServer({ runtime: rt, port: 0 }); try { assert.equal((await fetch(`${plain.url}/api/escalations/two/resolve`, { method: 'POST', body: 'resolvedBy=x' })).status, 404) } finally { await plain.close() }
 })

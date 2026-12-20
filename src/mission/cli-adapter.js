@@ -20,6 +20,9 @@ export class CliWorkerAdapter {
     this.timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 60_000
     this.inputEnv = options.inputEnv ?? 'CAIRNLINE_INPUT'
     this.permanentOnNonZero = options.permanentOnNonZero === true
+    this.inheritEnv = options.inheritEnv === true
+    this.envWhitelist = Array.isArray(options.envWhitelist) ? options.envWhitelist.map((k) => String(k).toUpperCase()) : ['PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR', 'USERPROFILE', 'HOME', 'HOMEDRIVE', 'HOMEPATH', 'OS']
+    this.secretPattern = /KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH/i
   }
 
   /**
@@ -32,7 +35,18 @@ export class CliWorkerAdapter {
       attempt: input.attempt ?? null,
       handoff: input.handoff ?? null,
     })
-    const env = { ...process.env, ...this.env, [this.inputEnv]: payload, CAIRNLINE_WORKER_ID: this.id }
+    const env = {}
+    // ADR-0054: never hand the entire host environment (API keys) to an
+    // external CLI by default. Inherit only an allowlist; explicit this.env
+    // entries are caller-owned. Even inheritEnv strips secret-looking host keys.
+    if (this.inheritEnv) {
+      for (const [key, value] of Object.entries(process.env)) if (!this.secretPattern.test(key) && value !== undefined) env[key] = value
+    } else {
+      for (const [key, value] of Object.entries(process.env)) {
+        if (value !== undefined && this.envWhitelist.includes(key.toUpperCase())) env[key] = value
+      }
+    }
+    Object.assign(env, this.env, { [this.inputEnv]: payload, CAIRNLINE_WORKER_ID: this.id })
     return new Promise((resolve, reject) => {
       let child
       try {

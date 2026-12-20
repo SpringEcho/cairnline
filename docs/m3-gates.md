@@ -152,3 +152,9 @@
 - buildDashboardState 支持 mergeQueue 注入 escalations/conflictMissions；renderDashboardHtml 新增 HITL 表格：open escalation 表单 POST /api/escalations/<itemId>/resolve（resolvedBy/note），resolved 显示 resolver/note；createDashboardServer 支持该 POST（JSON/urlencoded，64KB 限制，303 redirect；unknown/unattached 404），其余写方法仍 405。
 - 证据：`tests/dashboard-hitl.test.js` 2/2 + `tests/mission-dashboard.test.js` 3/3；全仓库测试 163/163。
 - 范围：独立本地 dashboard（非 DSH Web slot），CLI 未自动挂载 queueFile MergeQueue；无认证/CSRF；仅记录人工解决，不驱动 conflict mission 完成/通知；自包含容器运行时/执行/adapter、本地小模型随包嵌入、0.3.0-beta 其余项仍待做。
+
+### P0 安全与一致性止血（ADR-0054）
+
+- CLI worker 默认 env 白名单、inheritEnv 过滤 secret；Dashboard resolve 需随机 token + Origin/Sec-Fetch-Site，resolveEscalation 锁内 reload/save；ContainerWorkerAdapter 镜像 digest（默认）、非 root user、--cap-drop ALL、extraArgs allowlist（--env/--label/--ulimit/--tmpfs）；conflictMission 解决只标 escalationResolved 不改 state（完成权威仍 MissionRuntime）；热重载不再自动 orphan（autoRecoverOnHotReload 默认 false；global boot registry per dataDir）。
+- 证据：定向 6 文件 18/18；目标全仓库 166（CI 复核）；ADR-0054。
+- 仍未解决：自包含容器运行时/真实执行验收、通用任务板/账本锁、本地小模型随包嵌入、真实 conflict mission 驱动/HITL 通知等。

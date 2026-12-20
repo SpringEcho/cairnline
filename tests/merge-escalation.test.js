@@ -37,3 +37,13 @@ test('manual resolveEscalation records human resolver/note and clean merges crea
   const ref = y.q.queue[0].ref; const cleanOpts = { ...y.opts }; delete cleanOpts.queueFile; const q = new MergeQueue(cleanOpts); q.enqueue({ id: 'only', ref })
   const d = await q.drain(); assert.equal(d.integratedCount, 1); assert.equal(q.escalationsList().length, 0)
 })
+
+test('resolveEscalation participates in queueFile lock and throws QUEUE_LOCKED when another writer holds it', async (t) => {
+  const x = conflictSetup('lock'); t.after(x.cleanup); await x.q.drain()
+  const lock = x.q.lockPath; fs.mkdirSync(lock, { recursive: true });
+  x.q.lockTimeoutMs = 40
+  assert.throws(() => x.q.resolveEscalation('two', { resolvedBy: 'alice', note: 'x' }), (e) => e.code === 'QUEUE_LOCKED')
+  assert.equal(x.q.escalationsList()[0].status, 'open')
+  fs.rmSync(lock, { recursive: true, force: true })
+  const resolved = x.q.resolveEscalation('two', { resolvedBy: 'alice', note: 'after lock release' }); assert.equal(resolved.status, 'resolved')
+})

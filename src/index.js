@@ -359,7 +359,11 @@ export function apply(ctx, rawConfig = {}) {
   // ADR-0031: on host/plugin start, recover expired in-flight attempts left
   // behind by a previous process crash. Unexpired leases are untouched; a
   // recovery failure must never prevent the plugin from loading.
-  if (config.mission?.autoRecoverOnStart !== false) {
+  const bootRegistry = globalThis.__cairnlineBootedDirs ?? (globalThis.__cairnlineBootedDirs = new Set())
+  const bootKey = path.resolve(dataDir)
+  const firstBootInProcess = !bootRegistry.has(bootKey)
+  bootRegistry.add(bootKey)
+  if (config.mission?.autoRecoverOnStart !== false && (firstBootInProcess || config.mission?.autoRecoverOnHotReload === true)) {
     try { missionRuntime.recoverOrphans({ now: Date.now() }) } catch { /* startup recovery is best-effort */ }
   }
   // ADR-0047: opt-in background supervisor tick (default off; host owns lifecycle).

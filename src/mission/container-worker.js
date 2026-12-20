@@ -26,16 +26,36 @@ export class ContainerWorkerAdapter {
     this.tmpfs = Array.isArray(options.tmpfs) ? options.tmpfs : ['/tmp']
     this.mounts = Array.isArray(options.mounts) ? options.mounts : []
     this.extraArgs = Array.isArray(options.extraArgs) ? options.extraArgs.map(String) : []
+    this.user = options.user ?? '65534:65534'
+    if (!this.user || /^0(?::|$)|^root(?::|$)/i.test(String(this.user))) throw new TypeError('ContainerWorkerAdapter user must not be root')
+    this.allowTaggedImage = options.allowTaggedImage === true
+    if (!this.allowTaggedImage && !/@sha256:[a-f0-9]{64}$/i.test(this.image)) { const e = new Error('container image must be pinned by @sha256 digest'); e.code = 'IMAGE_NOT_PINNED'; throw e }
+    this.extraArgs = this._validateExtraArgs(this.extraArgs)
     this.timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 60_000
     this.permanentOnNonZero = options.permanentOnNonZero === true
     this.spawnImpl = typeof options.spawnImpl === 'function' ? options.spawnImpl : defaultSpawn
     this.id = options.id ?? 'container-worker'
   }
 
+  _validateExtraArgs(extraArgs) {
+    const allowed = new Set(['--env', '--label', '--ulimit', '--tmpfs'])
+    const out = []
+    for (let i = 0; i < extraArgs.length; i++) {
+      const flag = extraArgs[i]
+      if (!allowed.has(flag)) { const e = new Error(`container extraArgs flag not allowed: ${flag}`); e.code = 'CONTAINER_ARG_REJECTED'; throw e }
+      const value = extraArgs[++i]
+      if (value === undefined || /[\0\r\n]/.test(String(value))) { const e = new Error(`invalid value for container extraArg ${flag}`); e.code = 'CONTAINER_ARG_REJECTED'; throw e }
+      if (flag === '--tmpfs' && !String(value).startsWith('/')) { const e = new Error('tmpfs target must be absolute'); e.code = 'CONTAINER_ARG_REJECTED'; throw e }
+      out.push(flag, String(value))
+    }
+    return out
+  }
+
   /** Build the runtime argv for one attempt (exported for audit/tests via adapter.buildArgs). */
   buildArgs(input = {}, runtime = 'docker') {
     const args = ['run', '--rm', '-i', '--network', this.network]
     if (this.readOnlyRoot) args.push('--read-only')
+    args.push('--cap-drop', 'ALL', '--user', String(this.user))
     if (this.memoryMb !== null) args.push('--memory', `${this.memoryMb}m`)
     if (this.cpus !== null) args.push('--cpus', String(this.cpus))
     if (this.pidsLimit !== null) args.push('--pids-limit', String(this.pidsLimit))
@@ -43,7 +63,10 @@ export class ContainerWorkerAdapter {
     for (const t of this.tmpfs) args.push('--tmpfs', String(t))
     const mounts = [...this.mounts]
     if (input?.worktreePath) mounts.push({ source: input.worktreePath, target: '/workspace', readOnly: false })
-    for (const m of mounts) args.push('--volume', `${path.resolve(m.source)}:${m.target}${m.readOnly ? ':ro' : ''}`)
+    for (const m of mounts) {
+      if (!/^\/[A-Za-z0-9._/-]*$/.test(String(m.target ?? '')) || String(m.target).includes('..')) { const e = new Error('container mount target must be an absolute normalized path'); e.code = 'CONTAINER_ARG_REJECTED'; throw e }
+      args.push('--volume', `${path.resolve(m.source)}:${m.target}${m.readOnly ? ':ro' : ''}`)
+    }
     args.push('--workdir', '/workspace')
     args.push(...this.extraArgs, this.image)
     return { runtime, args }
