@@ -54,6 +54,7 @@
 | [0048](0048-supervisor-single-writer-lock.md) | MissionSupervisor 多实例单写者锁（M3 第十七片） | Accepted |
 | [0049](0049-supervisor-stale-lock-recovery.md) | Supervisor 锁陈旧目录回收（M3 第十八片） | Accepted |
 | [0050](0050-supervisor-lock-heartbeat.md) | Supervisor 锁心跳刷新（M3 第十九片） | Accepted |
+| [0051](0051-parallel-repair-acceptance.md) | M3 并行修复端到端验收夹具（worktree+MergeQueue+冲突解决+过期工人拒绝） | Accepted |
 
 ## 新增 ADR
 

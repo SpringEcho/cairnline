@@ -1,0 +1,120 @@
+{
+  "generatedAt": "2026-12-20T10:23:33.373Z",
+  "kind": "M3 parallel repair acceptance (deterministic, local real git; no network)",
+  "pass": true,
+  "checks": {
+    "parallelMissionCompleted": true,
+    "fourTasksDone": true,
+    "boundedParallelismObserved": true,
+    "fourIndependentWorktreesAndBranches": true,
+    "fourBranchesIntegrated": true,
+    "conflictWasDetectedAndResolved": true,
+    "mergedFilesPresent": true,
+    "primaryWorktreeUntouched": true,
+    "staleWorkerRejected": true,
+    "newEpochCompletedAfterFencing": true
+  },
+  "parallel": {
+    "missionId": "parallel-repair",
+    "status": "completed",
+    "steps": 4,
+    "maxConcurrent": 2,
+    "commits": [
+      {
+        "taskId": "a",
+        "attemptId": "att_1c7ecdd042834682af4a",
+        "branch": "cairnline/wt-att_1c7ecdd042834682af4a",
+        "commit": "1db3f327ec884ad7a503a5de2fbfcfc5102728cc",
+        "worktreePath": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-m3-repair-wt-WB8B1j\\att_1c7ecdd042834682af4a"
+      },
+      {
+        "taskId": "b",
+        "attemptId": "att_cd2bebd64ed14b469d1f",
+        "branch": "cairnline/wt-att_cd2bebd64ed14b469d1f",
+        "commit": "b498ca6ee317c06ba7b943c73827ae389c465f1a",
+        "worktreePath": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-m3-repair-wt-WB8B1j\\att_cd2bebd64ed14b469d1f"
+      },
+      {
+        "taskId": "c",
+        "attemptId": "att_0a830eafbc9f44adaa0d",
+        "branch": "cairnline/wt-att_0a830eafbc9f44adaa0d",
+        "commit": "5d34533fb9d520d65a059b429da1165ae0187b1a",
+        "worktreePath": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-m3-repair-wt-WB8B1j\\att_0a830eafbc9f44adaa0d"
+      },
+      {
+        "taskId": "d",
+        "attemptId": "att_1c8ebc927a12424f9dc0",
+        "branch": "cairnline/wt-att_1c8ebc927a12424f9dc0",
+        "commit": "7110cbbc9d37d3d0d6627db11ee422c624ed56ca",
+        "worktreePath": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-m3-repair-wt-WB8B1j\\att_1c8ebc927a12424f9dc0"
+      }
+    ],
+    "mergeResults": [
+      {
+        "id": "a:att_1c7ecdd042834682af4a",
+        "status": "merged",
+        "mergeCommit": "19c239224e6d7bf4119767f3f22064183ce615ee",
+        "resolvedConflicts": []
+      },
+      {
+        "id": "b:att_cd2bebd64ed14b469d1f",
+        "status": "merged",
+        "mergeCommit": "1f281471a29700d2f68de1bf2027269295c22137",
+        "resolvedConflicts": []
+      },
+      {
+        "id": "c:att_0a830eafbc9f44adaa0d",
+        "status": "merged",
+        "mergeCommit": "b371815d8d072f2d359b35fd47b4c334fad6d188",
+        "resolvedConflicts": []
+      },
+      {
+        "id": "d:att_1c8ebc927a12424f9dc0",
+        "status": "merged",
+        "mergeCommit": "aab7ee0e0fb3298e527483dc7bf14c4a1e93cab3",
+        "resolvedConflicts": [
+          "shared.txt"
+        ]
+      }
+    ],
+    "conflictCalls": [
+      {
+        "item": "d:att_1c8ebc927a12424f9dc0",
+        "conflicts": [
+          "shared.txt"
+        ]
+      }
+    ],
+    "integratedCount": 4,
+    "integrationHead": "aab7ee0e0fb3298e527483dc7bf14c4a1e93cab3",
+    "integrationPath": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-m3-repair-integration-Pwa1bl\\integration\\integration"
+  },
+  "stale": {
+    "missionId": "stale-demo",
+    "oldAttempt": {
+      "id": "att_16244ad66e2a4292999a",
+      "epoch": 1,
+      "status": "active"
+    },
+    "orphanRecovered": 1,
+    "staleErrorCode": "ATTEMPT_NOT_ACTIVE",
+    "newAttempt": {
+      "id": "att_656fb321c1654ec7bb60",
+      "epoch": 2
+    },
+    "finalStatus": "completed",
+    "attempts": [
+      {
+        "id": "att_16244ad66e2a4292999a",
+        "epoch": 1,
+        "status": "orphaned"
+      },
+      {
+        "id": "att_656fb321c1654ec7bb60",
+        "epoch": 2,
+        "status": "settled"
+      }
+    ]
+  },
+  "caveat": "Deterministic local acceptance with real git worktrees/merge commits; worker/evaluator are in-process functions (no LLM/network)."
+}

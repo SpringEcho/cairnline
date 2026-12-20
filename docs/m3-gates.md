@@ -134,3 +134,9 @@
 - `tick()` 持有锁时刷新锁目录 mtime（utimesSync）作为心跳，避免长运行持有者被误判陈旧；竞争实例仍被拒绝；stop 释放。
 - 证据：`tests/supervisor-lock.test.js` 4/4；全仓库测试 157/157。
 - 未实现：锁内 owner pid 存活检查/租约续期协议；通用任务板/账本锁；自包含容器后端/执行/adapter、本地小模型随包嵌入、完整并行修复端到端验收。
+
+### 并行修复端到端验收（ADR-0051）
+
+- 新增 `scripts/m3-parallel-repair-smoke.mjs`：真实临时 git repo + MissionRuntime + runParallel(concurrency=2) + 每 attempt worktree/branch + 自动 MergeQueue + 冲突 resolver + 过期工人拒绝。4 个任务（独立文件 a/b + shared.txt 冲突 c/d）并行执行并集成到 cairnline/integration；旧 worker 在 orphan 后提交被 ATTEMPT_NOT_ACTIVE 拒绝，epoch2 完成。
+- 本地结果：**PASS 10/10 checks**（详见 `evals/reports/m3-parallel-repair.{json,md}`）；验证了 M3 退出标准中的“N 工人独立工作区、冲突可解、过期工人被拒”确定性夹具。
+- 仍未满足 `0.3.0-beta`：自包含容器后端/无全局 Docker 干净机器验收/实际容器执行与 adapter、本地小模型随包嵌入、真实驱动 conflict mission/HITL UI、通用任务板跨进程锁。
