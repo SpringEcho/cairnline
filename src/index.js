@@ -44,6 +44,7 @@ export { createToolEffectInterceptor, defaultSideEffectForTool } from './mission
 export { MissionSupervisor } from './mission/supervisor.js'
 export { buildStructuredCompaction, buildMissionCompaction } from './mission/structured-compactor.js'
 export { buildDashboardState, renderDashboardHtml, createDashboardServer } from './ui/dashboard.js'
+export { WorktreeManager, MergeQueue } from './mission/worktree.js'
 export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES, deniedToolsForAgent, DEFAULT_EVALUATOR_DENIED_TOOLS } from './mission/workflow-authorization.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { AdaptiveCalibration } from './context/calibration.js'

@@ -65,7 +65,8 @@
     "eval:dashboard": "node scripts/eval.mjs --suite evals/suites/m2-dashboard.mjs",
     "dashboard": "node scripts/dashboard.mjs",
     "smoke:host-recovery": "node scripts/m2-recovery-smoke.mjs --out evals/reports/m2-host-recovery.json",
-    "eval:parallel-driver": "node scripts/eval.mjs --suite evals/suites/m3-parallel-driver.mjs"
+    "eval:parallel-driver": "node scripts/eval.mjs --suite evals/suites/m3-parallel-driver.mjs",
+    "eval:worktree-merge": "node scripts/eval.mjs --suite evals/suites/m3-worktree-merge.mjs"
   },
   "keywords": [
     "deepseek-harness",

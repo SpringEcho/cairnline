@@ -36,6 +36,7 @@
 | [0030](0030-basic-dashboard.md) | 基础看板（只读本地 Dashboard + CLI） | Accepted |
 | [0031](0031-host-recovery-acceptance.md) | 真实 DSH 宿主强杀恢复验收与 M2 收口 | Accepted |
 | [0032](0032-parallel-dag-driver.md) | 并行 DAG MissionDriver（M3 第一片） | Accepted |
+| [0033](0033-worktree-merge-queue.md) | worktree 工人隔离 + MergeQueue 串行集成（M3 第二片） | Accepted |
 
 ## 新增 ADR
 

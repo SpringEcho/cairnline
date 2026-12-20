@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- **M3 worktree isolation + MergeQueue (ADR-0033)**: `WorktreeManager` per-attempt git worktree/branch create/commit/list/remove; `MergeQueue` serial integration into an integration worktree, clean abort on unresolved conflict (item stays at head), explicit resolver completes merge commit; parallel driver + independent worktree fixture and conflict-resolution fixture. Evidence: `tests/worktree-merge.test.js` 4/4, `evals/suites/m3-worktree-merge.mjs` 4/4 → `evals/reports/m3-worktree-merge.{json,md}`, total tests 114/114. Scope: automatic driver→queue wiring, conflict-task/HITL orchestration, durable queue/cross-process lock, container backend, local small model/non-DSH adapters remain.
 - **M3 parallel DAG MissionDriver (ADR-0032)**: `runParallel` bounded-concurrency pipelines over runtime deps/ready tasks; per-task sessionId/workerIdFor, epoch retries, error isolation, maxSteps, maxConcurrent/trace metrics. Evidence: `tests/parallel-driver.test.js` 4/4, `evals/suites/m3-parallel-driver.mjs` 4/4 → `evals/reports/m3-parallel-driver.{json,md}`, total tests 110/110; version 0.3.0-alpha.0 M3 in progress. Scope: no per-worker worktree/container isolation, merge queue/conflicts, local small model, non-DSH adapters or self-contained container backend yet.
 
 ## [0.2.0-alpha.0] - 2026-12-20

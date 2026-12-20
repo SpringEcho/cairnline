@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: MIT
+// M3 worker isolation + serial integration queue (ADR-0033).
+// WorktreeManager gives each attempt its own git worktree/branch; MergeQueue
+// integrates branches into a target branch one at a time and surfaces conflicts
+// for an explicit resolver (or aborts the merge cleanly when unresolved).
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+
+const safeName = (value) => String(value ?? '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x'
+const git = (cwd, args, { allowFail = false } = {}) => {
+  const r = spawnSync('git', ['-c', 'user.name=Cairnline', '-c', 'user.email=cairnline@local', ...args], { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 })
+  if (r.status !== 0 && !allowFail) {
+    const error = new Error(`git ${args.join(' ')} failed: ${(r.stderr || r.stdout || '').trim().slice(0, 500)}`)
+    error.code = 'GIT_FAILED'; error.status = r.status; error.stdout = r.stdout; error.stderr = r.stderr
+    throw error
+  }
+  return r
+}
+
+export class WorktreeManager {
+  /** @param {{repoDir: string, worktreeDir?: string}} options */
+  constructor(options = {}) {
+    if (!options.repoDir) throw new TypeError('WorktreeManager requires repoDir')
+    this.repoDir = path.resolve(options.repoDir)
+    this.worktreeDir = path.resolve(options.worktreeDir ?? path.join(this.repoDir, '.cairnline', 'worktrees'))
+  }
+
+  isGitRepo() {
+    return git(this.repoDir, ['rev-parse', '--is-inside-work-tree'], { allowFail: true }).status === 0
+  }
+
+  /**
+   * Create an isolated worktree + branch for one task attempt.
+   * @param {{taskId?: string, attemptId?: string, baseRef?: string, branch?: string}} spec
+   */
+  create(spec = {}) {
+    if (!this.isGitRepo()) throw new Error(`not a git repository: ${this.repoDir}`)
+    const taskId = String(spec.taskId ?? 'task'); const attemptId = String(spec.attemptId ?? taskId)
+    const branch = spec.branch ? String(spec.branch) : `cairnline/wt-${safeName(attemptId)}`
+    if (!/^[A-Za-z0-9._/-]+$/.test(branch) || branch.startsWith('-') || branch.includes('..')) throw new Error('invalid branch name')
+    const baseRef = String(spec.baseRef ?? 'HEAD'); if (baseRef.startsWith('-') || /\s/.test(baseRef)) throw new Error('invalid baseRef')
+    const baseCommit = git(this.repoDir, ['rev-parse', baseRef]).stdout.trim()
+    fs.mkdirSync(this.worktreeDir, { recursive: true })
+    const worktreePath = path.join(this.worktreeDir, safeName(attemptId))
+    if (fs.existsSync(worktreePath)) throw new Error(`worktree path already exists: ${worktreePath}`)
+    git(this.repoDir, ['worktree', 'add', '-b', branch, worktreePath, baseCommit])
+    return { taskId, attemptId, branch, path: worktreePath, baseRef, baseCommit }
+  }
+
+  /** Stage all changes in a worktree and commit them if non-empty. */
+  commitWorktree(worktreePath, message = 'cairnline worktree change') {
+    git(worktreePath, ['add', '-A'])
+    const diff = git(worktreePath, ['diff', '--cached', '--quiet'], { allowFail: true })
+    if (diff.status === 0) return { changed: false, commit: null, branch: git(worktreePath, ['symbolic-ref', '--short', 'HEAD']).stdout.trim() }
+    git(worktreePath, ['commit', '-m', String(message)])
+    return { changed: true, commit: git(worktreePath, ['rev-parse', 'HEAD']).stdout.trim(), branch: git(worktreePath, ['symbolic-ref', '--short', 'HEAD']).stdout.trim() }
+  }
+
+  list() {
+    const r = git(this.repoDir, ['worktree', 'list', '--porcelain'])
+    const entries = []; let cur = {}
+    for (const line of r.stdout.split('\n')) {
+      if (!line.trim()) { if (cur.path) entries.push(cur); cur = {}; continue }
+      if (line.startsWith('worktree ')) cur.path = line.slice(9)
+      else if (line.startsWith('HEAD ')) cur.head = line.slice(5)
+      else if (line.startsWith('branch ')) cur.branch = line.slice(7).replace(/^refs\/heads\//, '')
+      else if (line === 'bare') cur.bare = true
+    }
+    if (cur.path) entries.push(cur)
+    return entries
+  }
+
+  remove(worktreePath, { force = true } = {}) {
+    const r = git(this.repoDir, ['worktree', 'remove', ...(force ? ['--force'] : []), worktreePath], { allowFail: true })
+    git(this.repoDir, ['worktree', 'prune'], { allowFail: true })
+    return r.status === 0
+  }
+}
+
+export class MergeQueue {
+  /**
+   * @param {{repoDir: string, targetBranch?: string, baseRef?: string, worktreeDir: string}} options
+   */
+  constructor(options = {}) {
+    if (!options.repoDir || !options.worktreeDir) throw new TypeError('MergeQueue requires repoDir and worktreeDir')
+    this.repoDir = path.resolve(options.repoDir)
+    this.worktreeDir = path.resolve(options.worktreeDir)
+    this.targetBranch = options.targetBranch ?? 'main'
+    this.baseRef = options.baseRef ?? 'HEAD'
+    this.integrationPath = path.join(this.worktreeDir, 'integration')
+    this.queue = []; this.integrated = []; this.history = []
+  }
+
+  _ensureIntegration() {
+    if (fs.existsSync(path.join(this.integrationPath, '.git'))) return this.integrationPath
+    fs.mkdirSync(this.worktreeDir, { recursive: true })
+    const exists = git(this.repoDir, ['rev-parse', '--verify', `refs/heads/${this.targetBranch}`], { allowFail: true }).status === 0
+    if (exists) git(this.repoDir, ['worktree', 'add', this.integrationPath, this.targetBranch])
+    else git(this.repoDir, ['worktree', 'add', '-b', this.targetBranch, this.integrationPath, this.baseRef])
+    return this.integrationPath
+  }
+
+  /** @param {{id?: string, ref: string, taskId?: string, attemptId?: string}} item */
+  enqueue(item) {
+    if (!item || typeof item.ref !== 'string' || !item.ref || item.ref.startsWith('-')) throw new TypeError('MergeQueue item requires a safe ref/branch/commit')
+    const entry = { ...item, id: String(item.id ?? item.ref), status: 'pending', enqueuedAt: Date.now() }
+    this.queue.push(entry); return entry
+  }
+
+  status() {
+    return { queue: this.queue.map((x) => ({ ...x })), integrated: this.integrated.map((x) => ({ ...x })), history: this.history.map((x) => ({ ...x })), integrationPath: this.integrationPath, targetBranch: this.targetBranch }
+  }
+
+  /**
+   * Try to merge the head of the queue into target. On conflict, calls
+   * `resolve({ item, conflicts, worktreePath, repoDir, git })`; if it resolves
+   * (returns anything other than false) the queue stages all changes and
+   * completes the merge commit. Without a resolver (or when it returns false)
+   * the merge is aborted cleanly and the item stays at the head of the queue.
+   */
+  async processNext({ resolve = null } = {}) {
+    if (this.queue.length === 0) return null
+    const item = this.queue[0]; const wt = this._ensureIntegration()
+    const merge = git(wt, ['merge', '--no-ff', '--no-edit', item.ref], { allowFail: true })
+    if (merge.status === 0) {
+      const mergeCommit = git(wt, ['rev-parse', 'HEAD']).stdout.trim()
+      const entry = { ...item, status: 'merged', mergeCommit, mergedAt: Date.now() }
+      this.queue.shift(); this.integrated.push(entry)
+      const result = { status: 'merged', id: item.id, mergeCommit, item: entry }
+      this.history.push(result); return result
+    }
+    const conflicts = git(wt, ['diff', '--name-only', '--diff-filter=U'], { allowFail: true }).stdout.split('\n').map((x) => x.trim()).filter(Boolean)
+    if (conflicts.length === 0) {
+      git(wt, ['merge', '--abort'], { allowFail: true })
+      const result = { status: 'error', id: item.id, error: (merge.stderr || merge.stdout || 'merge failed').trim().slice(0, 500) }
+      this.history.push(result); return result
+    }
+    if (typeof resolve === 'function') {
+      let ok = true
+      try { ok = await resolve({ item: { ...item }, conflicts: [...conflicts], worktreePath: wt, repoDir: this.repoDir, git: (args, opts) => git(wt, args, opts) }) } catch { ok = false }
+      if (ok !== false) {
+        git(wt, ['add', '-A'])
+        const commit = git(wt, ['commit', '-m', `cairnline: resolve conflicts for ${item.id}`], { allowFail: true })
+        if (commit.status === 0) {
+          const mergeCommit = git(wt, ['rev-parse', 'HEAD']).stdout.trim()
+          const entry = { ...item, status: 'merged', mergeCommit, resolvedConflicts: conflicts, mergedAt: Date.now() }
+          this.queue.shift(); this.integrated.push(entry)
+          const result = { status: 'merged', id: item.id, mergeCommit, resolvedConflicts: conflicts, item: entry }
+          this.history.push(result); return result
+        }
+      }
+    }
+    git(wt, ['merge', '--abort'], { allowFail: true })
+    const result = { status: 'conflict', id: item.id, conflicts }
+    this.history.push(result); return result
+  }
+
+  /** Drain in order. Stops at the first unresolved conflict/error; retry later. */
+  async drain({ resolve = null, max = 100 } = {}) {
+    const results = []
+    for (let i = 0; i < max; i++) {
+      const r = await this.processNext({ resolve })
+      if (!r) break
+      results.push(r)
+      if (r.status !== 'merged') break
+    }
+    return { results, integratedCount: results.filter((r) => r.status === 'merged').length, pending: this.queue.length }
+  }
+}

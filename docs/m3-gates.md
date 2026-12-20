@@ -14,7 +14,14 @@
 
 - `MissionDriver.runParallel(missionId,{worker,evaluator,concurrency=4,maxSteps=200})`：有界并发 pipeline，复用 runtime 依赖门控（deps→ready）、claim/submit/evaluate 权威流程与 epoch/租约围栏；支持按任务独立 sessionId、可重试错误换 epoch 重试、单 pipeline 错误隔离、maxSteps 上限；返回 maxConcurrent/trace/错误计数。
 - 证据：`tests/parallel-driver.test.js` 4/4；`evals/suites/m3-parallel-driver.mjs` 4/4 → `evals/reports/m3-parallel-driver.{json,md}`；全仓库测试 110/110。
-- 未实现：worker 独立工作区（worktree/容器）、合并队列/冲突任务、跨进程调度锁、本地小模型、非 DSH adapter、容器后端随包交付。
+- 未实现：worker 独立工作区（worktree 已由 ADR-0033 提供，容器未做）、合并队列已由 ADR-0033 提供但未接自动驱动、跨进程调度锁、本地小模型、非 DSH adapter、容器后端随包交付。
+
+### 第二片：worktree 工人隔离 + MergeQueue 串行集成（ADR-0033）
+
+- `WorktreeManager({repoDir,worktreeDir?})`：`create({taskId,attemptId,baseRef?,branch?})` 为每个 attempt 建独立 git worktree/分支；`commitWorktree` 提交并返回 commit/branch（无变化 changed=false）；`list`/`remove`；不依赖全局 git 身份。
+- `MergeQueue({repoDir,targetBranch?,baseRef?,worktreeDir})`：FIFO 队列在 integration worktree `git merge --no-ff --no-edit`；冲突时无 resolver 自动 abort 并保留队首项；resolver 编辑文件后 `git add -A` + merge commit；`drain({resolve})` 串行继续后续项。
+- 证据：`tests/worktree-merge.test.js` 4/4；`evals/suites/m3-worktree-merge.mjs` 4/4 → `evals/reports/m3-worktree-merge.{json,md}`；全仓库测试 114/114；并行 driver + 独立 worktree 两 worker 夹具通过，冲突可解夹具通过。
+- 未实现：自动将 driver worker 的 worktree/commit 接入 MergeQueue、冲突解决任务/HITL 自动编排、队列持久化/跨进程单写者锁、容器后端、本地小模型/外部 API、非 DSH adapter、过期工件的 stale-branch 清理策略。
 
 ## 仍待完成（M3 收口前）
 
