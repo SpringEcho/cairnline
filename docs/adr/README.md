@@ -42,6 +42,7 @@
 | [0036](0036-container-backend-probe.md) | 容器后端能力探测与显式 blocked 语义（M3 第五片） | Accepted |
 | [0037](0037-stale-cleanup-and-idempotent-queue.md) | 过期 worktree/分支清理 + MergeQueue 幂等入队（M3 第六片） | Accepted |
 | [0038](0038-merge-queue-file-lock.md) | MergeQueue 跨进程单写者锁 + 锁内重载（M3 第七片） | Accepted |
+| [0039](0039-supervisor-periodic-worktree-prune.md) | MissionSupervisor tick 集成周期 worktree 清理（M3 第八片） | Accepted |
 
 ## 新增 ADR
 

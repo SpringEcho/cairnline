@@ -1,0 +1,37 @@
+{
+  "suite": "m3-supervisor-prune",
+  "version": "0.1.0",
+  "startedAt": 1797754156285,
+  "durationMs": 5312,
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "supervisor-prune-active-protected",
+      "title": "Supervisor tick prunes stale worker worktrees/branches while protecting active attempt worktree",
+      "passed": true,
+      "baseline": "stale worktrees only cleaned manually; active worker collateral risk",
+      "cairnline": "removed=stale-1; keptActive=att_d0d868a2296048c0bc80:active; branchDeleted=true",
+      "durationMs": 2607
+    },
+    {
+      "id": "supervisor-prune-age-integration",
+      "title": "Tick honors worktreeMaxAgeMs and never prunes integration worktree",
+      "passed": true,
+      "baseline": "periodic cleanup deletes young work or integration worktree",
+      "cairnline": "removed=old-1; kept=young-1:young; integrationKept=true",
+      "durationMs": 2704
+    },
+    {
+      "id": "supervisor-prune-disabled-default",
+      "title": "Supervisor without worktreeManager reports prunedWorktrees null",
+      "passed": true,
+      "baseline": "tick unexpectedly touches filesystem without manager",
+      "cairnline": "prunedWorktrees=null",
+      "durationMs": 1
+    }
+  ]
+}

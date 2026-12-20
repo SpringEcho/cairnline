@@ -62,3 +62,9 @@
 - `queueFile` 时使用 `<queueFile>.lock` 原子 mkdir 锁（owner pid；mtime 超 lockStaleMs 清理；等待超时 QUEUE_LOCKED）；`enqueue` 同步锁、`processNext` 异步锁，finally 释放；锁内 `_reload()` 最新 queue/integrated/history 后操作并 `_save()`，避免陈旧实例覆盖。
 - 证据：`tests/merge-lock.test.js` 4/4；`evals/suites/m3-merge-lock.mjs` 4/4 → `evals/reports/m3-merge-lock.{json,md}`；全仓库测试 132/132。
 - 未实现：通用任务板/账本跨进程锁、租约心跳替代 mtime、自包含容器运行时/实际执行/adapter、本地小模型+外部 API、冲突任务/HITL、定期 prune。
+
+### 第八片：MissionSupervisor tick 集成周期 worktree 清理（ADR-0039）
+
+- `MissionSupervisor({runtime,worktreeManager?,worktreeMaxAgeMs=0,deleteWorktreeBranches=true})`：tick 在 recoverOrphans 后用当前 active attempt ids 调用 `pruneStale`，返回 `prunedWorktrees`（removed/kept/removedIds/keptItems），未配置 manager 时为 null；不触碰主 checkout/integration。
+- 证据：`tests/supervisor-prune.test.js` 3/3；`evals/suites/m3-supervisor-prune.mjs` 3/3 → `evals/reports/m3-supervisor-prune.{json,md}`；全仓库测试 135/135。
+- 未实现：插件自动定时启动 supervisor timer/多实例锁；自包含容器运行时/实际执行/adapter、本地小模型+外部 API、冲突任务/HITL、通用任务板锁。

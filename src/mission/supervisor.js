@@ -22,6 +22,9 @@ export class MissionSupervisor {
     this.clock = options.clock ?? options.runtime.clock ?? Date.now
     this.driver = options.driver ?? new MissionDriver({ runtime: this.runtime, clock: this.clock })
     this.maxSteps = options.maxSteps ?? 200
+    this.worktreeManager = options.worktreeManager ?? null
+    this.worktreeMaxAgeMs = Number.isFinite(options.worktreeMaxAgeMs) ? options.worktreeMaxAgeMs : 0
+    this.deleteWorktreeBranches = options.deleteWorktreeBranches !== false
     this._timer = null
   }
 
@@ -47,6 +50,15 @@ export class MissionSupervisor {
   async tick(options = {}) {
     const now = Number.isFinite(options.now) ? options.now : this.clock()
     const recovered = this.runtime.recoverOrphans({ now })
+    // ADR-0039: periodic stale-worker worktree cleanup. Active attempt ids
+    // (after orphan recovery) are always protected; integration worktree and
+    // the primary checkout are never touched by WorktreeManager.pruneStale.
+    let prunedWorktrees = null
+    if (this.worktreeManager) {
+      const activeIds = [...this.runtime.attempts.values()].filter((a) => a.status === 'active').map((a) => a.id)
+      const pruned = this.worktreeManager.pruneStale({ activeIds, now, maxAgeMs: this.worktreeMaxAgeMs, deleteBranches: this.deleteWorktreeBranches })
+      prunedWorktrees = { removed: pruned.removed.length, kept: pruned.kept.length, removedIds: pruned.removed.map((r) => r.attemptId), keptItems: pruned.kept }
+    }
     const resumed = []
     const driven = []
     const errors = []
@@ -72,7 +84,7 @@ export class MissionSupervisor {
         }
       }
     }
-    return { recovered: recovered.recovered, recoveredAttemptIds: recovered.attemptIds, resumed, driven, errors, at: now }
+    return { recovered: recovered.recovered, recoveredAttemptIds: recovered.attemptIds, resumed, driven, prunedWorktrees, errors, at: now }
   }
 
   /**
