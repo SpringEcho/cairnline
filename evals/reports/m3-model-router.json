@@ -1,0 +1,37 @@
+{
+  "suite": "m3-model-router",
+  "version": "0.1.0",
+  "startedAt": 1797754493957,
+  "durationMs": 1,
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "model-router-local-then-fallback",
+      "title": "auto prefers healthy local; local unavailable/disabled falls back to external with tried log",
+      "passed": true,
+      "baseline": "no local-model route selection or fallback telemetry",
+      "cairnline": "first=local; fallback=external tried=local:unavailable; disabledLocal=>external",
+      "durationMs": 1
+    },
+    {
+      "id": "model-router-explicit-and-strict",
+      "title": "Explicit route honors fallback; fallback none blocks with MODEL_UNAVAILABLE",
+      "passed": true,
+      "baseline": "strict local request silently falls back or throws unstructured error",
+      "cairnline": "explicit=external; strictCode=MODEL_UNAVAILABLE; externalPreferred=external",
+      "durationMs": 0
+    },
+    {
+      "id": "model-router-unavailable-status-cache",
+      "title": "No usable route throws structured MODEL_UNAVAILABLE; status is cached",
+      "passed": true,
+      "baseline": "no routes reports success or probes repeatedly",
+      "cairnline": "code=MODEL_UNAVAILABLE; tried=2; cacheStable=true; externalOnly=external",
+      "durationMs": 0
+    }
+  ]
+}

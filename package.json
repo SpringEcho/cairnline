@@ -72,7 +72,8 @@
     "eval:container-backend": "node scripts/eval.mjs --suite evals/suites/m3-container-backend.mjs",
     "eval:stale-cleanup": "node scripts/eval.mjs --suite evals/suites/m3-stale-cleanup.mjs",
     "eval:merge-lock": "node scripts/eval.mjs --suite evals/suites/m3-merge-lock.mjs",
-    "eval:supervisor-prune": "node scripts/eval.mjs --suite evals/suites/m3-supervisor-prune.mjs"
+    "eval:supervisor-prune": "node scripts/eval.mjs --suite evals/suites/m3-supervisor-prune.mjs",
+    "eval:model-router": "node scripts/eval.mjs --suite evals/suites/m3-model-router.mjs"
   },
   "keywords": [
     "deepseek-harness",

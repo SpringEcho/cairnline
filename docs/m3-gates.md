@@ -68,3 +68,9 @@
 - `MissionSupervisor({runtime,worktreeManager?,worktreeMaxAgeMs=0,deleteWorktreeBranches=true})`：tick 在 recoverOrphans 后用当前 active attempt ids 调用 `pruneStale`，返回 `prunedWorktrees`（removed/kept/removedIds/keptItems），未配置 manager 时为 null；不触碰主 checkout/integration。
 - 证据：`tests/supervisor-prune.test.js` 3/3；`evals/suites/m3-supervisor-prune.mjs` 3/3 → `evals/reports/m3-supervisor-prune.{json,md}`；全仓库测试 135/135。
 - 未实现：插件自动定时启动 supervisor timer/多实例锁；自包含容器运行时/实际执行/adapter、本地小模型+外部 API、冲突任务/HITL、通用任务板锁。
+
+### 第九片：本地/外部模型路由基础（ADR-0040）
+
+- `ModelRouter({local?,external?,fallback?,defaultRoute?,probe?})`：status 缓存 configured/enabled/available/model/baseUrl；select auto 优先 local→external，显式 route 主选后按 fallback(local/external/none) 尝试，返回 route/model/baseUrl/fallbackUsed/tried；全不可用抛 MODEL_UNAVAILABLE(blocked=true/tried/status)。
+- 证据：`tests/model-router.test.js` 3/3；`evals/suites/m3-model-router.mjs` 3/3 → `evals/reports/m3-model-router.{json,md}`；全仓库测试 138/138。
+- 未实现：实际本地小模型嵌入/推理、外部 API 真实请求/超时重试/成本记账、HTTP 健康检查/凭据；自包含容器运行时/执行/adapter、冲突任务/HITL、插件自动 timer/多实例锁、任务板锁。
