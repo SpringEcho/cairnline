@@ -6,6 +6,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { BudgetLedger, splitLimits, normalizeLimits } from '../src/budget/ledger.js'
 import { PriceTable } from '../src/budget/pricing.js'
+import { missionAccountId, openMissionAccount, openMissionChild, openSessionUnderMission } from '../src/budget/mission.js'
+import { officialPriceRoutes, officialPricingMeta } from '../src/config.js'
 import { JsonlLog } from '../src/core/jsonl-log.js'
 import { SqliteProjection } from '../src/core/sqlite-projection.js'
 
@@ -167,4 +169,82 @@ test('legacy auxiliary accounts without parentId infer the parent from :aux suff
   assert.equal(denied.ok, false)
   assert.equal(denied.scopeAccountId, 's')
   assert.equal(ledger.status('s').reserved.tokensIn, 80)
+})
+
+test('official DeepSeek price schedule prices cache hit/miss and output by Beijing peak/off-peak', () => {
+  const table = new PriceTable(officialPriceRoutes(), officialPricingMeta())
+  const peak = Date.parse('2026-12-21T02:00:00Z') // Monday 10:00 Asia/Shanghai
+  const noonBoundary = Date.parse('2026-12-21T04:00:00Z') // Monday 12:00 -> off-peak
+  const afternoonPeak = Date.parse('2026-12-21T06:00:00Z') // Monday 14:00 -> peak
+  const sunday = Date.parse('2026-12-20T04:00:00Z') // Sunday 12:00 -> off-peak
+  const usage = { inputTokens: 1_000_000, cacheReadTokens: 2_000_000, outputTokens: 500_000 }
+  const p = table.priceUsage('deepseek-official/deepseek-flash', usage, { at: peak })
+  assert.equal(p.currency, 'CNY')
+  assert.equal(p.schedule, 'peak')
+  assert.equal(p.isPeak, true)
+  assert.equal(p.costMicros, 6_080_000) // 2 + 0.08 + 4 CNY
+  assert.equal(p.buckets.tokensIn, 3_000_000)
+  const off = table.priceUsage('deepseek-official/deepseek-flash', usage, { at: sunday })
+  assert.equal(off.schedule, 'offPeak')
+  assert.equal(off.isPeak, false)
+  assert.equal(off.costMicros, 3_040_000) // 1 + 0.04 + 2 CNY
+  assert.equal(table.priceUsage('deepseek-official/deepseek-flash', usage, { at: noonBoundary }).schedule, 'offPeak')
+  assert.equal(table.priceUsage('deepseek-official/deepseek-flash', usage, { at: afternoonPeak }).schedule, 'peak')
+  // Reservation estimates use the selected period's uncached input price.
+  assert.equal(table.estimateCost('deepseek-official/deepseek-flash', { tokensIn: 1_000_000, tokensOut: 0 }, { at: peak }), 2_000_000)
+  assert.equal(table.estimateCost('deepseek-official/deepseek-flash', { tokensIn: 1_000_000, tokensOut: 0 }, { at: sunday }), 1_000_000)
+  // Official Chinese public holidays are configurable; a holiday weekday is off-peak.
+  const holidayTable = new PriceTable(officialPriceRoutes(), { ...officialPricingMeta(), holidays: ['2026-12-21'] })
+  assert.equal(holidayTable.priceUsage('deepseek-official/deepseek-flash', usage, { at: peak }).schedule, 'offPeak')
+  assert.equal(holidayTable.priceUsage('deepseek-official/deepseek-flash', usage, { at: peak }).costMicros, 3_040_000)
+  // v4-pro schedule from the same official table.
+  const pro = table.priceUsage('deepseek-official/deepseek-v4-pro', { inputTokens: 1_000_000, outputTokens: 0 }, { at: sunday })
+  assert.equal(pro.costMicros, 4_500_000)
+})
+
+test('mission total parent covers execution and evaluation children and denies overflow', () => {
+  const ledger = new BudgetLedger({ defaultLimits: { tokensIn: 1000 } })
+  assert.equal(missionAccountId('m1'), 'mission:m1:total')
+  const mission = openMissionAccount(ledger, 'm1', { limits: { tokensIn: 100 } })
+  const exec = openMissionChild(ledger, 'm1', 'execution', 'run1', { limits: { tokensIn: 80 } })
+  const evaluation = openMissionChild(ledger, 'm1', 'evaluation', 'grade1', { limits: { tokensIn: 80 } })
+  assert.equal(exec, 'mission:m1:execution:run1')
+  assert.equal(evaluation, 'mission:m1:evaluation:grade1')
+  const r1 = ledger.reserve(exec, { tokensIn: 60 })
+  assert.equal(r1.ok, true)
+  ledger.settle(r1.reservationId, { tokensIn: 60 })
+  const r2 = ledger.reserve(evaluation, { tokensIn: 30 })
+  assert.equal(r2.ok, true)
+  ledger.settle(r2.reservationId, { tokensIn: 30 })
+  const status = ledger.status(mission)
+  assert.equal(status.settled.tokensIn, 90)
+  assert.deepEqual(new Set(status.childAccountIds), new Set([exec, evaluation]))
+  // Evaluation child has 50 of its own left, but mission total only has 10.
+  const over = ledger.reserve(evaluation, { tokensIn: 20 })
+  assert.equal(over.ok, false)
+  assert.equal(over.scopeAccountId, mission)
+  assert.equal(over.bucket, 'tokensIn')
+  // Unlimited mission account (default openMissionAccount) does not block.
+  const openMission = openMissionAccount(ledger, 'm-open')
+  const freeChild = openMissionChild(ledger, 'm-open', 'execution', 'run2', { limits: { tokensIn: 1000 } })
+  assert.equal(ledger.reserve(freeChild, { tokensIn: 900 }).ok, true)
+  assert.equal(ledger.status(openMission).remaining.tokensIn, null)
+})
+
+test('session under mission rolls its aux child up to the mission total', () => {
+  const ledger = new BudgetLedger({ defaultLimits: { tokensIn: 1000, tokensOut: 1000 } })
+  const mission = openMissionAccount(ledger, 'm2', { limits: { tokensIn: 100 } })
+  const session = openSessionUnderMission(ledger, 'm2', 'sess-1', { limits: { tokensIn: 1000 } })
+  assert.equal(session, 'session:sess-1')
+  assert.equal(ledger.accounts.get(session).parentId, mission)
+  ledger.openAccount('session:sess-1:aux', { kind: 'auxiliary', parentId: session, limits: { tokensIn: 1000 } })
+  const s1 = ledger.reserve(session, { tokensIn: 50 })
+  ledger.settle(s1.reservationId, { tokensIn: 50 })
+  const s2 = ledger.reserve('session:sess-1:aux', { tokensIn: 40 })
+  ledger.settle(s2.reservationId, { tokensIn: 40 })
+  assert.equal(ledger.status(mission).settled.tokensIn, 90)
+  assert.equal(ledger.status(session).settled.tokensIn, 90)
+  const over = ledger.reserve('session:sess-1:aux', { tokensIn: 20 })
+  assert.equal(over.ok, false)
+  assert.equal(over.scopeAccountId, mission)
 })

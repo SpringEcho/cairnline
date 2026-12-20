@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-20T04:19:43.161Z",
+  "sourceTokens": "evals/reports/g3-real-ab.json",
+  "pricing": {
+    "currency": "CNY",
+    "effectiveFrom": "2026-12-20",
+    "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
+    "timezone": "Asia/Shanghai",
+    "holidays": [],
+    "route": "deepseek-official/deepseek-flash",
+    "unit": "currency units per 1M tokens; costMicros = micro-CNY (CNY * 1e6)",
+    "selectedAt": "2026-12-20T04:11:43.387Z",
+    "selectedSchedule": "offPeak",
+    "note": "At the report timestamp (Sunday Asia/Shanghai) the official off-peak schedule applies. Official Chinese public holidays are configurable via budget.pricing.holidays. Provider invoices may include discounts/taxes; this is a list-price calculation from captured token usage."
+  },
+  "rows": [
+    {
+      "fixture": "longContext",
+      "variant": "vanilla",
+      "usage": {
+        "inputTokens": 549828,
+        "cacheReadTokens": 786048,
+        "outputTokens": 145
+      },
+      "schedule": "offPeak",
+      "currency": "CNY",
+      "costMicros": 566129,
+      "costCurrencyUnits": 0.566129
+    },
+    {
+      "fixture": "longContext",
+      "variant": "cairnline",
+      "usage": {
+        "inputTokens": 549779,
+        "cacheReadTokens": 784000,
+        "outputTokens": 170
+      },
+      "schedule": "offPeak",
+      "currency": "CNY",
+      "costMicros": 566139,
+      "costCurrencyUnits": 0.566139
+    },
+    {
+      "fixture": "mcpCatalog",
+      "variant": "vanilla",
+      "usage": {
+        "inputTokens": 2476,
+        "cacheReadTokens": 34304,
+        "outputTokens": 109
+      },
+      "schedule": "offPeak",
+      "currency": "CNY",
+      "costMicros": 3598,
+      "costCurrencyUnits": 0.003598
+    },
+    {
+      "fixture": "mcpCatalog",
+      "variant": "cairnline",
+      "usage": {
+        "inputTokens": 2278,
+        "cacheReadTokens": 11520,
+        "outputTokens": 166
+      },
+      "schedule": "offPeak",
+      "currency": "CNY",
+      "costMicros": 3172,
+      "costCurrencyUnits": 0.003172
+    }
+  ],
+  "totals": {
+    "currency": "CNY",
+    "costMicros": 1139038,
+    "costCny": 1.139038,
+    "byVariant": {
+      "vanillaMicros": 569727,
+      "cairnlineMicros": 569311
+    }
+  }
+}

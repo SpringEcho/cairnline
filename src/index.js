@@ -10,6 +10,7 @@ import { lookup as dnsLookup } from 'node:dns/promises'
 import { JsonlLog } from './core/jsonl-log.js'
 import { SqliteProjection } from './core/sqlite-projection.js'
 import { BudgetLedger } from './budget/ledger.js'
+import { missionAccountId } from './budget/mission.js'
 import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
 import { PolicyEngine } from './policy/engine.js'
 import { GrantStore } from './policy/grants.js'
@@ -26,6 +27,7 @@ export { JsonlLog, parseJsonlEvents } from './core/jsonl-log.js'
 export { SqliteProjection } from './core/sqlite-projection.js'
 export { BudgetLedger, splitLimits, normalizeLimits } from './budget/ledger.js'
 export { PriceTable } from './budget/pricing.js'
+export { missionAccountId, openMissionAccount, openMissionChild, openSessionUnderMission } from './budget/mission.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { AdaptiveCalibration } from './context/calibration.js'
 export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
@@ -140,7 +142,7 @@ function toolDefinitions(ctx, deps) {
         `tokensOut settled/reserved/remaining: ${status.settled.tokensOut}/${status.reserved.tokensOut}/${remaining.tokensOut ?? 'unlimited'}`,
         `own tokensIn settled/reserved: ${status.ownSettled?.tokensIn ?? status.settled.tokensIn}/${status.ownReserved?.tokensIn ?? status.reserved.tokensIn}`,
         `toolCalls settled/remaining: ${status.settled.toolCalls}/${remaining.toolCalls ?? 'unlimited'}`,
-        `costMicros settled/remaining: ${status.settled.costMicros}/${remaining.costMicros ?? 'unlimited'}`,
+        `costMicros settled/remaining (${ledger.prices.currency} micros): ${status.settled.costMicros}/${remaining.costMicros ?? 'unlimited'}`,
         `pressure=${(status.pressure * 100).toFixed(1)}% soft=${status.softExceeded} hard=${status.hardExceeded}`,
       ]
       if (sessionId) {
@@ -148,6 +150,11 @@ function toolDefinitions(ctx, deps) {
         if (ledger.hasAccount(auxAccount)) {
           const aux = ledger.status(auxAccount)
           summary.push('', `auxiliaryAccount=${auxAccount}`, `auxiliary tokensIn settled/reserved/remaining: ${aux.settled.tokensIn}/${aux.reserved.tokensIn}/${aux.remaining.tokensIn ?? 'unlimited'}`, `auxiliary pressure=${(aux.pressure * 100).toFixed(1)}% soft=${aux.softExceeded} hard=${aux.hardExceeded}`)
+        }
+        const missionParent = ledger.accounts.get(account)?.parentId
+        if (missionParent && missionParent.startsWith('mission:')) {
+          const mission = ledger.status(missionParent)
+          summary.push('', `missionAccount=${missionParent}`, `mission tokensIn settled/reserved/remaining: ${mission.settled.tokensIn}/${mission.reserved.tokensIn}/${mission.remaining.tokensIn ?? 'unlimited'}`, `mission costMicros (${ledger.prices.currency} micros): ${mission.settled.costMicros}/${mission.remaining.costMicros ?? 'unlimited'}`, `mission pressure=${(mission.pressure * 100).toFixed(1)}% soft=${mission.softExceeded} hard=${mission.hardExceeded}`)
         }
       }
       summary.push('', 'If a limit is exhausted, raise it explicitly with scripts/budget-admin.mjs, then reload/restart DSH.')
@@ -172,7 +179,7 @@ export function apply(ctx, rawConfig = {}) {
   }
   const ledger = new BudgetLedger({
     log: ledgerLog, projection: ledgerProjection,
-    prices: config.budget.prices, defaultLimits: config.budget.defaultLimit, softRatio: config.budget.softRatio,
+    prices: config.budget.prices, priceMeta: config.budget.pricing, defaultLimits: config.budget.defaultLimit, softRatio: config.budget.softRatio,
   })
   const estimator = new TokenEstimator()
   const calibrator = new UsageCalibrator()
@@ -234,13 +241,24 @@ export function apply(ctx, rawConfig = {}) {
       const route = `${options.provider}/${options.model}`
       const sessionId = options.sessionId ? String(options.sessionId) : undefined
       const purpose = options.purpose ?? 'conversation'
+      const missionId = options.missionId ? String(options.missionId) : null
       const baseAccountId = accountIdFor(sessionId)
       const accountId = accountForCall(sessionId, purpose, config)
       // The session account is always the parent/total envelope. Auxiliary
       // spend lives in a child account with its own sub-limit and rolls up
       // into this total through BudgetLedger's subtree accounting (ADR-0009).
+      // G4b: a mission-scoped call opens `session:<id>` under the mission total
+      // `mission:<id>:total`; the session's `:aux` child then rolls up through
+      // the session into the mission envelope automatically.
+      if (missionId && sessionId) {
+        const missionIdAccount = missionAccountId(missionId)
+        if (!ledger.hasAccount(missionIdAccount)) ledger.openAccount(missionIdAccount, { kind: 'mission', limits: {} })
+      }
       if (!ledger.hasAccount(baseAccountId)) {
-        ledger.openAccount(baseAccountId, { kind: sessionId ? 'session' : 'shared', limits: config.budget.defaultLimit })
+        ledger.openAccount(baseAccountId, {
+          kind: sessionId ? 'session' : 'shared', limits: config.budget.defaultLimit,
+          ...(missionId && sessionId ? { parentId: missionAccountId(missionId) } : {}),
+        })
       }
       if (accountId !== baseAccountId && !ledger.hasAccount(accountId)) {
         ledger.openAccount(accountId, { kind: 'auxiliary', limits: config.budget.auxiliaryLimit, parentId: baseAccountId })

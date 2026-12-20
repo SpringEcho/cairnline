@@ -25,6 +25,38 @@ export const DEFAULT_BUDGET_LIMITS = {
   wallMs: 24 * 60 * 60 * 1000,
 }
 
+/**
+ * DeepSeek official API pricing in CNY per million tokens, effective
+ * 2026-12-20 (G4a). Source: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+ * Peak = Beijing Mon-Fri 09:00-12:00 / 14:00-18:00, excluding Chinese public
+ * holidays; all other times (incl. weekends) are off-peak at half price.
+ * The official holiday calendar is configurable via `budget.pricing.holidays`.
+ */
+export function officialPriceRoutes() {
+  return {
+    'deepseek-official/deepseek-flash': {
+      currency: 'CNY',
+      peak: { inputPerMTok: 2, outputPerMTok: 8, cacheReadPerMTok: 0.04, cacheWritePerMTok: 2 },
+      offPeak: { inputPerMTok: 1, outputPerMTok: 4, cacheReadPerMTok: 0.02, cacheWritePerMTok: 1 },
+    },
+    'deepseek-official/deepseek-v4-pro': {
+      currency: 'CNY',
+      peak: { inputPerMTok: 9.0, outputPerMTok: 27.0, cacheReadPerMTok: 0.30, cacheWritePerMTok: 9.0 },
+      offPeak: { inputPerMTok: 4.5, outputPerMTok: 13.5, cacheReadPerMTok: 0.15, cacheWritePerMTok: 4.5 },
+    },
+  }
+}
+
+export function officialPricingMeta() {
+  return {
+    currency: 'CNY',
+    effectiveFrom: '2026-12-20',
+    source: 'https://api-docs.deepseek.com/zh-cn/quick_start/pricing',
+    timezone: 'Asia/Shanghai',
+    holidays: [],
+  }
+}
+
 export function defaultConfig() {
   return {
     dataDir: '',
@@ -55,7 +87,8 @@ export function defaultConfig() {
         defaults: {},
       },
       defaultMaxOutputTokens: 8192,
-      prices: {},
+      prices: officialPriceRoutes(),
+      pricing: officialPricingMeta(),
     },
     policy: {
       enabled: true,

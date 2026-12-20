@@ -44,7 +44,8 @@
     "eval:m2": "node scripts/eval.mjs --suite evals/suites/m2-gates.mjs",
     "measure:error": "node scripts/estimate-error.mjs",
     "ab:mock": "node scripts/ab-smoke.mjs",
-    "validate:calibration": "node scripts/validate-calibration.mjs"
+    "validate:calibration": "node scripts/validate-calibration.mjs",
+    "cost:g3": "node scripts/cost-report.mjs"
   },
   "keywords": [
     "deepseek-harness",

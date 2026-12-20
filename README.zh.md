@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、带自适应校准的 CJK 感知 token 计量、fail-open 工具/技能渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0013](docs/adr/0013-m2-gate-decisions-and-g3-baseline.md)：**G1 已通过**（种子技能集目录 1150 → 396 估算 token；按需加载已验证；自动 top-k 与精确 tokenizer 放未来版本），**G2 按平均误差口径通过**（校准后 conversation 0.77%、auto-review 1.92% MAE；单次离群已记录），**G3 已产出真实 provider 基线**（2.25M 字符长会话 + auto-review，最大请求约 44.6 万输入 token；大 MCP 目录 107 → 22 常驻工具；两边均完成 G3_OK）。G3 仍需补恢复率、带价目表的货币成本与专门安全拒绝用例后正式关闭；**G4（真实成本账 + mission 父账户）是剩余主要门禁**。当前状态见 [docs/m2-gates.md](docs/m2-gates.md)。G1–G8 尚未达成。
+> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、带自适应校准的 CJK 感知 token 计量、官方人民币峰谷价目表、fail-open 工具/技能渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0013](docs/adr/0013-m2-gate-decisions-and-g3-baseline.md)：**G1 已通过**（种子技能集目录 1150 → 396 估算 token；自动 top-k 与精确 tokenizer 放未来版本），**G2 按平均误差口径通过**（校准后 conversation 0.77%、auto-review 1.92% MAE）。**G3 已产出真实 provider 基线**（2.25M 字符长会话 + auto-review，最大请求约 44.6 万输入 token；大 MCP 目录 107 → 22 常驻工具；两边 G3_OK）。按 [ADR-0014](docs/adr/0014-g4-official-pricing-and-mission-parent.md)：**G4a 官方价目表 + G3 货币成本报告完成**（正式运行官方空闲价合计 **¥1.139038 CNY**）；**`mission:<id>:total` 父账户** helper 与插件 `missionId` seam 已实现并测试（`wallMs` 仍仅展示）。G3 仍需补恢复率与专门安全拒绝用例后正式关闭；G4 待 Mission Runtime 把执行/评估账户实际接入 mission 父账户后正式关闭。当前状态见 [docs/m2-gates.md](docs/m2-gates.md)。G1–G8 尚未达成。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -77,13 +77,13 @@ dsh plugin --profile web add .\cairnline
 
 M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已验收）：
 
-- **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算。**默认 `budget.mode: advisory`：账本照常记录并显示限额/压力，但不拦截模型流。** 需要硬上限时显式设 `budget.mode: enforce`；此时对话账户 `session:<id>` 是总信封，辅助调用（`auto-review`、`session-title` 等）记入子账户 `session:<id>:aux`（默认子限额为主限额的 20%）并上卷到总额。硬上限（仅 enforce 模式）只在 LLM 预留处拦截；恢复靠 `scripts/budget-admin.mjs` 人工调限后重载。默认 `tokensIn 100M / tokensOut 2M`（应急值）；`costMicros` 默认未配置价目表时不生效，`wallMs` 在 M1.1 仅展示。工具：`cairnline_budget`。
+- **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算。**默认 `budget.mode: advisory`：账本照常记录并显示限额/压力，但不拦截模型流。** 需要硬上限时显式设 `budget.mode: enforce`；此时对话账户 `session:<id>` 是总信封，辅助调用（`auto-review`、`session-title` 等）记入子账户 `session:<id>:aux`（默认子限额为主限额的 20%）并上卷到总额。默认内置 DeepSeek 官方 CNY 峰谷价目表（缓存命中/未命中输入与输出分开计价；`budget.pricing.holidays` 可配法定节假日），`costMicros` 默认 micro-CNY；未知路由仍记 0。`wallMs` 仅展示（从账户创建起算），永不作为预留硬桶。插件支持 `options.missionId`：`session:<id>` 挂到 `mission:<id>:total` 下，执行/评估/aux 统一上卷到 mission 信封（ADR-0014）。默认 `tokensIn 100M / tokensOut 2M`（应急值）。工具：`cairnline_budget`。
 - **CJK 感知的 token 计量**——内建的是*估算器*（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔 tokenizer 适配器与用量校准。**默认不带精确 tokenizer**。M2 的自适应校准（ADR-0012）按 `purpose|route` 从提供方 usage 学习比值并在预留前应用滚动中位数：live usage 严格在线回放中 conversation 平均绝对误差 5.06% → **0.77%**、auto-review 11.91% → **1.92%**（均值 ≤3% 达标）；但最大单次离群误差（9.33% / 3.53%）与精确 tokenizer 仍待 G2 评审。
 - **工具与技能渐进披露**——核心工具保留可见；其余已观测工具用 fail-open deny-list 隐藏（host ∪ agent 作用域目录并集，`tools/change` 刷新）——这是 live 热加载时 allow-list 用残缺目录把 115 个工具砍到 4 个之后的事故修复。隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活。隔离 headless profile 中常驻工具 27→22、估算 schema token 5583→4360，属窄验证不是总体基准。技能目录消息在 prepend `agent/pre-step` 监听器中压缩（`src/context/skill-catalog.js`：名称 + 96 字短描述；`source.entries` 与按需 `skill` 加载不变）；种子技能集隔离 DSH 实测目录 1150→396 估算 token（−65.6%），按需加载正文已验证。
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
 - **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。
 
-alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；G1 技能目录压缩已按 A 口径通过，自动 top-k 检索放未来版本；G2 均值误差目标经自适应校准达标，精确 tokenizer 与单次离群边界属未来工作；G3 真实基线已产出，但恢复率、带价目表的货币成本与专门安全拒绝用例仍待补；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；G4 mission 父账户未开始。
+alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；G1 技能目录压缩已按 A 口径通过，自动 top-k 检索放未来版本；G2 均值误差目标经自适应校准达标，精确 tokenizer 与单次离群边界属未来工作；G3 真实基线与官方价格货币成本已产出，但恢复率与专门安全拒绝用例仍待补；G4 官方价目表与 mission 父账户账本/seam 已实现，完整 Mission Runtime 接入仍在后续；预算默认 advisory，`wallMs` 不作为硬上限；重定向跳未逐跳复检。
 
 ## 路线图
 

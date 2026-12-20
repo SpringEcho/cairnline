@@ -70,6 +70,7 @@ export class BudgetLedger {
    * @param {import('../core/jsonl-log.js').JsonlLog|null} [options.log]
    * @param {import('../core/sqlite-projection.js').SqliteProjection|null} [options.projection]
    * @param {Record<string, Record<string, number>>} [options.prices]
+   * @param {Record<string, any>} [options.priceMeta]
    * @param {Record<string, number>} [options.defaultLimits]
    * @param {number} [options.softRatio]
    * @param {() => number} [options.now]
@@ -77,7 +78,7 @@ export class BudgetLedger {
   constructor(options = {}) {
     this.log = options.log ?? null
     this.projection = options.projection ?? null
-    this.prices = options.prices instanceof PriceTable ? options.prices : new PriceTable(options.prices ?? {})
+    this.prices = options.prices instanceof PriceTable ? options.prices : new PriceTable(options.prices ?? {}, options.priceMeta ?? {})
     this.defaultLimits = normalizeLimits(options.defaultLimits ?? {})
     this.softRatio = options.softRatio ?? 0.8
     this.now = options.now ?? Date.now
@@ -355,7 +356,7 @@ export class BudgetLedger {
     const requested = normalizeBuckets(buckets)
     let costMicros = requested.costMicros
     if (costMicros === 0 && options.meta?.route && (requested.tokensIn > 0 || requested.tokensOut > 0)) {
-      costMicros = this.prices.estimateCost(String(options.meta.route), requested)
+      costMicros = this.prices.estimateCost(String(options.meta.route), requested, { at: this.now() })
     }
     // Check the requesting account and every ancestor. Parent limits cover the
     // whole subtree, so conversation and auxiliary spend share one total cap.
@@ -451,7 +452,7 @@ export class BudgetLedger {
    * @param {import('../core/types.js').TokenUsageLike} usage
    */
   usageBuckets(route, usage) {
-    return this.prices.priceUsage(route, usage).buckets
+    return this.prices.priceUsage(route, usage, { at: this.now() }).buckets
   }
 
   listReservations() {

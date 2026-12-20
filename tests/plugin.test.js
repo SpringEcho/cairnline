@@ -356,3 +356,36 @@ test('auxiliary model calls use a child sub-account that rolls up into the sessi
   assert.match(summary, /auxiliary tokensIn settled\/reserved\/remaining: 40000\/0\//)
   assert.match(summary, /budget-admin\.mjs/)
 })
+
+test('mission-scoped calls place the session under mission total and roll aux into it', async (t) => {
+  const dir = tmp(t, 'mission-budget')
+  const { agent } = makeAgent('sess-mission')
+  const ctx = new FakeCtx([agent])
+  t.after(() => cleanup(ctx, dir))
+  apply(ctx, baseConfig(dir, {
+    context: { progressiveTools: false },
+    budget: {
+      defaultLimit: { tokensIn: 100_000, tokensOut: 1000, toolCalls: 100 },
+      defaultMaxOutputTokens: 100,
+    },
+  }))
+  const [stream] = ctx.listeners.get('llm/stream')
+  const drain = async (options, usage) => {
+    const iterable = stream(options, () => (async function* () { yield { type: 'usage', usage } })())
+    for await (const _chunk of iterable) { /* drain */ }
+  }
+  await drain({ provider: 'p', model: 'm', sessionId: 'sess-mission', missionId: 'mis-1', purpose: 'conversation', messages: [{ role: 'user', content: 'hello' }] }, { inputTokens: 50, outputTokens: 10 })
+  await drain({ provider: 'p', model: 'm', sessionId: 'sess-mission', missionId: 'mis-1', purpose: 'auto-review', messages: [{ role: 'user', content: 'review this call' }] }, { inputTokens: 40_000, outputTokens: 5 })
+  const summary = (await ctx.tool('cairnline_budget').execute({}, { agent })).summary
+  assert.match(summary, /missionAccount=mission:mis-1:total/)
+  assert.match(summary, /mission tokensIn settled\/reserved\/remaining: 40050\/0\/unlimited/)
+  assert.match(summary, /mission costMicros \(CNY micros\): 0\/unlimited/)
+  const events = fs.readFileSync(path.join(dir, 'ledger', 'events.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  const opened = events.filter((event) => event.type === 'account.opened')
+  const sessionOpened = opened.find((event) => event.data.accountId === 'session:sess-mission')
+  const missionOpened = opened.find((event) => event.data.accountId === 'mission:mis-1:total')
+  const auxOpened = opened.find((event) => event.data.accountId === 'session:sess-mission:aux')
+  assert.equal(missionOpened.data.kind, 'mission')
+  assert.equal(sessionOpened.data.parentId, 'mission:mis-1:total')
+  assert.equal(auxOpened.data.parentId, 'session:sess-mission')
+})
