@@ -7,6 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { missionAccountId, openMissionAccount } from '../budget/mission.js'
+import { splitLimits } from '../budget/ledger.js'
 
 export class MissionBudgetCoordinator {
   /**
@@ -15,6 +16,9 @@ export class MissionBudgetCoordinator {
   constructor(options = {}) {
     this.ledger = options.ledger
     this.file = options.file ? path.resolve(options.file) : null
+    this.roleBudgets = options.roleBudgets === true
+    this.executionShare = Number.isFinite(options.executionShare) ? options.executionShare : 0.85
+    this.evaluationShare = Number.isFinite(options.evaluationShare) ? options.evaluationShare : 0.15
     /** @type {Map<string, {createdAt: string, sessions: Map<string, {role: string, boundAt: string}>}>} */
     this.missions = new Map()
     this.load()
@@ -31,7 +35,11 @@ export class MissionBudgetCoordinator {
         for (const [sessionId, session] of Object.entries(record?.sessions ?? {})) {
           sessions.set(String(sessionId), { role: String(session?.role ?? 'execution'), boundAt: String(session?.boundAt ?? new Date().toISOString()) })
         }
-        this.missions.set(String(missionId), { createdAt: String(record?.createdAt ?? new Date().toISOString()), sessions })
+        this.missions.set(String(missionId), {
+          createdAt: String(record?.createdAt ?? new Date().toISOString()), sessions,
+          roleBudgets: record?.roleBudgets === true,
+          roleAccounts: record?.roleAccounts && typeof record.roleAccounts === 'object' ? { ...record.roleAccounts } : null,
+        })
       }
     } catch {
       this.missions.clear()
@@ -47,6 +55,8 @@ export class MissionBudgetCoordinator {
         missions[missionId] = {
           createdAt: record.createdAt,
           sessions: Object.fromEntries([...record.sessions].map(([sessionId, s]) => [sessionId, { role: s.role, boundAt: s.boundAt }])),
+          roleBudgets: record.roleBudgets === true,
+          roleAccounts: record.roleAccounts ?? null,
         }
       }
       const tmp = `${this.file}.${process.pid}.tmp`
@@ -60,7 +70,7 @@ export class MissionBudgetCoordinator {
   _ensureRecord(missionId) {
     let record = this.missions.get(missionId)
     if (!record) {
-      record = { createdAt: new Date().toISOString(), sessions: new Map() }
+      record = { createdAt: new Date().toISOString(), sessions: new Map(), roleBudgets: false, roleAccounts: null }
       this.missions.set(missionId, record)
     }
     return record
@@ -75,8 +85,22 @@ export class MissionBudgetCoordinator {
     const accountId = missionAccountId(id)
     openMissionAccount(this.ledger, id, options.limits !== undefined ? { limits: options.limits } : {})
     const record = this._ensureRecord(id)
+    if (this.roleBudgets) {
+      const { execution, evaluation } = splitLimits(options.limits ?? {}, { execution: this.executionShare, evaluation: this.evaluationShare })
+      const roleAccounts = { execution: `mission:${id}:execution`, evaluation: `mission:${id}:evaluation` }
+      for (const [role, roleAccountId] of Object.entries(roleAccounts)) {
+        const limits = role === 'execution' ? execution : evaluation
+        if (!this.ledger.hasAccount(roleAccountId)) {
+          this.ledger.openAccount(roleAccountId, { kind: role, parentId: accountId, limits })
+        } else {
+          this.ledger.setLimits(roleAccountId, limits, { reason: 'mission role limits configured', actor: 'mission-runtime' })
+        }
+      }
+      record.roleBudgets = true
+      record.roleAccounts = roleAccounts
+    }
     this.save()
-    return { missionId: id, accountId, limits: { ...this.ledger.accounts.get(accountId).limits }, createdAt: record.createdAt }
+    return { missionId: id, accountId, limits: { ...this.ledger.accounts.get(accountId).limits }, roleAccounts: record.roleAccounts ? { ...record.roleAccounts } : null, createdAt: record.createdAt }
   }
 
   /**
@@ -92,21 +116,25 @@ export class MissionBudgetCoordinator {
     const sid = String(sessionId)
     const accountId = missionAccountId(id)
     openMissionAccount(this.ledger, id)
+    const record = this._ensureRecord(id)
+    const role = String(options.role ?? 'execution')
+    let parentId = accountId
+    if ((role === 'execution' || role === 'evaluation') && record.roleBudgets && record.roleAccounts?.[role] && this.ledger.hasAccount(record.roleAccounts[role])) {
+      parentId = record.roleAccounts[role]
+    }
     const sessionAccountId = `session:${sid}`
     if (!this.ledger.hasAccount(sessionAccountId)) {
       this.ledger.openAccount(sessionAccountId, {
-        kind: 'session', parentId: accountId,
+        kind: 'session', parentId,
         ...(options.limits !== undefined ? { limits: options.limits } : {}),
       })
-    } else if (this.ledger.accounts.get(sessionAccountId).parentId !== accountId) {
-      const moved = this.ledger.reparentAccount(sessionAccountId, accountId, { reason: 'mission bind session', actor: 'mission-runtime' })
+    } else if (this.ledger.accounts.get(sessionAccountId).parentId !== parentId) {
+      const moved = this.ledger.reparentAccount(sessionAccountId, parentId, { reason: 'mission bind session', actor: 'mission-runtime' })
       if (!moved.ok) throw new Error(`cannot bind session:${sid}: ${moved.code}`)
     }
-    const record = this._ensureRecord(id)
-    const role = String(options.role ?? 'execution')
     record.sessions.set(sid, { role, boundAt: new Date().toISOString() })
     this.save()
-    return { missionId: id, accountId, sessionAccountId, role, parentId: accountId }
+    return { missionId: id, accountId, sessionAccountId, role, parentId }
   }
 
   /** @param {string} sessionId */

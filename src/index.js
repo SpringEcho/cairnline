@@ -190,13 +190,13 @@ function toolDefinitions(ctx, deps) {
       type: 'object', additionalProperties: false,
       properties: {
         action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list'] },
-        missionId: { type: 'string' }, goal: { type: 'string' },
+        missionId: { type: 'string' }, goal: { type: 'string' }, limits: { type: 'object', additionalProperties: { type: 'number' } },
         tasks: { type: 'array', items: { type: 'object', additionalProperties: true } },
         expectedRevision: { type: 'number' }, taskId: { type: 'string' }, attemptId: { type: 'string' },
         epoch: { type: 'number' }, workerId: { type: 'string' }, sessionId: { type: 'string' }, ttlMs: { type: 'number' },
         output: {}, checkpoint: { type: 'object', additionalProperties: true }, handoff: { type: 'object', additionalProperties: true },
         verdict: { type: 'string', enum: ['pass', 'fail'] }, evidence: { type: 'array', items: { type: 'object', additionalProperties: true } },
-        evaluatorId: { type: 'string' }, reason: { type: 'string' }, now: { type: 'number' },
+        evaluatorId: { type: 'string' }, evaluatorSessionId: { type: 'string' }, reason: { type: 'string' }, now: { type: 'number' },
       },
       required: ['action'],
     },
@@ -217,7 +217,7 @@ function toolDefinitions(ctx, deps) {
         return { ok: true, summary: `missions=${missions}` }
       }
       if (action === 'create') {
-        const m = missionRuntime.createMission({ id: missionId, goal: args?.goal ?? '' })
+        const m = missionRuntime.createMission({ id: missionId, goal: args?.goal ?? '', limits: args?.limits })
         return { ok: true, summary: `created ${summary(missionRuntime.getState(m.id))}` }
       }
       if (action === 'plan') {
@@ -250,6 +250,7 @@ function toolDefinitions(ctx, deps) {
         const evaluation = missionRuntime.recordEvaluation(String(args?.taskId ?? ''), {
           attemptId: String(args?.attemptId ?? ''), epoch: Number(args?.epoch), evaluatorId: String(args?.evaluatorId ?? 'evaluator'),
           verdict: args?.verdict, evidence: args?.evidence ?? [], reason: args?.reason ?? '', missionId: missionId || undefined,
+          evaluatorSessionId: args?.evaluatorSessionId ? String(args.evaluatorSessionId) : null,
         })
         return { ok: true, summary: `evaluation ${evaluation.evaluationId} task=${evaluation.taskId} verdict=${evaluation.verdict}` }
       }
@@ -328,7 +329,12 @@ export function apply(ctx, rawConfig = {}) {
     log: ledgerLog, projection: ledgerProjection,
     prices: config.budget.prices, priceMeta: config.budget.pricing, defaultLimits: config.budget.defaultLimit, softRatio: config.budget.softRatio,
   })
-  const missionCoordinator = new MissionBudgetCoordinator({ ledger, file: path.join(dataDir, 'missions.json') })
+  const missionCoordinator = new MissionBudgetCoordinator({
+    ledger, file: path.join(dataDir, 'missions.json'),
+    roleBudgets: config.budget.roleBudgets?.enabled === true,
+    executionShare: config.budget.roleBudgets?.executionShare,
+    evaluationShare: config.budget.roleBudgets?.evaluationShare,
+  })
   const missionRuntime = new MissionRuntime({
     file: path.join(dataDir, 'mission', 'events.jsonl'),
     budgetCoordinator: missionCoordinator,

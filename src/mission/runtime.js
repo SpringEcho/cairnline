@@ -250,11 +250,11 @@ export class MissionRuntime {
 
   // ---------------------------------------------------------------- missions
 
-  createMission({ id, goal, createdBy = null, at = this.clock() } = {}) {
+  createMission({ id, goal, createdBy = null, limits, at = this.clock() } = {}) {
     if (!id || !goal) throw failure('INVALID_MISSION', 'id and goal are required')
     if (this.missions.has(id)) throw failure('MISSION_EXISTS', `mission already exists: ${id}`)
     this._append('mission.created', { missionId: id, goal: String(goal), createdBy, at })
-    if (this.budgetCoordinator) this.budgetCoordinator.createMission(id)
+    if (this.budgetCoordinator) this.budgetCoordinator.createMission(id, limits !== undefined ? { limits } : {})
     return this.getMission(id)
   }
 
@@ -381,6 +381,12 @@ export class MissionRuntime {
     return null
   }
 
+  /** Bind a session to a mission role account (execution/evaluation) when a budget coordinator is attached. */
+  bindRoleSession(missionId, sessionId, role = 'evaluation') {
+    if (!this.budgetCoordinator || !sessionId) return null
+    return this.budgetCoordinator.bindSession(String(missionId), String(sessionId), { role })
+  }
+
   submitAttempt(attemptId, { epoch, output = null, checkpoint = null, handoff = null, at = this.clock() } = {}) {
     const a = this.attempts.get(attemptId); if (!a) throw failure('ATTEMPT_NOT_FOUND', `attempt not found: ${attemptId}`)
     if (Number(epoch) !== a.epoch) throw failure('FENCED', `stale epoch ${epoch}; current ${a.epoch}`)
@@ -428,7 +434,7 @@ export class MissionRuntime {
     return { attempt: this.getAttempt(attemptId), task: task ? structuredClone(task) : null, mission: this.getMission(a.missionId) }
   }
 
-  recordEvaluation(taskId, { attemptId, epoch, evaluatorId = 'evaluator', verdict, evidence = [], reason = '', at = this.clock(), missionId } = {}) {
+  recordEvaluation(taskId, { attemptId, epoch, evaluatorId = 'evaluator', verdict, evidence = [], reason = '', at = this.clock(), missionId, evaluatorSessionId = null } = {}) {
     const task = missionId ? this._getTask(missionId, taskId) : [...this.tasks.values()].find((t) => t.id === taskId)
     if (!task) throw failure('TASK_NOT_FOUND', `task not found: ${taskId}`)
     const m = this._requireMission(task.missionId)
@@ -446,6 +452,7 @@ export class MissionRuntime {
         if (!this.artifacts.verify(e.hash)) throw failure('EVIDENCE_NOT_FOUND', `evidence artifact missing or hash mismatch: ${e.hash}`)
       }
     }
+    if (evaluatorSessionId && this.budgetCoordinator) this.bindRoleSession(m.id, evaluatorSessionId, 'evaluation')
     this._append('task.verifying', { missionId: m.id, taskId, at })
     const evaluationId = newId('eval')
     this._append('evaluation.recorded', { evaluationId, missionId: m.id, taskId, attemptId, evaluatorId: String(evaluatorId), verdict, evidence: [...evidence], reason, at })

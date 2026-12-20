@@ -77,3 +77,10 @@
 - 新自有核心工具 `cairnline_workflow`：action `create/plan/arm/start/claim/submit/evaluate/status/cancel/recover/list`；`claim` 默认把调用 agent 的 sessionId 绑定到 attempt，后续该会话的工具调用自动进 EffectLedger；claim 同时把 session 绑定到 mission 预算信封。
 - 证据：`tests/plugin.test.js` 15/15（新增 workflow + 自动 effect 集成用例）；`evals/suites/m2-workflow-plugin.mjs` 4/4 → `evals/reports/m2-workflow-plugin.{json,md}`；全仓库测试 76/76。
 - **仍限测试环境**：使用 FakeCtx/FakeSubagents，未在真实 DSH 宿主实 provider 端到端实跑；评估器隔离/预算子账户、workflow 工具的权限策略、后台调度、并行 DAG、artifact pin/auto-GC、ACP/CLI/容器 adapter、合并队列/HITL 未实现（详见 ADR-0022）。
+
+## M2 主体第八片：执行/评估角色子账户预算保护（ADR-0023）
+
+- opt-in `budget.roleBudgets = {enabled:false, executionShare:0.85, evaluationShare:0.15}`（默认 disabled 保持旧行为）。启用且 mission 有显式 limits 时，`MissionBudgetCoordinator.createMission` 用 `splitLimits` 创建 `mission:<id>:execution`（默认 85%）与 `mission:<id>:evaluation`（默认 15%）子账户，均挂在 `mission:<id>:total` 下并持久化 roleBudgets/roleAccounts；`bindSession` 按 execution/evaluation 角色把 session 挂到对应子账户；mission total 仍是合计上界，execution 无法挪用 evaluation 份额。
+- `MissionRuntime.createMission({limits})` 传 limits；`recordEvaluation(..., evaluatorSessionId)` 自动 `bindRoleSession('evaluation')`；`DshSubagentEvaluator` 自动把 activation childId 绑定为 evaluation 角色；`cairnline_workflow` create 接受 limits、evaluate 接受 evaluatorSessionId。
+- 证据：`tests/mission-role-budgets.test.js` 3/3；`evals/suites/m2-role-budgets.mjs` 4/4 → `evals/reports/m2-role-budgets.{json,md}`（含插件 FakeCtx workflow 用例）；全仓库测试 79/79。
+- **注意**：默认 `budget.mode: advisory` 下角色限额仍只记账不拦截，硬停需 `budget.mode: enforce`；评估预算耗尽自动 `blocked(evaluator-budget-exhausted)` 调度动作、评估器权限隔离、workflow 授权策略、artifact pin/auto-GC、后台调度/合并队列/HITL、真实 DSH 宿主 + 实 provider 端到端仍未实现（详见 ADR-0023）。

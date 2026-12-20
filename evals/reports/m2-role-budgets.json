@@ -1,0 +1,45 @@
+{
+  "suite": "m2-role-budgets",
+  "version": "0.1.0",
+  "startedAt": 1797743261322,
+  "durationMs": 191,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "role-budget-split-protection",
+      "title": "roleBudgets splits mission limits 85/15: execution cannot spend evaluation share, evaluation keeps full subsidy",
+      "passed": true,
+      "baseline": "execution and evaluation share one mission pool; execution can consume evaluation budget",
+      "cairnline": "exec cap=850 eval cap=150; exec overrun denied at=mission:m-role:execution; settled mission=1000",
+      "durationMs": 8
+    },
+    {
+      "id": "role-budget-optin-persistence",
+      "title": "roleBudgets is opt-in; a persisted role-enabled mission still binds by role after coordinator reload",
+      "passed": true,
+      "baseline": "role boundaries lost on reload or enabled globally by accident",
+      "cairnline": "plainParent=mission:m-plain:total; reloadedRoleBudget=true; evalParent=mission:m-persist:evaluation",
+      "durationMs": 37
+    },
+    {
+      "id": "runtime-worker-evaluator-role-binding",
+      "title": "MissionRuntime binds claim worker session under execution role and recordEvaluation evaluator session under evaluation role",
+      "passed": true,
+      "baseline": "worker/evaluator sessions both attach flat to mission total",
+      "cairnline": "workerParent=mission:m-run:execution; evaluatorParent=mission:m-run:evaluation; mission=completed",
+      "durationMs": 17
+    },
+    {
+      "id": "plugin-workflow-role-budgets",
+      "title": "Plugin config roleBudgets enabled: workflow create with limits opens role sub-accounts and claim binds session under execution role",
+      "passed": true,
+      "baseline": "plugin cannot split mission budget into execution/evaluation child accounts",
+      "cairnline": "execLimit=850/170; evalLimit=150/30; sessionParent=mission:m-role-wf:execution",
+      "durationMs": 129
+    }
+  ]
+}

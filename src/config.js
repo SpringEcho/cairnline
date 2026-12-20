@@ -76,6 +76,10 @@ export function defaultConfig() {
       // session account still enforces the combined total (ADR-0009).
       auxiliaryShare: 0.2,
       auxiliaryLimit: null,
+      // Opt-in ADR-0005 role sub-accounts: when enabled and a mission has
+      // explicit limits, execution/evaluation child accounts get split limits
+      // and execution/evaluation sessions bind under their role child.
+      roleBudgets: { enabled: false, executionShare: 0.85, evaluationShare: 0.15 },
       // Usage-validated calibration of the CJK-aware prompt estimate, keyed by
       // purpose+route. Starts at factor 1 until minSamples observations exist.
       calibration: {

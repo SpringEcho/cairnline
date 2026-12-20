@@ -144,6 +144,9 @@ export class DshSubagentEvaluator {
     const prompt = this.promptBuilder ? this.promptBuilder(input) : this._defaultPrompt(input)
     const activation = await this.subagents.startActivation(activationRequest(this, prompt))
     try {
+      if (activation.childId && input.runtime && typeof input.runtime.bindRoleSession === 'function' && input.missionId) {
+        input.runtime.bindRoleSession(input.missionId, activation.childId, 'evaluation')
+      }
       const result = await activation.result
       if (result?.stopReason && result.stopReason !== 'completed') throw subagentFailure(result, 'evaluator')
       const text = contentToText(result?.output)
