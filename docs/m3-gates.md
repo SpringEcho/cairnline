@@ -49,3 +49,10 @@
 - `probeContainerRuntime({runner,candidates})` 依次 `<cmd> --version`，首个可用返回 runtime/version；全部不可用返回 `blocked:true, code:CONTAINER_RUNTIME_UNAVAILABLE, reason` 与 checked；runner 抛错不逃逸。`ContainerBackend.status()` 缓存结果，`requireOrBlock()` 不可用时抛结构化错误（code/blocked/status:image,required），绝不静默 in-place 降级。
 - 证据：`tests/container-backend.test.js` 4/4；`evals/suites/m3-container-backend.mjs` 4/4 → `evals/reports/m3-container-backend.{json,md}`；全仓库测试 125/125。
 - **未实现**：自包含容器运行时/镜像模板随安装目录交付、容器内实际执行/隔离参数、容器 adapter、无全局 Docker 干净机器验收、plugin 调度阻塞接入；冲突任务/HITL、多进程锁、本地小模型/外部 API。
+
+### 第六片：过期 worktree/分支清理 + MergeQueue 幂等入队（ADR-0037）
+
+- `WorktreeManager.pruneStale({activeIds,now,maxAgeMs,deleteBranches})`：只处理 worktreeDir 下 worker worktree，保留 activeIds 与 age 内项，永不动主 checkout/integration；移除过期 worktree 并删 `cairnline/wt-*` 分支；路径归一化修复 Windows 斜杠差异。
+- `MergeQueue.enqueue` 按 id 幂等去重（pending 或 integrated 已存在直接返回）。
+- 证据：`tests/stale-worktree-cleanup.test.js` 3/3；`evals/suites/m3-stale-cleanup.mjs` 3/3 → `evals/reports/m3-stale-cleanup.{json,md}`；全仓库测试 128/128。
+- 未实现：多进程 queueFile 锁/并发原子合并、跨进程任务板锁、自包含容器运行时/实际执行/adapter、本地小模型+外部 API、冲突任务/HITL、定期 prune 调度。

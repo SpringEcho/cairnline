@@ -69,7 +69,8 @@
     "eval:worktree-merge": "node scripts/eval.mjs --suite evals/suites/m3-worktree-merge.mjs",
     "eval:merge-persistence": "node scripts/eval.mjs --suite evals/suites/m3-merge-persistence.mjs",
     "eval:cli-adapter": "node scripts/eval.mjs --suite evals/suites/m3-cli-adapter.mjs",
-    "eval:container-backend": "node scripts/eval.mjs --suite evals/suites/m3-container-backend.mjs"
+    "eval:container-backend": "node scripts/eval.mjs --suite evals/suites/m3-container-backend.mjs",
+    "eval:stale-cleanup": "node scripts/eval.mjs --suite evals/suites/m3-stale-cleanup.mjs"
   },
   "keywords": [
     "deepseek-harness",

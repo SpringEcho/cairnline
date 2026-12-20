@@ -77,6 +77,31 @@ export class WorktreeManager {
     git(this.repoDir, ['worktree', 'prune'], { allowFail: true })
     return r.status === 0
   }
+
+  /**
+   * Remove stale worker worktrees under worktreeDir (never the primary
+   * checkout or the MergeQueue integration worktree), optionally deleting
+   * their cairnline/wt-* branches. Active attempt ids are always kept.
+   */
+  pruneStale({ activeIds = [], now = Date.now(), maxAgeMs = 0, deleteBranches = true } = {}) {
+    const active = new Set(activeIds.map(String))
+    const rootPrefix = this.worktreeDir + path.sep
+    const integrationPath = path.join(this.worktreeDir, 'integration')
+    const removed = []; const kept = []
+    const entries = this.list().map((w) => ({ ...w, path: path.resolve(w.path) })).filter((w) => w.path.startsWith(rootPrefix) && w.path !== integrationPath)
+    for (const entry of entries) {
+      const attemptId = path.basename(entry.path)
+      if (active.has(attemptId)) { kept.push({ attemptId, reason: 'active' }); continue }
+      let mtime = now
+      try { mtime = fs.statSync(entry.path).mtimeMs } catch { /* vanished */ }
+      if (now - mtime < maxAgeMs) { kept.push({ attemptId, reason: 'young' }); continue }
+      const ok = this.remove(entry.path)
+      if (!ok) { kept.push({ attemptId, reason: 'remove-failed' }); continue }
+      if (deleteBranches && typeof entry.branch === 'string' && entry.branch.startsWith('cairnline/wt-')) git(this.repoDir, ['branch', '-D', entry.branch], { allowFail: true })
+      removed.push({ attemptId, path: entry.path, branch: entry.branch ?? null })
+    }
+    return { removed, kept, checked: entries.length }
+  }
 }
 
 export class MergeQueue {
@@ -123,6 +148,8 @@ export class MergeQueue {
   enqueue(item) {
     if (!item || typeof item.ref !== 'string' || !item.ref || item.ref.startsWith('-')) throw new TypeError('MergeQueue item requires a safe ref/branch/commit')
     const entry = { ...item, id: String(item.id ?? item.ref), status: 'pending', enqueuedAt: Date.now() }
+    const existing = this.queue.find((x) => x.id === entry.id) ?? this.integrated.find((x) => x.id === entry.id)
+    if (existing) return existing
     this.queue.push(entry); this._save(); return entry
   }
 
