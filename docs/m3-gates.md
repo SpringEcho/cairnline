@@ -146,3 +146,9 @@
 - `ContainerWorkerAdapter`：run 前必须 backend.requireOrBlock（无 runtime 抛 CONTAINER_RUNTIME_UNAVAILABLE、不 spawn）；buildArgs 生成 hardened 参数（--network none/--read-only/--memory/--cpus/--pids-limit/--security-opt no-new-privileges/--tmpfs/--volume worktree:/workspace/--workdir）；stdin attempt JSON；解析信封/纯文本；非零退出 CONTAINER_EXIT_NONZERO、超时 SIGKILL CONTAINER_TIMEOUT。
 - 证据：`tests/container-worker.test.js` 4/4（fake spawn）；全仓库测试 161/161。
 - **本机实测阻塞**：无 docker/podman/nerdctl/buildah，WSL 未安装发行版；真实 backend 调用将抛 CONTAINER_RUNTIME_UNAVAILABLE，无实际容器执行证据。**自包含运行时/镜像随包交付、无全局 Docker 干净机器验收仍未完成（M3 beta 硬阻塞）**；本地小模型随包嵌入、真实 HITL 驱动等仍待做。
+
+### 第二十一片：Dashboard HITL 冲突升级视图 + 人工解决表单/端点（ADR-0053）
+
+- buildDashboardState 支持 mergeQueue 注入 escalations/conflictMissions；renderDashboardHtml 新增 HITL 表格：open escalation 表单 POST /api/escalations/<itemId>/resolve（resolvedBy/note），resolved 显示 resolver/note；createDashboardServer 支持该 POST（JSON/urlencoded，64KB 限制，303 redirect；unknown/unattached 404），其余写方法仍 405。
+- 证据：`tests/dashboard-hitl.test.js` 2/2 + `tests/mission-dashboard.test.js` 3/3；全仓库测试 163/163。
+- 范围：独立本地 dashboard（非 DSH Web slot），CLI 未自动挂载 queueFile MergeQueue；无认证/CSRF；仅记录人工解决，不驱动 conflict mission 完成/通知；自包含容器运行时/执行/adapter、本地小模型随包嵌入、0.3.0-beta 其余项仍待做。
