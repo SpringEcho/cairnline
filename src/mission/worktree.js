@@ -254,17 +254,25 @@ export class MergeQueue {
    * MissionRuntime mission containing one bounded conflict-resolution task.
    * Idempotent per item id; does not arm/start it (a human/operator must
    * approve start). Returns null when no open escalation exists.
-   * @param {{runtime: any, itemId: string, missionIdPrefix?: string}} options
+   * @param {{runtime: any, itemId: string, missionIdPrefix?: string, autoStart?: boolean}} options
    */
-  dispatchConflictTask({ runtime, itemId, missionIdPrefix = 'conflict' } = {}) {
+  dispatchConflictTask({ runtime, itemId, missionIdPrefix = 'conflict', autoStart = false } = {}) {
     if (!runtime || typeof runtime.createMission !== 'function' || typeof runtime.getMission !== 'function') throw new TypeError('dispatchConflictTask requires runtime')
     const descriptor = this.conflictTaskFor(itemId)
     if (!descriptor) return null
     const missionId = `${missionIdPrefix}-${String(itemId)}`
-    if (runtime.getMission(missionId)) return { missionId, taskId: descriptor.id, descriptor, created: false }
+    if (runtime.getMission(missionId)) return { missionId, taskId: descriptor.id, descriptor, created: false, started: false }
     runtime.createMission({ id: missionId, goal: descriptor.goal, createdBy: 'merge-queue' })
     runtime.acceptPlan(missionId, { tasks: [{ id: descriptor.id, goal: descriptor.goal, maxAttempts: descriptor.maxAttempts }] })
-    return { missionId, taskId: descriptor.id, descriptor, created: true }
+    let started = false
+    if (autoStart === true) {
+      // Explicit opt-in only: arm + start with the current CAS revision.
+      const current = runtime.getMission(missionId)
+      runtime.armMission(missionId, { expectedRevision: current.revision })
+      runtime.startMission(missionId, { expectedRevision: runtime.getMission(missionId).revision })
+      started = true
+    }
+    return { missionId, taskId: descriptor.id, descriptor, created: true, started }
   }
 
   /**

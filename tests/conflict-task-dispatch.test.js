@@ -32,3 +32,11 @@ test('dispatchConflictTask returns null after resolver completed the conflict', 
   await q.drain({ resolve: async ({ worktreePath }) => { fs.writeFileSync(path.join(worktreePath, 'line.txt'), 'line=resolved\n') } })
   assert.equal(q.conflictTaskFor('two'), null); assert.equal(q.dispatchConflictTask({ runtime: rt, itemId: 'two' }), null); assert.equal(rt.listMissions().length, 0)
 })
+
+test('dispatchConflictTask autoStart:true explicitly arms and starts the conflict mission; default stays draft', async (t) => {
+  const q = setup(t); await q.drain(); const rt = new MissionRuntime({ clock: () => 5000 })
+  const draft = q.dispatchConflictTask({ runtime: rt, itemId: 'two', missionIdPrefix: 'draft' }); assert.equal(draft.started, false); assert.equal(rt.getMission('draft-two').status, 'draft')
+  const started = q.dispatchConflictTask({ runtime: rt, itemId: 'two', missionIdPrefix: 'auto', autoStart: true }); assert.equal(started.created, true); assert.equal(started.started, true)
+  assert.equal(rt.getMission('auto-two').status, 'running'); assert.equal(rt.getState('auto-two').tasks[0].status, 'ready')
+  assert.equal(q.dispatchConflictTask({ runtime: rt, itemId: 'two', missionIdPrefix: 'auto', autoStart: true }).started, false)
+})

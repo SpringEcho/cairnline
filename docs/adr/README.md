@@ -48,6 +48,7 @@
 | [0042](0042-merge-conflict-escalations.md) | MergeQueue 冲突升级/HITL 记录（M3 第十一片） | Accepted |
 | [0043](0043-merge-conflict-task-descriptor.md) | 冲突解决任务描述符 + escalation 通知回调（M3 第十二片） | Accepted |
 | [0044](0044-conflict-task-dispatch.md) | 将冲突 escalation 物化为 draft Mission（M3 第十三片） | Accepted |
+| [0045](0045-conflict-mission-optin-autostart.md) | 冲突 mission 显式 opt-in 自动启动（M3 第十四片） | Accepted |
 
 ## 新增 ADR
 
