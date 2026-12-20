@@ -1,0 +1,45 @@
+{
+  "suite": "m2-budget-blocks",
+  "version": "0.1.0",
+  "startedAt": 1797743585078,
+  "durationMs": 452,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "runtime-block-persist-resume",
+      "title": "MissionRuntime blockMissionForBudget persists blocked reason/details, ignores terminal missions, resume clears block",
+      "passed": true,
+      "baseline": "budget denial only throws; mission stays running with no blocked reason",
+      "cairnline": "blocked=blocked/evaluator-budget-exhausted; persisted=true; resumed=running; terminalNoop=true",
+      "durationMs": 64
+    },
+    {
+      "id": "plugin-evaluator-exhaustion-blocks",
+      "title": "enforce mode: evaluation-role LLM reservation denial blocks mission with evaluator-budget-exhausted and still throws CAIRNLINE_BUDGET_EXHAUSTED",
+      "passed": true,
+      "baseline": "evaluation overrun only fails the LLM call; mission keeps running",
+      "cairnline": "threw=CAIRNLINE_BUDGET_EXHAUSTED; status=blocked; blockedReason=evaluator-budget-exhausted; scope=mission:m-eval:evaluation",
+      "durationMs": 138
+    },
+    {
+      "id": "plugin-execution-exhaustion-blocks",
+      "title": "enforce mode: execution-role LLM reservation denial blocks mission with budget-exhausted",
+      "passed": true,
+      "baseline": "execution overrun only fails the LLM call; mission keeps running",
+      "cairnline": "threw=CAIRNLINE_BUDGET_EXHAUSTED; status=blocked; blockedReason=budget-exhausted; scope=mission:m-exec:execution",
+      "durationMs": 155
+    },
+    {
+      "id": "plugin-advisory-overlimit-no-block",
+      "title": "advisory mode: over-limit evaluation stream is recorded and mission stays running (no blocked state)",
+      "passed": true,
+      "baseline": "advisory over-limit call throws or mission blocked",
+      "cairnline": "chunks=usage; status=running; blockedReasonPresent=false",
+      "durationMs": 94
+    }
+  ]
+}

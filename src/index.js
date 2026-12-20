@@ -189,7 +189,7 @@ function toolDefinitions(ctx, deps) {
     parameters: {
       type: 'object', additionalProperties: false,
       properties: {
-        action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list'] },
+        action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'resume', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list'] },
         missionId: { type: 'string' }, goal: { type: 'string' }, limits: { type: 'object', additionalProperties: { type: 'number' } },
         tasks: { type: 'array', items: { type: 'object', additionalProperties: true } },
         expectedRevision: { type: 'number' }, taskId: { type: 'string' }, attemptId: { type: 'string' },
@@ -210,7 +210,7 @@ function toolDefinitions(ctx, deps) {
       const summary = (state) => {
         if (!state) return `mission not found: ${missionId}`
         const m = state.mission
-        return `mission=${m.id} status=${m.status} revision=${m.revision} planVersion=${m.planVersion}\ntasks=${state.tasks.map((t) => `${t.id}:${t.status}@${t.attemptCount}`).join(', ') || '(none)'}\nattempts=${state.attempts.map((a) => `${a.id}:${a.taskId}:e${a.epoch}:${a.status}:${a.sessionId ?? '-'}`).join(', ') || '(none)'}\nevaluations=${state.evaluations.length}`
+        return `mission=${m.id} status=${m.status}${m.blockedReason ? ` blockedReason=${m.blockedReason}` : ''} revision=${m.revision} planVersion=${m.planVersion}\ntasks=${state.tasks.map((t) => `${t.id}:${t.status}@${t.attemptCount}`).join(', ') || '(none)'}\nattempts=${state.attempts.map((a) => `${a.id}:${a.taskId}:e${a.epoch}:${a.status}:${a.sessionId ?? '-'}`).join(', ') || '(none)'}\nevaluations=${state.evaluations.length}`
       }
       if (action === 'list') {
         const missions = missionRuntime.listMissions().map((m) => `${m.id}:${m.status}:r${m.revision}`).join(', ') || '(none)'
@@ -230,6 +230,10 @@ function toolDefinitions(ctx, deps) {
       }
       if (action === 'start') {
         missionRuntime.startMission(missionId, { expectedRevision: args?.expectedRevision })
+        return { ok: true, summary: summary(missionRuntime.getState(missionId)) }
+      }
+      if (action === 'resume') {
+        missionRuntime.resumeMission(missionId, { expectedRevision: args?.expectedRevision })
         return { ok: true, summary: summary(missionRuntime.getState(missionId)) }
       }
       if (action === 'claim') {
@@ -417,11 +421,18 @@ export function apply(ctx, rawConfig = {}) {
         if (!ledger.hasAccount(missionIdAccount)) ledger.openAccount(missionIdAccount, { kind: 'mission', limits: {} })
         if (!ledger.hasAccount(baseAccountId)) {
           ledger.openAccount(baseAccountId, { kind: 'session', limits: config.budget.defaultLimit, parentId: missionIdAccount })
-        } else if (ledger.accounts.get(baseAccountId).parentId !== missionIdAccount) {
-          const moved = ledger.reparentAccount(baseAccountId, missionIdAccount, {
-            reason: directMissionId ? 'missionId on llm/stream' : 'mission binding', actor: 'mission-runtime',
-          })
-          if (!moved.ok) throw new Error(`Cairnline mission attach failed: ${moved.code}`)
+        } else {
+          const currentParent = ledger.accounts.get(baseAccountId).parentId ?? null
+          // Sessions already parented under a mission role child (e.g.
+          // mission:<id>:evaluation / :execution) must keep that role parent.
+          const alreadyUnderMission = currentParent === missionIdAccount
+            || (typeof currentParent === 'string' && currentParent.startsWith(`mission:${missionId}:`))
+          if (!alreadyUnderMission) {
+            const moved = ledger.reparentAccount(baseAccountId, missionIdAccount, {
+              reason: directMissionId ? 'missionId on llm/stream' : 'mission binding', actor: 'mission-runtime',
+            })
+            if (!moved.ok) throw new Error(`Cairnline mission attach failed: ${moved.code}`)
+          }
         }
       } else if (!ledger.hasAccount(baseAccountId)) {
         ledger.openAccount(baseAccountId, { kind: sessionId ? 'session' : 'shared', limits: config.budget.defaultLimit })
@@ -437,6 +448,25 @@ export function apply(ctx, rawConfig = {}) {
         tokensOut: maxOut,
       }, { meta: { route, purpose }, enforce: config.budget.mode === 'enforce' })
       if (!reservation.ok) {
+        try {
+          const scope = String(reservation.scopeAccountId ?? '')
+          let missionId = sessionId ? missionCoordinator.missionIdForSession(sessionId) : null
+          let role = sessionId ? missionCoordinator.roleForSession(sessionId) : null
+          const roleMatch = scope.match(/^mission:(.+):(execution|evaluation)$/)
+          if (roleMatch) { missionId = roleMatch[1]; role = roleMatch[2] }
+          else if (!missionId && scope.startsWith('mission:')) {
+            const totalMatch = scope.match(/^mission:(.+):total$/)
+            if (totalMatch) missionId = totalMatch[1]
+            role = scope.endsWith(':evaluation') ? 'evaluation' : 'execution'
+          }
+          if (missionId) {
+            const reason = role === 'evaluation' ? 'evaluator-budget-exhausted' : 'budget-exhausted'
+            missionRuntime.blockMissionForBudget(missionId, {
+              reason,
+              details: { bucket: reservation.bucket ?? null, scopeAccountId: scope, accountId, sessionId: sessionId ?? null, purpose: String(purpose) },
+            })
+          }
+        } catch { /* mission blocking must not mask the original budget denial */ }
         const error = new Error(`[cairnline] ${reservation.reason} (${purpose} account ${accountId}; raise the limit with scripts/budget-admin.mjs, then reload or restart DSH)`)
         error.code = 'CAIRNLINE_BUDGET_EXHAUSTED'
         throw error

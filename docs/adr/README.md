@@ -27,6 +27,7 @@
 | [0021](0021-automatic-tool-effect-interception.md) | 自动工具→EffectLedger 拦截与 attempt 会话绑定 | Accepted |
 | [0022](0022-plugin-workflow-and-live-effect-wiring.md) | 插件级 MissionRuntime 接线、cairnline_workflow 与 live tools/execute 拦截 | Accepted |
 | [0023](0023-mission-role-budget-subaccounts.md) | Mission 执行/评估角色子账户预算保护（opt-in） | Accepted |
+| [0024](0024-budget-exhaustion-blocks-mission.md) | 预算耗尽自动阻塞 Mission（evaluator-budget-exhausted / budget-exhausted） | Accepted |
 
 ## 新增 ADR
 

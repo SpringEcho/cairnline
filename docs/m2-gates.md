@@ -84,3 +84,11 @@
 - `MissionRuntime.createMission({limits})` 传 limits；`recordEvaluation(..., evaluatorSessionId)` 自动 `bindRoleSession('evaluation')`；`DshSubagentEvaluator` 自动把 activation childId 绑定为 evaluation 角色；`cairnline_workflow` create 接受 limits、evaluate 接受 evaluatorSessionId。
 - 证据：`tests/mission-role-budgets.test.js` 3/3；`evals/suites/m2-role-budgets.mjs` 4/4 → `evals/reports/m2-role-budgets.{json,md}`（含插件 FakeCtx workflow 用例）；全仓库测试 79/79。
 - **注意**：默认 `budget.mode: advisory` 下角色限额仍只记账不拦截，硬停需 `budget.mode: enforce`；评估预算耗尽自动 `blocked(evaluator-budget-exhausted)` 调度动作、评估器权限隔离、workflow 授权策略、artifact pin/auto-GC、后台调度/合并队列/HITL、真实 DSH 宿主 + 实 provider 端到端仍未实现（详见 ADR-0023）。
+
+## M2 主体第九片：预算耗尽自动阻塞 Mission（ADR-0024）
+
+- `MissionRuntime.blockMissionForBudget(missionId,{reason,details})`：running/paused/verifying → blocked，保存 blockedReason/blockedDetails，JSONL 持久化；终态/already-blocked 不覆盖；`resumeMission` 清空。
+- 插件 `llm/stream` 在 `ledger.reserve` 失败时解析 mission/role（scopeAccountId 的 `mission:<id>:execution|evaluation` 或 coordinator 的 session 绑定），evaluation → `evaluator-budget-exhausted`，execution → `budget-exhausted`，记录 details 后仍抛原 `CAIRNLINE_BUDGET_EXHAUSTED`；钩子异常不掩盖原错误。修复 `llm/stream` 把已绑定 role child 的 session 拉回 mission total 的 bug。
+- `cairnline_workflow` status 显示 blockedReason；新增 `resume` action；advisory 模式不阻塞（仍只记账）。
+- 证据：`tests/budget-blocks-mission.test.js` 4/4；`evals/suites/m2-budget-blocks.mjs` 4/4 → `evals/reports/m2-budget-blocks.{json,md}`；全仓库测试 83/83。
+- **仍未实现**：自动 unblock/重试调度（需人工/工作流 resume）、无 session 绑定的预算拒绝不阻塞、evaluator 权限隔离、workflow 授权策略、artifact pin/auto-GC、后台调度/合并队列/HITL、真实 DSH 宿主 + 实 provider 端到端（详见 ADR-0024）。

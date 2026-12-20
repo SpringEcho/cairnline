@@ -70,7 +70,7 @@ export class MissionRuntime {
           id: data.missionId, goal: data.goal, status: 'draft', revision: 1,
           createdAt: data.at, updatedAt: data.at, createdBy: data.createdBy ?? null,
           planVersion: 0, taskIds: [], startedAt: null, completedAt: null,
-          failedAt: null, cancelledAt: null, blockedReason: null, failureReason: null, cancelReason: null,
+          failedAt: null, cancelledAt: null, blockedReason: null, blockedDetails: null, failureReason: null, cancelReason: null,
         })
         return
       }
@@ -88,11 +88,11 @@ export class MissionRuntime {
       }
       case 'mission.resumed': {
         const m = this.missions.get(data.missionId); if (!m) return
-        m.status = 'running'; m.blockedReason = null; this._bump(data.missionId, data.at); return
+        m.status = 'running'; m.blockedReason = null; m.blockedDetails = null; this._bump(data.missionId, data.at); return
       }
       case 'mission.blocked': {
         const m = this.missions.get(data.missionId); if (!m) return
-        m.status = 'blocked'; m.blockedReason = data.reason ?? 'unknown'; this._bump(data.missionId, data.at); return
+        m.status = 'blocked'; m.blockedReason = data.reason ?? 'unknown'; m.blockedDetails = data.details ?? null; this._bump(data.missionId, data.at); return
       }
       case 'mission.verifying': {
         const m = this.missions.get(data.missionId); if (!m) return
@@ -321,6 +321,19 @@ export class MissionRuntime {
     const m = this._requireMission(missionId); this._checkRevision(m, expectedRevision)
     if (!['running', 'paused', 'verifying'].includes(m.status)) throw failure('INVALID_STATE', `cannot block in status ${m.status}`)
     this._append('mission.blocked', { missionId, reason, at }); return this.getMission(missionId)
+  }
+
+  /**
+   * Internal/system budget guard: block a non-terminal mission without a
+   * caller-supplied CAS revision (used when a guarded LLM reservation is
+   * denied by the ledger). No-op for terminal or already-blocked missions.
+   */
+  blockMissionForBudget(missionId, { reason = 'budget-exhausted', details = null, at = this.clock() } = {}) {
+    const m = this.missions.get(missionId)
+    if (!m) return null
+    if (!['running', 'paused', 'verifying'].includes(m.status)) return this.getMission(missionId)
+    this._append('mission.blocked', { missionId, reason, details, actor: 'budget-guard', at })
+    return this.getMission(missionId)
   }
 
   cancelMission(missionId, { reason = 'cancelled', expectedRevision, at = this.clock() } = {}) {
