@@ -106,3 +106,11 @@
 - 新模块 `src/mission/workflow-authorization.js`（`authorizeWorkflowAction`/`assertWorkflowAuthorized`/`workflowCallerRole`/`DEFAULT_WORKFLOW_ACTION_ROLES`）；`workflowTool.execute` 顶部强制。
 - 证据：`tests/workflow-authorization.test.js` 3/3；`evals/suites/m2-workflow-auth.mjs` 4/4 → `evals/reports/m2-workflow-auth.{json,md}`；全仓库测试 90/90。
 - **注意**：operator 若用自己的 session claim 会被绑定为 execution，后续按 execution 权限；需要分开角色请用独立 worker sessionId 或 allowedRoles 覆盖。仍是配置级信任，不是用户认证；工具可见性隐藏、其它工具细粒度 ACL、evaluator 只读能力约束、artifact pin/auto-GC、并行 DAG/合并队列/HITL、ACP/CLI/容器 adapter、真实 DSH 宿主 + 实 provider 端到端未实现（详见 ADR-0026）。
+
+## M2 主体第十二片：评估器只读工具隔离（ADR-0027）
+
+- `mission.authorization.evaluationDeniedTools` 默认 `['write','edit','apply_patch','pwsh','bash','cua_run_code','cairnline_mission']`；仅在 authorization.enabled 时生效，可自定义/置空。
+- `deniedToolsForAgent({agent,config,coordinator})` 只对绑定 evaluation 角色的 session 返回 deny 列表；operator/execution/guest/unbound 返回空。
+- `DshToolExposure` 新增 `extraDenyForAgent`：角色 deny 可覆盖 core 与 Cairnline 自有工具（e.g. cairnline_mission），普通渐进披露仍豁免 core/own；`MissionBudgetCoordinator.onChange` 在 bindSession 后触发，插件将其接到 `exposure.refreshAll()`，绑定角色后立即重算 restriction。
+- 证据：`tests/evaluator-isolation.test.js` 3/3；`evals/suites/m2-evaluator-isolation.mjs` 4/4 → `evals/reports/m2-evaluator-isolation.{json,md}`；全仓库测试 93/93。
+- **注意**：仅 DSH 可见工具层 deny-list，不是 OS/容器只读沙箱；只对 evaluation 角色生效；未注册的工具（bash/edit 等）不会出现在 deny 集合；artifact pin/auto-GC、并行 DAG/合并队列/HITL、ACP/CLI/容器 adapter、真实 DSH 宿主 + 实 provider 端到端仍未实现（详见 ADR-0027）。

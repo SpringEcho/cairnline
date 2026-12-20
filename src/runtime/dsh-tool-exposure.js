@@ -24,13 +24,14 @@ function entryOf(tool) {
 
 export class DshToolExposure {
   /**
-   * @param {{ctx: any, coreTools: string[], searchLimit?: number, enabled?: boolean}} options
+   * @param {{ctx: any, coreTools: string[], searchLimit?: number, enabled?: boolean, extraDenyForAgent?: (agent:any)=>string[]}} options
    */
   constructor(options) {
     this.ctx = options.ctx
     this.enabled = options.enabled !== false
     this.coreTools = options.coreTools ?? []
     this.searchLimit = options.searchLimit ?? 8
+    this.extraDenyForAgent = options.extraDenyForAgent ?? null
     /** @type {Map<object, {agent:any, active:Set<string>, entries:Map<string,{name:string,description:string}>, disposer:(()=>void)|null, signature:string, applying:boolean, error?:string}>} */
     this.states = new Map()
   }
@@ -105,7 +106,10 @@ export class DshToolExposure {
     // three Cairnline tools are registered in the host scope, but keeping them
     // out of the deny list makes the intent explicit.
     const own = new Set(CAIRNLINE_OWN_TOOLS)
-    const deny = [...state.entries.keys()].filter(name => !state.active.has(name) && !own.has(name)).sort()
+    const roleDeny = new Set(typeof this.extraDenyForAgent === 'function' ? (this.extraDenyForAgent(agent) ?? []) : [])
+    // Role-based deny (ADR-0027) applies even to core/own tools; ordinary
+    // progressive disclosure still exempts core + own tools.
+    const deny = [...state.entries.keys()].filter(name => roleDeny.has(name) || (!state.active.has(name) && !own.has(name))).sort()
     const signature = deny.join('\n')
     if (state.disposer && signature === state.signature) return
     state.applying = true

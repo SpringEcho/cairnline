@@ -12,6 +12,10 @@ export const DEFAULT_WORKFLOW_ACTION_ROLES = Object.freeze({
   evaluate: ['operator', 'evaluation'],
 })
 
+export const DEFAULT_EVALUATOR_DENIED_TOOLS = Object.freeze([
+  'write', 'edit', 'apply_patch', 'pwsh', 'bash', 'cua_run_code', 'cairnline_mission',
+])
+
 /** @param {{exec:any, coordinator:any, authorization:any}} input */
 export function workflowCallerRole({ exec, coordinator, authorization } = {}) {
   const sid = exec?.agent?.session?.id
@@ -48,4 +52,20 @@ export function assertWorkflowAuthorized(input) {
     throw error
   }
   return decision
+}
+
+/**
+ * Tools to deny for an agent based on its mission role (ADR-0027). Only
+ * evaluation-bound sessions receive the read-only deny set; operator,
+ * execution, guest and unbound sessions return [].
+ * @param {{agent:any, config:any, coordinator:any}} input
+ */
+export function deniedToolsForAgent({ agent, config, coordinator } = {}) {
+  const authorization = config?.mission?.authorization
+  if (!authorization || authorization.enabled !== true) return []
+  const role = workflowCallerRole({ exec: { agent }, coordinator, authorization })
+  if (role !== 'evaluation') return []
+  const configured = authorization.evaluationDeniedTools
+  const list = Array.isArray(configured) ? configured : DEFAULT_EVALUATOR_DENIED_TOOLS
+  return [...new Set(list.map(String))]
 }

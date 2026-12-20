@@ -19,6 +19,7 @@ export class MissionBudgetCoordinator {
     this.roleBudgets = options.roleBudgets === true
     this.executionShare = Number.isFinite(options.executionShare) ? options.executionShare : 0.85
     this.evaluationShare = Number.isFinite(options.evaluationShare) ? options.evaluationShare : 0.15
+    this.onChange = typeof options.onChange === 'function' ? options.onChange : null
     /** @type {Map<string, {createdAt: string, sessions: Map<string, {role: string, boundAt: string}>}>} */
     this.missions = new Map()
     this.load()
@@ -134,6 +135,7 @@ export class MissionBudgetCoordinator {
     }
     record.sessions.set(sid, { role, boundAt: new Date().toISOString() })
     this.save()
+    if (this.onChange) { try { this.onChange({ missionId: id, sessionId: sid, role, parentId }) } catch { /* listener errors must not break binding */ } }
     return { missionId: id, accountId, sessionAccountId, role, parentId }
   }
 

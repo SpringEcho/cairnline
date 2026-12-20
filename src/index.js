@@ -14,7 +14,7 @@ import { missionAccountId } from './budget/mission.js'
 import { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 import { MissionRuntime } from './mission/runtime.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
-import { assertWorkflowAuthorized } from './mission/workflow-authorization.js'
+import { assertWorkflowAuthorized, deniedToolsForAgent } from './mission/workflow-authorization.js'
 import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
 import { PolicyEngine } from './policy/engine.js'
 import { GrantStore } from './policy/grants.js'
@@ -42,7 +42,7 @@ export { DshSubagentWorkerAdapter, DshSubagentEvaluator } from './mission/dsh-su
 export { verifyGitCommit, resolveGitHead, workspaceVerifier } from './mission/workspace.js'
 export { createToolEffectInterceptor, defaultSideEffectForTool } from './mission/tool-effect-interceptor.js'
 export { MissionSupervisor } from './mission/supervisor.js'
-export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES } from './mission/workflow-authorization.js'
+export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES, deniedToolsForAgent, DEFAULT_EVALUATOR_DENIED_TOOLS } from './mission/workflow-authorization.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { AdaptiveCalibration } from './context/calibration.js'
 export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
@@ -376,7 +376,11 @@ export function apply(ctx, rawConfig = {}) {
   const exposure = new DshToolExposure({
     ctx, coreTools: config.context.coreTools, searchLimit: config.context.searchLimit,
     enabled: config.context.progressiveTools,
+    extraDenyForAgent: (agent) => deniedToolsForAgent({ agent, config, coordinator: missionCoordinator }),
   })
+  // When a session is bound to a mission role at runtime, re-apply tool
+  // restrictions so evaluation sessions immediately receive the deny set.
+  missionCoordinator.onChange = () => { try { exposure.refreshAll() } catch { /* exposure refresh is best-effort */ } }
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
   toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime })

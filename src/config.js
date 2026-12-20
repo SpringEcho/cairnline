@@ -97,7 +97,12 @@ export function defaultConfig() {
     // Opt-in workflow-tool authorization (ADR-0026). Disabled by default to
     // preserve existing single-operator setups.
     mission: {
-      authorization: { enabled: false, operatorSessions: [], allowedRoles: {} },
+      authorization: {
+        enabled: false, operatorSessions: [], allowedRoles: {},
+        // ADR-0027: evaluation-bound sessions get these tools denied by the
+        // progressive-disclosure restriction (read-only default, configurable).
+        evaluationDeniedTools: ['write', 'edit', 'apply_patch', 'pwsh', 'bash', 'cua_run_code', 'cairnline_mission'],
+      },
     },
     policy: {
       enabled: true,
