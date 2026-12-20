@@ -442,3 +442,56 @@ test('cairnline_mission binds an existing session, persists the mapping, and lat
   assert.match(summary2, /missionAccount=mission:m-bind:total/)
   assert.match(summary2, /mission tokensIn settled\/reserved\/remaining: 40060\/0\//)
 })
+
+test('cairnline_workflow drives a mission and tools/execute auto-records effects for the claimed session', async (t) => {
+  const dir = tmp(t, 'workflow')
+  const { agent } = makeAgent('sess-wf')
+  const ctx = new FakeCtx([agent])
+  t.after(() => cleanup(ctx, dir))
+  apply(ctx, baseConfig(dir, {
+    context: { progressiveTools: false },
+    budget: { defaultLimit: { tokensIn: 100_000, tokensOut: 1000, toolCalls: 100 }, defaultMaxOutputTokens: 100 },
+  }))
+  const wf = ctx.tool('cairnline_workflow')
+  const revOf = (summary) => Number((summary.match(/revision=(\d+)/) ?? [])[1])
+  let r = await wf.execute({ action: 'create', missionId: 'm-wf', goal: 'deliver' }, { agent })
+  assert.match(r.summary, /status=draft revision=1/)
+  r = await wf.execute({ action: 'plan', missionId: 'm-wf', tasks: [{ id: 'a', goal: 'do work', maxAttempts: 2 }] }, { agent })
+  assert.match(r.summary, /tasks=a:pending@0/)
+  r = await wf.execute({ action: 'arm', missionId: 'm-wf', expectedRevision: revOf(r.summary) }, { agent })
+  assert.match(r.summary, /status=ready/)
+  r = await wf.execute({ action: 'start', missionId: 'm-wf', expectedRevision: revOf(r.summary) }, { agent })
+  assert.match(r.summary, /status=running/)
+  r = await wf.execute({ action: 'claim', missionId: 'm-wf', taskId: 'a' }, { agent })
+  const claimed = r.summary.match(/attempt=(\S+) epoch=(\d+) session=(\S+)/)
+  assert.ok(claimed, r.summary)
+  const attemptId = claimed[1]; const epoch = Number(claimed[2])
+  assert.equal(claimed[3], 'sess-wf')
+  // The plugin registered one tools/execute around-dispatch listener.
+  const listeners = ctx.listeners.get('tools/execute') ?? []
+  assert.equal(listeners.length, 1)
+  const toolExec = { name: 'pwsh', arguments: { command: 'echo hi' }, callId: 'call-wf-1', agent }
+  let nextCalls = 0
+  const result = await listeners[0](toolExec, async () => { nextCalls++; return { isError: false, value: { output: 'hi' }, content: [] } })
+  assert.equal(result.isError, false); assert.equal(nextCalls, 1)
+  const missionEvents = fs.readFileSync(path.join(dir, 'mission', 'events.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  const intents = missionEvents.filter((e) => e.type === 'effect.intent')
+  const commits = missionEvents.filter((e) => e.type === 'effect.committed')
+  assert.equal(intents.length, 1); assert.equal(commits.length, 1)
+  assert.equal(intents[0].data.missionId, 'm-wf'); assert.equal(intents[0].data.attemptId, attemptId)
+  assert.equal(intents[0].data.tool, 'pwsh'); assert.equal(intents[0].data.sideEffect, 'non-idempotent')
+  assert.match(commits[0].data.resultDigest, /^sha256:[a-f0-9]{64}$/)
+  // claim bound the calling session to the mission budget envelope.
+  const budgetSummary = (await ctx.tool('cairnline_budget').execute({}, { agent })).summary
+  assert.match(budgetSummary, /missionAccount=mission:m-wf:total/)
+  // Same toolCallId is refused before next() after the effect was committed.
+  await assert.rejects(() => listeners[0](toolExec, async () => { nextCalls++; return { isError: false, value: {} } }), (e) => e.code === 'EFFECT_REPLAYED')
+  assert.equal(nextCalls, 1)
+  // Complete the mission through the same tool.
+  r = await wf.execute({ action: 'submit', missionId: 'm-wf', attemptId, epoch, output: { done: true } }, { agent })
+  assert.match(r.summary, /submitted attempt=/)
+  r = await wf.execute({ action: 'evaluate', missionId: 'm-wf', taskId: 'a', attemptId, epoch, verdict: 'pass', evidence: [{ hash: 'sha256:wf' }] }, { agent })
+  assert.match(r.summary, /verdict=pass/)
+  r = await wf.execute({ action: 'status', missionId: 'm-wf' }, { agent })
+  assert.match(r.summary, /status=completed/)
+})

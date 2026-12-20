@@ -69,3 +69,11 @@
 - `MissionRuntime`：新增 `attempt.session_bound` 事件、`bindAttemptSession(attemptId, sessionId)`、`findActiveAttemptBySession`；`DshSubagentWorkerAdapter` 在 startActivation 后自动把 `activation.childId` 绑定到当前 attempt，后续 child session 工具调用可归属该 attempt。
 - 证据：`tests/tool-effect-interceptor.test.js` 4/4；`evals/suites/m2-tool-effects.mjs` 4/4 → `evals/reports/m2-tool-effects.{json,md}`；全仓库测试 75/75。
 - **未接线**：live 插件尚未创建 host-wide MissionRuntime 或注册 `tools/execute` listener，当前只交付库级拦截器与 DSH 子代理绑定；真实 DSH 工具流水线集成、ACP/CLI/容器 adapter、评估预算子账户、artifact 引用钉住/自动 GC、后台调度/合并队列/HITL 仍未实现（详见 ADR-0021）。
+
+## M2 主体第七片：插件级 MissionRuntime 接线（ADR-0022）
+
+- 插件 `apply` 创建 `MissionRuntime({file: dataDir/mission/events.jsonl, budgetCoordinator})`，日志与预算账本分离；reload 从同一 JSONL 回放恢复。
+- `ctx.on('tools/execute', createToolEffectInterceptor({runtime: missionRuntime}))`：仅当调用 session 是 active attempt 的绑定会话时自动记录 effect（intent-before-next/commit/fail/重放拒绝）；普通未认领会话/只读工具直接放行。
+- 新自有核心工具 `cairnline_workflow`：action `create/plan/arm/start/claim/submit/evaluate/status/cancel/recover/list`；`claim` 默认把调用 agent 的 sessionId 绑定到 attempt，后续该会话的工具调用自动进 EffectLedger；claim 同时把 session 绑定到 mission 预算信封。
+- 证据：`tests/plugin.test.js` 15/15（新增 workflow + 自动 effect 集成用例）；`evals/suites/m2-workflow-plugin.mjs` 4/4 → `evals/reports/m2-workflow-plugin.{json,md}`；全仓库测试 76/76。
+- **仍限测试环境**：使用 FakeCtx/FakeSubagents，未在真实 DSH 宿主实 provider 端到端实跑；评估器隔离/预算子账户、workflow 工具的权限策略、后台调度、并行 DAG、artifact pin/auto-GC、ACP/CLI/容器 adapter、合并队列/HITL 未实现（详见 ADR-0022）。

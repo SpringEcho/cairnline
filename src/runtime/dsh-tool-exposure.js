@@ -15,7 +15,7 @@
 
 import { activeToolEntries, firstLine, searchTools } from '../context/tool-catalog.js'
 
-export const CAIRNLINE_OWN_TOOLS = ['cairnline_tool_search', 'cairnline_tool_activate', 'cairnline_budget', 'cairnline_mission']
+export const CAIRNLINE_OWN_TOOLS = ['cairnline_tool_search', 'cairnline_tool_activate', 'cairnline_budget', 'cairnline_mission', 'cairnline_workflow']
 
 function entryOf(tool) {
   if (!tool || typeof tool.name !== 'string' || !tool.name) return null

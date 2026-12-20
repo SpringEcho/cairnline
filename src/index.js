@@ -12,6 +12,8 @@ import { SqliteProjection } from './core/sqlite-projection.js'
 import { BudgetLedger } from './budget/ledger.js'
 import { missionAccountId } from './budget/mission.js'
 import { MissionBudgetCoordinator } from './runtime/mission-budget.js'
+import { MissionRuntime } from './mission/runtime.js'
+import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
 import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
 import { PolicyEngine } from './policy/engine.js'
 import { GrantStore } from './policy/grants.js'
@@ -77,7 +79,7 @@ function accountForCall(sessionId, purpose, config) {
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
 function toolDefinitions(ctx, deps) {
-  const { ledger, exposure, config, missionCoordinator } = deps
+  const { ledger, exposure, config, missionCoordinator, missionRuntime } = deps
 
   const toolSearch = {
     name: 'cairnline_tool_search',
@@ -180,6 +182,92 @@ function toolDefinitions(ctx, deps) {
     },
   }
 
+  const workflowTool = {
+    name: 'cairnline_workflow',
+    description: 'Drive a Cairnline MissionRuntime workflow: create a mission, accept a task plan, arm/start/claim/submit/evaluate/status/cancel/recover. claim with the calling session binds it to the active attempt for automatic tool-effect recording.',
+    host: 'independent',
+    parameters: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list'] },
+        missionId: { type: 'string' }, goal: { type: 'string' },
+        tasks: { type: 'array', items: { type: 'object', additionalProperties: true } },
+        expectedRevision: { type: 'number' }, taskId: { type: 'string' }, attemptId: { type: 'string' },
+        epoch: { type: 'number' }, workerId: { type: 'string' }, sessionId: { type: 'string' }, ttlMs: { type: 'number' },
+        output: {}, checkpoint: { type: 'object', additionalProperties: true }, handoff: { type: 'object', additionalProperties: true },
+        verdict: { type: 'string', enum: ['pass', 'fail'] }, evidence: { type: 'array', items: { type: 'object', additionalProperties: true } },
+        evaluatorId: { type: 'string' }, reason: { type: 'string' }, now: { type: 'number' },
+      },
+      required: ['action'],
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: false, properties: { ok: { type: 'boolean' }, summary: { type: 'string' } }, required: ['ok', 'summary'] },
+      render: (_args, value) => [{ type: 'text', text: value.summary }],
+    },
+    async execute(args, exec) {
+      const action = String(args?.action ?? '')
+      const missionId = args?.missionId ? String(args.missionId) : ''
+      const summary = (state) => {
+        if (!state) return `mission not found: ${missionId}`
+        const m = state.mission
+        return `mission=${m.id} status=${m.status} revision=${m.revision} planVersion=${m.planVersion}\ntasks=${state.tasks.map((t) => `${t.id}:${t.status}@${t.attemptCount}`).join(', ') || '(none)'}\nattempts=${state.attempts.map((a) => `${a.id}:${a.taskId}:e${a.epoch}:${a.status}:${a.sessionId ?? '-'}`).join(', ') || '(none)'}\nevaluations=${state.evaluations.length}`
+      }
+      if (action === 'list') {
+        const missions = missionRuntime.listMissions().map((m) => `${m.id}:${m.status}:r${m.revision}`).join(', ') || '(none)'
+        return { ok: true, summary: `missions=${missions}` }
+      }
+      if (action === 'create') {
+        const m = missionRuntime.createMission({ id: missionId, goal: args?.goal ?? '' })
+        return { ok: true, summary: `created ${summary(missionRuntime.getState(m.id))}` }
+      }
+      if (action === 'plan') {
+        const state = missionRuntime.acceptPlan(missionId, { tasks: args?.tasks ?? [], planVersion: args?.planVersion, expectedRevision: args?.expectedRevision })
+        return { ok: true, summary: summary(state) }
+      }
+      if (action === 'arm') {
+        missionRuntime.armMission(missionId, { expectedRevision: args?.expectedRevision })
+        return { ok: true, summary: summary(missionRuntime.getState(missionId)) }
+      }
+      if (action === 'start') {
+        missionRuntime.startMission(missionId, { expectedRevision: args?.expectedRevision })
+        return { ok: true, summary: summary(missionRuntime.getState(missionId)) }
+      }
+      if (action === 'claim') {
+        const sid = args?.sessionId ?? exec.agent?.session?.id
+        if (!sid) throw new Error('cairnline_workflow claim requires a session id or owning agent session')
+        const attempt = missionRuntime.claimTask(String(args?.taskId ?? ''), {
+          workerId: String(args?.workerId ?? 'agent'), sessionId: String(sid), missionId: missionId || undefined, ttlMs: args?.ttlMs,
+        })
+        return { ok: true, summary: `claimed task=${attempt.taskId} attempt=${attempt.id} epoch=${attempt.epoch} session=${attempt.sessionId} leaseExpiresAt=${attempt.leaseExpiresAt}` }
+      }
+      if (action === 'submit') {
+        const attempt = missionRuntime.submitAttempt(String(args?.attemptId ?? ''), {
+          epoch: Number(args?.epoch), output: args?.output ?? null, checkpoint: args?.checkpoint ?? null, handoff: args?.handoff ?? null,
+        })
+        return { ok: true, summary: `submitted attempt=${attempt.id} status=${attempt.status} task=${attempt.taskId}` }
+      }
+      if (action === 'evaluate') {
+        const evaluation = missionRuntime.recordEvaluation(String(args?.taskId ?? ''), {
+          attemptId: String(args?.attemptId ?? ''), epoch: Number(args?.epoch), evaluatorId: String(args?.evaluatorId ?? 'evaluator'),
+          verdict: args?.verdict, evidence: args?.evidence ?? [], reason: args?.reason ?? '', missionId: missionId || undefined,
+        })
+        return { ok: true, summary: `evaluation ${evaluation.evaluationId} task=${evaluation.taskId} verdict=${evaluation.verdict}` }
+      }
+      if (action === 'cancel') {
+        missionRuntime.cancelMission(missionId, { expectedRevision: args?.expectedRevision, reason: args?.reason ?? 'cancelled' })
+        return { ok: true, summary: summary(missionRuntime.getState(missionId)) }
+      }
+      if (action === 'recover') {
+        const result = missionRuntime.recoverOrphans({ now: args?.now, missionId: missionId || null })
+        return { ok: true, summary: `recovered=${result.recovered} attempts=${result.attemptIds.join(',') || '(none)'} effects.unknown=${result.effects?.unknown?.length ?? 0} effects.retryable=${result.effects?.retryable?.length ?? 0}` }
+      }
+      if (action === 'status') {
+        return { ok: true, summary: summary(missionRuntime.getState(missionId)) }
+      }
+      throw new Error(`cairnline_workflow: unknown action ${action}`)
+    },
+  }
+
   const budgetTool = {
     name: 'cairnline_budget',
     description: 'Show the Cairnline budget ledger status (limits, settled, reserved, remaining) for this session.',
@@ -221,7 +309,7 @@ function toolDefinitions(ctx, deps) {
     },
   }
 
-  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool]) ctx.tools.register(tool)
+  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool, workflowTool]) ctx.tools.register(tool)
 }
 
 /**
@@ -241,6 +329,10 @@ export function apply(ctx, rawConfig = {}) {
     prices: config.budget.prices, priceMeta: config.budget.pricing, defaultLimits: config.budget.defaultLimit, softRatio: config.budget.softRatio,
   })
   const missionCoordinator = new MissionBudgetCoordinator({ ledger, file: path.join(dataDir, 'missions.json') })
+  const missionRuntime = new MissionRuntime({
+    file: path.join(dataDir, 'mission', 'events.jsonl'),
+    budgetCoordinator: missionCoordinator,
+  })
   const estimator = new TokenEstimator()
   const calibrator = new UsageCalibrator()
   const calibration = new AdaptiveCalibration({
@@ -273,7 +365,10 @@ export function apply(ctx, rawConfig = {}) {
   })
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
-  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator })
+  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime })
+  // ADR-0022: automatic tool→EffectLedger interception for sessions bound to
+  // an active mission attempt. Pass-through when no active attempt matches.
+  ctx.on('tools/execute', createToolEffectInterceptor({ runtime: missionRuntime }))
   if (config.context.progressiveTools) {
     exposure.install()
   }

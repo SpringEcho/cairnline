@@ -1,0 +1,45 @@
+{
+  "suite": "m2-workflow-plugin",
+  "version": "0.1.0",
+  "startedAt": 1797742950479,
+  "durationMs": 476,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "plugin-workflow-lifecycle-budget",
+      "title": "cairnline_workflow tool drives create/plan/arm/start/claim/submit/evaluate/status and binds session under mission budget envelope",
+      "passed": true,
+      "baseline": "workflow state is library-only, not controllable from plugin tools",
+      "cairnline": "claimed=att_2c11678751c04bfab907; sessionBoundToMission=true; submitted=true; evaluated=true; final=completed",
+      "durationMs": 107
+    },
+    {
+      "id": "plugin-tools-execute-auto-effect",
+      "title": "tools/execute listener records intent/commit effects for a session claimed to an active attempt and refuses committed replay before next()",
+      "passed": true,
+      "baseline": "DSH tool calls not tied to mission effects",
+      "cairnline": "listeners=1; nextCalls=1; effects=1/1; tool=pwsh; replay=EFFECT_REPLAYED",
+      "durationMs": 119
+    },
+    {
+      "id": "plugin-tools-execute-passthrough-readonly",
+      "title": "tools/execute passes through non-mission sessions and read-only tools without recording effects",
+      "passed": true,
+      "baseline": "interceptor records unrelated/read-only calls or charges budget",
+      "cairnline": "nextCalls=2; effectEvents=0; budgetEventsInMissionLog=0",
+      "durationMs": 124
+    },
+    {
+      "id": "plugin-workflow-orphan-recovery-and-cancel",
+      "title": "workflow claim with tiny lease + recover orphans via tool; cancel prevents further tools/execute interception",
+      "passed": true,
+      "baseline": "orphan attempt not recoverable; cancelled mission still intercepts tools",
+      "cairnline": "recovered=true; readyAfterRecover=true; secondClaimEpoch=2; final=cancelled; passthroughAfterCancel=true",
+      "durationMs": 126
+    }
+  ]
+}

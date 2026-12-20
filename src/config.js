@@ -11,7 +11,7 @@ export const DEFAULT_CORE_TOOLS = [
   'cua_run_code',
   'send_message', 'list_agents', 'subagent', 'subagent_fork', 'wait_agent',
   'create_goal', 'get_goal', 'update_goal',
-  'cairnline_tool_search', 'cairnline_tool_activate', 'cairnline_budget', 'cairnline_mission',
+  'cairnline_tool_search', 'cairnline_tool_activate', 'cairnline_budget', 'cairnline_mission', 'cairnline_workflow',
 ]
 
 export const DEFAULT_BUDGET_LIMITS = {
