@@ -48,6 +48,7 @@ export { buildDashboardState, renderDashboardHtml, createDashboardServer } from 
 export { WorktreeManager, MergeQueue } from './mission/worktree.js'
 export { CliWorkerAdapter } from './mission/cli-adapter.js'
 export { ContainerBackend, probeContainerRuntime, CONTAINER_BLOCKED_CODE } from './mission/container.js'
+export { ContainerWorkerAdapter } from './mission/container-worker.js'
 export { ModelRouter, MODEL_UNAVAILABLE_CODE } from './mission/model-router.js'
 export { HttpModelAdapter } from './mission/model-client.js'
 export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES, deniedToolsForAgent, DEFAULT_EVALUATOR_DENIED_TOOLS } from './mission/workflow-authorization.js'

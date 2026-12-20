@@ -55,6 +55,7 @@
 | [0049](0049-supervisor-stale-lock-recovery.md) | Supervisor 锁陈旧目录回收（M3 第十八片） | Accepted |
 | [0050](0050-supervisor-lock-heartbeat.md) | Supervisor 锁心跳刷新（M3 第十九片） | Accepted |
 | [0051](0051-parallel-repair-acceptance.md) | M3 并行修复端到端验收夹具（worktree+MergeQueue+冲突解决+过期工人拒绝） | Accepted |
+| [0052](0052-container-worker-adapter.md) | 容器 worker adapter + 严格 blocked 执行路径（M3 第二十片） | Accepted（自包含运行时交付仍阻塞） |
 
 ## 新增 ADR
 

@@ -140,3 +140,9 @@
 - 新增 `scripts/m3-parallel-repair-smoke.mjs`：真实临时 git repo + MissionRuntime + runParallel(concurrency=2) + 每 attempt worktree/branch + 自动 MergeQueue + 冲突 resolver + 过期工人拒绝。4 个任务（独立文件 a/b + shared.txt 冲突 c/d）并行执行并集成到 cairnline/integration；旧 worker 在 orphan 后提交被 ATTEMPT_NOT_ACTIVE 拒绝，epoch2 完成。
 - 本地结果：**PASS 10/10 checks**（详见 `evals/reports/m3-parallel-repair.{json,md}`）；验证了 M3 退出标准中的“N 工人独立工作区、冲突可解、过期工人被拒”确定性夹具。
 - 仍未满足 `0.3.0-beta`：自包含容器后端/无全局 Docker 干净机器验收/实际容器执行与 adapter、本地小模型随包嵌入、真实驱动 conflict mission/HITL UI、通用任务板跨进程锁。
+
+### 第二十片：容器 worker adapter + 严格 blocked（ADR-0052）
+
+- `ContainerWorkerAdapter`：run 前必须 backend.requireOrBlock（无 runtime 抛 CONTAINER_RUNTIME_UNAVAILABLE、不 spawn）；buildArgs 生成 hardened 参数（--network none/--read-only/--memory/--cpus/--pids-limit/--security-opt no-new-privileges/--tmpfs/--volume worktree:/workspace/--workdir）；stdin attempt JSON；解析信封/纯文本；非零退出 CONTAINER_EXIT_NONZERO、超时 SIGKILL CONTAINER_TIMEOUT。
+- 证据：`tests/container-worker.test.js` 4/4（fake spawn）；全仓库测试 161/161。
+- **本机实测阻塞**：无 docker/podman/nerdctl/buildah，WSL 未安装发行版；真实 backend 调用将抛 CONTAINER_RUNTIME_UNAVAILABLE，无实际容器执行证据。**自包含运行时/镜像随包交付、无全局 Docker 干净机器验收仍未完成（M3 beta 硬阻塞）**；本地小模型随包嵌入、真实 HITL 驱动等仍待做。
