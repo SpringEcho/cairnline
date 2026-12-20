@@ -11,6 +11,7 @@ import { JsonlLog } from './core/jsonl-log.js'
 import { SqliteProjection } from './core/sqlite-projection.js'
 import { BudgetLedger } from './budget/ledger.js'
 import { missionAccountId } from './budget/mission.js'
+import { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
 import { PolicyEngine } from './policy/engine.js'
 import { GrantStore } from './policy/grants.js'
@@ -28,6 +29,7 @@ export { SqliteProjection } from './core/sqlite-projection.js'
 export { BudgetLedger, splitLimits, normalizeLimits } from './budget/ledger.js'
 export { PriceTable } from './budget/pricing.js'
 export { missionAccountId, openMissionAccount, openMissionChild, openSessionUnderMission } from './budget/mission.js'
+export { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { AdaptiveCalibration } from './context/calibration.js'
 export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
@@ -67,7 +69,7 @@ function accountForCall(sessionId, purpose, config) {
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
 function toolDefinitions(ctx, deps) {
-  const { ledger, exposure, config } = deps
+  const { ledger, exposure, config, missionCoordinator } = deps
 
   const toolSearch = {
     name: 'cairnline_tool_search',
@@ -121,6 +123,55 @@ function toolDefinitions(ctx, deps) {
     },
   }
 
+  const missionTool = {
+    name: 'cairnline_mission',
+    description: 'Create or bind a Cairnline mission budget envelope (mission:<id>:total), set its limits, or inspect its rolled-up status.',
+    host: 'independent',
+    parameters: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        action: { type: 'string', enum: ['create', 'bind', 'limits', 'status'] },
+        missionId: { type: 'string' },
+        sessionId: { type: 'string', description: 'Session to bind (defaults to the calling agent session for action=bind).' },
+        role: { type: 'string', description: 'execution (default) or evaluation' },
+        limits: { type: 'object', additionalProperties: { type: 'number' } },
+        reason: { type: 'string' },
+      },
+      required: ['action', 'missionId'],
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: false, properties: { ok: { type: 'boolean' }, summary: { type: 'string' } }, required: ['ok', 'summary'] },
+      render: (_args, value) => [{ type: 'text', text: value.summary }],
+    },
+    async execute(args, exec) {
+      const action = String(args?.action ?? '')
+      const missionId = String(args?.missionId ?? '').trim()
+      if (!missionId) throw new Error('cairnline_mission requires missionId')
+      if (action === 'create') {
+        const result = missionCoordinator.createMission(missionId, args?.limits !== undefined ? { limits: args.limits } : {})
+        return { ok: true, summary: `mission created: ${result.accountId} limits=${JSON.stringify(result.limits)}` }
+      }
+      if (action === 'bind') {
+        const sessionId = args?.sessionId ?? exec.agent?.session?.id
+        if (!sessionId) throw new Error('cairnline_mission bind requires sessionId or an owning agent session')
+        const result = missionCoordinator.bindSession(missionId, String(sessionId), {
+          role: args?.role ?? 'execution',
+          ...(args?.limits !== undefined ? { limits: args.limits } : {}),
+        })
+        return { ok: true, summary: `bound ${result.sessionAccountId} (${result.role}) under ${result.parentId}` }
+      }
+      if (action === 'limits') {
+        const status = missionCoordinator.setLimits(missionId, args?.limits ?? {}, { reason: args?.reason })
+        return { ok: true, summary: `mission limits updated: ${JSON.stringify(status.limits)}` }
+      }
+      if (action === 'status') {
+        const status = missionCoordinator.status(missionId)
+        return { ok: true, summary: `missionAccount=${status.accountId}\ntokensIn settled/reserved/remaining: ${status.settled.tokensIn}/${status.reserved.tokensIn}/${status.remaining.tokensIn ?? 'unlimited'}\ncostMicros (${ledger.prices.currency} micros): ${status.settled.costMicros}/${status.remaining.costMicros ?? 'unlimited'}\npressure=${(status.pressure * 100).toFixed(1)}% soft=${status.softExceeded} hard=${status.hardExceeded}` }
+      }
+      throw new Error(`cairnline_mission: unknown action ${action}`)
+    },
+  }
+
   const budgetTool = {
     name: 'cairnline_budget',
     description: 'Show the Cairnline budget ledger status (limits, settled, reserved, remaining) for this session.',
@@ -162,7 +213,7 @@ function toolDefinitions(ctx, deps) {
     },
   }
 
-  for (const tool of [toolSearch, toolActivate, budgetTool]) ctx.tools.register(tool)
+  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool]) ctx.tools.register(tool)
 }
 
 /**
@@ -181,6 +232,7 @@ export function apply(ctx, rawConfig = {}) {
     log: ledgerLog, projection: ledgerProjection,
     prices: config.budget.prices, priceMeta: config.budget.pricing, defaultLimits: config.budget.defaultLimit, softRatio: config.budget.softRatio,
   })
+  const missionCoordinator = new MissionBudgetCoordinator({ ledger, file: path.join(dataDir, 'missions.json') })
   const estimator = new TokenEstimator()
   const calibrator = new UsageCalibrator()
   const calibration = new AdaptiveCalibration({
@@ -213,7 +265,7 @@ export function apply(ctx, rawConfig = {}) {
   })
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
-  toolDefinitions(ctx, { ledger, exposure, config })
+  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator })
   if (config.context.progressiveTools) {
     exposure.install()
   }
@@ -241,7 +293,8 @@ export function apply(ctx, rawConfig = {}) {
       const route = `${options.provider}/${options.model}`
       const sessionId = options.sessionId ? String(options.sessionId) : undefined
       const purpose = options.purpose ?? 'conversation'
-      const missionId = options.missionId ? String(options.missionId) : null
+      const directMissionId = options.missionId ? String(options.missionId) : null
+      const missionId = directMissionId ?? (sessionId ? missionCoordinator.missionIdForSession(sessionId) : null)
       const baseAccountId = accountIdFor(sessionId)
       const accountId = accountForCall(sessionId, purpose, config)
       // The session account is always the parent/total envelope. Auxiliary
@@ -253,12 +306,16 @@ export function apply(ctx, rawConfig = {}) {
       if (missionId && sessionId) {
         const missionIdAccount = missionAccountId(missionId)
         if (!ledger.hasAccount(missionIdAccount)) ledger.openAccount(missionIdAccount, { kind: 'mission', limits: {} })
-      }
-      if (!ledger.hasAccount(baseAccountId)) {
-        ledger.openAccount(baseAccountId, {
-          kind: sessionId ? 'session' : 'shared', limits: config.budget.defaultLimit,
-          ...(missionId && sessionId ? { parentId: missionAccountId(missionId) } : {}),
-        })
+        if (!ledger.hasAccount(baseAccountId)) {
+          ledger.openAccount(baseAccountId, { kind: 'session', limits: config.budget.defaultLimit, parentId: missionIdAccount })
+        } else if (ledger.accounts.get(baseAccountId).parentId !== missionIdAccount) {
+          const moved = ledger.reparentAccount(baseAccountId, missionIdAccount, {
+            reason: directMissionId ? 'missionId on llm/stream' : 'mission binding', actor: 'mission-runtime',
+          })
+          if (!moved.ok) throw new Error(`Cairnline mission attach failed: ${moved.code}`)
+        }
+      } else if (!ledger.hasAccount(baseAccountId)) {
+        ledger.openAccount(baseAccountId, { kind: sessionId ? 'session' : 'shared', limits: config.budget.defaultLimit })
       }
       if (accountId !== baseAccountId && !ledger.hasAccount(accountId)) {
         ledger.openAccount(accountId, { kind: 'auxiliary', limits: config.budget.auxiliaryLimit, parentId: baseAccountId })

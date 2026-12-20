@@ -1,0 +1,37 @@
+{
+  "suite": "g3-recovery",
+  "version": "0.1.0",
+  "startedAt": 1797740731386,
+  "durationMs": 142,
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "g3-recovery-orphan-reservation",
+      "title": "Crash after budget.reserved: orphan reservation survives restart and can be released",
+      "passed": true,
+      "baseline": "crash after reserve would leak 60 tokens of in-memory reserved budget",
+      "cairnline": "restart restored reserved=60; pre-release reserve denied; after release reserved=0; retry ok",
+      "durationMs": 48
+    },
+    {
+      "id": "g3-recovery-settled-usage",
+      "title": "Crash after budget.settled: actual usage survives restart without double count",
+      "passed": true,
+      "baseline": "in-memory settled usage would be lost on crash",
+      "cairnline": "reopened settled tokensIn/tokensOut=80/25; reserved=0/0; second replay=80/25",
+      "durationMs": 39
+    },
+    {
+      "id": "g3-recovery-mission-aux-orphans",
+      "title": "Crash with mission/session/aux orphan reservations: rollup restored and mission cap re-enforced",
+      "passed": true,
+      "baseline": "mission rollup and orphan reservations lost or not re-enforced after crash",
+      "cairnline": "restart mission reserved=130; pre-release reserve denied at mission:m-crash:total; after release reserved=0; retry ok",
+      "durationMs": 54
+    }
+  ]
+}

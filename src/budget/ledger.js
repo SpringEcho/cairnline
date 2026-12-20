@@ -182,6 +182,13 @@ export class BudgetLedger {
         account.revision++
         return
       }
+      case 'account.reparented': {
+        const account = this.accounts.get(data.accountId)
+        if (!account) return
+        account.parentId = data.parentId ?? null
+        account.revision++
+        return
+      }
       case 'budget.reserve_denied': {
         const account = this.accounts.get(data.accountId)
         if (account) account.denials = (account.denials ?? 0) + 1
@@ -227,6 +234,35 @@ export class BudgetLedger {
   ensureAccount(accountId) {
     if (!this.accounts.has(accountId)) this.openAccount(accountId)
     return this.accounts.get(accountId)
+  }
+
+  /**
+   * Explicitly move an account under another parent (audited). Used when a
+   * Mission Runtime binds an already-open session to `mission:<id>:total`.
+   * @param {string} accountId
+   * @param {string} newParentId
+   * @param {{reason?: string, actor?: string}} [options]
+   */
+  reparentAccount(accountId, newParentId, options = {}) {
+    const account = this.accounts.get(accountId)
+    if (!account) return { ok: false, code: 'UNKNOWN_ACCOUNT' }
+    const parent = this.accounts.get(newParentId)
+    if (!parent) return { ok: false, code: 'UNKNOWN_PARENT' }
+    if (newParentId === accountId) return { ok: false, code: 'CYCLIC_PARENT' }
+    const seen = new Set()
+    let cursor = parent
+    while (cursor && !seen.has(cursor.id)) {
+      if (cursor.id === accountId) return { ok: false, code: 'CYCLIC_PARENT' }
+      seen.add(cursor.id)
+      const parentId = this._parentIdOf(cursor)
+      cursor = parentId === null ? null : this.accounts.get(parentId)
+    }
+    if (account.parentId === newParentId) return { ok: true, changed: false, accountId, parentId: newParentId }
+    this._record('account.reparented', {
+      accountId, parentId: newParentId, previousParentId: account.parentId ?? null,
+      reason: options.reason ?? '', actor: options.actor ?? 'mission-runtime', at: this.now(),
+    })
+    return { ok: true, changed: true, accountId, parentId: newParentId }
   }
 
   _limit(account, bucket) {

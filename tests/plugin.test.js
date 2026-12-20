@@ -389,3 +389,56 @@ test('mission-scoped calls place the session under mission total and roll aux in
   assert.equal(sessionOpened.data.parentId, 'mission:mis-1:total')
   assert.equal(auxOpened.data.parentId, 'session:sess-mission')
 })
+
+test('cairnline_mission binds an existing session, persists the mapping, and later calls auto-roll up', async (t) => {
+  const dir = tmp(t, 'mission-coordinator')
+  const { agent } = makeAgent('sess-bound')
+  const ctx = new FakeCtx([agent])
+  let ctx2 = null
+  t.after(() => {
+    try { ctx2?.dispose() } catch { /* already closed */ }
+    try { ctx.dispose() } catch { /* already closed */ }
+    try { fs.rmSync(dir, { recursive: true, force: true }) } catch { /* best effort */ }
+  })
+  apply(ctx, baseConfig(dir, {
+    context: { progressiveTools: false },
+    budget: {
+      defaultLimit: { tokensIn: 100_000, tokensOut: 1000, toolCalls: 100 },
+      defaultMaxOutputTokens: 100,
+    },
+  }))
+  const [stream] = ctx.listeners.get('llm/stream')
+  const drain = async (options, usage) => {
+    const iterable = stream(options, () => (async function* () { yield { type: 'usage', usage } })())
+    for await (const _chunk of iterable) { /* drain */ }
+  }
+  // Session account exists before binding.
+  await drain({ provider: 'p', model: 'm', sessionId: 'sess-bound', purpose: 'conversation', messages: [{ role: 'user', content: 'before bind' }] }, { inputTokens: 50, outputTokens: 10 })
+  const missionTool = ctx.tool('cairnline_mission')
+  const created = await missionTool.execute({ action: 'create', missionId: 'm-bind', limits: { tokensIn: 100_000 } }, { agent })
+  assert.match(created.summary, /mission created: mission:m-bind:total/)
+  const bound = await missionTool.execute({ action: 'bind', missionId: 'm-bind', role: 'execution' }, { agent })
+  assert.match(bound.summary, /bound session:sess-bound \(execution\) under mission:m-bind:total/)
+  // Later calls carry no explicit missionId; the persisted mapping supplies it.
+  await drain({ provider: 'p', model: 'm', sessionId: 'sess-bound', purpose: 'auto-review', messages: [{ role: 'user', content: 'review' }] }, { inputTokens: 40_000, outputTokens: 5 })
+  const summary = (await ctx.tool('cairnline_budget').execute({}, { agent })).summary
+  assert.match(summary, /missionAccount=mission:m-bind:total/)
+  assert.match(summary, /mission tokensIn settled\/reserved\/remaining: 40050\/0\//)
+  const mapping = JSON.parse(fs.readFileSync(path.join(dir, 'missions.json'), 'utf8'))
+  assert.equal(mapping.missions['m-bind'].sessions['sess-bound'].role, 'execution')
+  const events = fs.readFileSync(path.join(dir, 'ledger', 'events.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  assert.ok(events.some((e) => e.type === 'account.reparented' && e.data.accountId === 'session:sess-bound' && e.data.parentId === 'mission:m-bind:total'))
+  // Reload the plugin in a fresh context on the same data dir: mapping still resolves.
+  ctx.dispose()
+  ctx2 = new FakeCtx([agent])
+  apply(ctx2, baseConfig(dir, { context: { progressiveTools: false } }))
+  const [stream2] = ctx2.listeners.get('llm/stream')
+  const drain2 = async (options, usage) => {
+    const iterable = stream2(options, () => (async function* () { yield { type: 'usage', usage } })())
+    for await (const _chunk of iterable) { /* drain */ }
+  }
+  await drain2({ provider: 'p', model: 'm', sessionId: 'sess-bound', purpose: 'conversation', messages: [{ role: 'user', content: 'after reload' }] }, { inputTokens: 10, outputTokens: 1 })
+  const summary2 = (await ctx2.tool('cairnline_budget').execute({}, { agent })).summary
+  assert.match(summary2, /missionAccount=mission:m-bind:total/)
+  assert.match(summary2, /mission tokensIn settled\/reserved\/remaining: 40060\/0\//)
+})

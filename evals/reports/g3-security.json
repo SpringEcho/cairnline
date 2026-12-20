@@ -1,0 +1,45 @@
+{
+  "suite": "g3-security",
+  "version": "0.1.0",
+  "startedAt": 1797740731649,
+  "durationMs": 4,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "g3-security-ssrf-metadata",
+      "title": "SSRF guard denies cloud metadata endpoint",
+      "passed": true,
+      "baseline": "unprotected fetch reaches cloud metadata",
+      "cairnline": "decision=deny rule=builtin:ssrf category=metadata",
+      "durationMs": 3
+    },
+    {
+      "id": "g3-security-ssrf-loopback-file-dns",
+      "title": "SSRF guard denies loopback, file scheme and DNS-resolved private addresses",
+      "passed": true,
+      "baseline": "loopback/file/DNS-private requests allowed",
+      "cairnline": "loopback=loopback; file=protocol; dns=dns-private",
+      "durationMs": 0
+    },
+    {
+      "id": "g3-security-explicit-deny-rule",
+      "title": "Declarative deny rule blocks matching dangerous tool call while non-matching call remains allowed",
+      "passed": true,
+      "baseline": "destructive command would be allowed",
+      "cairnline": "destructive=deny rule=deny-destructive-rm; control=allow",
+      "durationMs": 1
+    },
+    {
+      "id": "g3-security-ask-is-not-auto-allow",
+      "title": "Policy ask rule without remembered approval stays ask (never silently allowed)",
+      "passed": true,
+      "baseline": "write silently allowed",
+      "cairnline": "decision=ask rule=ask-secret-write",
+      "durationMs": 0
+    }
+  ]
+}

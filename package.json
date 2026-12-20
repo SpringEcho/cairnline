@@ -45,7 +45,9 @@
     "measure:error": "node scripts/estimate-error.mjs",
     "ab:mock": "node scripts/ab-smoke.mjs",
     "validate:calibration": "node scripts/validate-calibration.mjs",
-    "cost:g3": "node scripts/cost-report.mjs"
+    "cost:g3": "node scripts/cost-report.mjs",
+    "eval:g3-recovery": "node scripts/eval.mjs --suite evals/suites/g3-recovery.mjs",
+    "eval:g3-security": "node scripts/eval.mjs --suite evals/suites/g3-security.mjs"
   },
   "keywords": [
     "deepseek-harness",

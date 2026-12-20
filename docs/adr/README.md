@@ -18,6 +18,7 @@
 | [0012](0012-token-calibration.md) | 按路由+用途的自适应 token 估算校准（G2 证据） | Accepted |
 | [0013](0013-m2-gate-decisions-and-g3-baseline.md) | M2 G1/G2 按 A 口径通过；G3 真实 A/B 基线 | Accepted |
 | [0014](0014-g4-official-pricing-and-mission-parent.md) | G4 官方价目表、G3 正式成本报告与 mission 父账户 | Accepted |
+| [0015](0015-g3-closure-and-g4-mission-coordinator.md) | G3 残余指标补齐与 G4 mission 父账户接入 | Accepted |
 
 ## 新增 ADR
 
