@@ -24,6 +24,83 @@ export class ArtifactStore {
     this.clock = options.clock ?? Date.now
     this.maxAgeMs = Number.isFinite(options.maxAgeMs) ? options.maxAgeMs : null
     this.maxBytes = Number.isFinite(options.maxBytes) ? options.maxBytes : null
+    this.pinsPath = path.join(this.dir, 'pins.json')
+    this._pins = null
+  }
+
+  _loadPins() {
+    if (this._pins) return this._pins
+    let pins = {}
+    try {
+      const raw = JSON.parse(fs.readFileSync(this.pinsPath, 'utf8'))
+      if (raw && typeof raw === 'object' && raw.pins && typeof raw.pins === 'object') pins = raw.pins
+    } catch { /* missing or corrupt pins.json -> no pins */ }
+    this._pins = pins
+    return this._pins
+  }
+
+  _savePins() {
+    fs.mkdirSync(this.dir, { recursive: true })
+    const tmp = `${this.pinsPath}.${process.pid}.${Date.now()}.tmp`
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, pins: this._pins ?? {} }, null, 2) + '\n', 'utf8')
+    fs.renameSync(tmp, this.pinsPath)
+  }
+
+  _activePin(hex, now = this.clock()) {
+    const pin = this._loadPins()[hex]
+    if (!pin) return null
+    if (Number.isFinite(pin.expiresAt) && pin.expiresAt <= now) return null
+    return pin
+  }
+
+  /**
+   * Protect an artifact reference from age/quota GC and non-forced delete.
+   * Pins are persisted in <dir>/pins.json. Returns null for invalid or
+   * missing artifacts.
+   * @param {string} ref
+   * @param {{owner?: string, reason?: string, expiresAt?: number|null, at?: number}} [options]
+   */
+  pin(ref, options = {}) {
+    const hex = normalizeArtifactRef(ref)
+    if (!hex || !this.has(ref)) return null
+    const at = Number.isFinite(options.at) ? options.at : this.clock()
+    const info = {
+      ref: `sha256:${hex}`, hex,
+      owner: String(options.owner ?? ''), reason: String(options.reason ?? ''),
+      pinnedAt: at,
+      expiresAt: Number.isFinite(options.expiresAt) ? options.expiresAt : null,
+    }
+    const pins = this._loadPins()
+    pins[hex] = info
+    this._savePins()
+    return { ...info }
+  }
+
+  /** Remove a pin (expired or not). Returns whether a pin entry existed. */
+  unpin(ref) {
+    const hex = normalizeArtifactRef(ref)
+    if (!hex) return false
+    const pins = this._loadPins()
+    if (!Object.prototype.hasOwnProperty.call(pins, hex)) return false
+    delete pins[hex]
+    this._savePins()
+    return true
+  }
+
+  /** Whether the artifact has a non-expired pin at `now` (default clock). */
+  isPinned(ref, options = {}) {
+    const hex = normalizeArtifactRef(ref)
+    if (!hex) return false
+    const now = Number.isFinite(options.now) ? options.now : this.clock()
+    return this._activePin(hex, now) !== null
+  }
+
+  /** List active pins (or all with includeExpired:true). */
+  pins(options = {}) {
+    const now = Number.isFinite(options.now) ? options.now : this.clock()
+    return Object.values(this._loadPins())
+      .filter((pin) => options.includeExpired === true || !(Number.isFinite(pin.expiresAt) && pin.expiresAt <= now))
+      .map((pin) => ({ ...pin }))
   }
 
   /**
@@ -104,13 +181,21 @@ export class ArtifactStore {
     }
   }
 
-  /** Delete one artifact blob and its metadata. */
-  delete(ref) {
+  /**
+   * Delete one artifact blob and its metadata. Pinned (non-expired) artifacts
+   * are protected unless `force:true` is passed.
+   */
+  delete(ref, options = {}) {
     const hex = normalizeArtifactRef(ref)
     if (!hex) return false
+    if (options.force !== true && this._activePin(hex) !== null) return false
     let removed = false
     for (const target of [path.join(this.blobDir, hex), path.join(this.metaDir, `${hex}.json`)]) {
       if (fs.existsSync(target)) { fs.rmSync(target, { force: true }); removed = true }
+    }
+    if (removed) {
+      const pins = this._loadPins()
+      if (Object.prototype.hasOwnProperty.call(pins, hex)) { delete pins[hex]; this._savePins() }
     }
     return removed
   }
@@ -127,7 +212,20 @@ export class ArtifactStore {
     const maxBytes = Number.isFinite(options.maxBytes) ? options.maxBytes : this.maxBytes
     const now = Number.isFinite(options.now) ? options.now : this.clock()
     const dryRun = options.dryRun === true
-    let items = this.list()
+    const allItems = this.list()
+    // Expire stale pins, and exclude still-protected items from age/quota GC.
+    const pins = this._loadPins()
+    let pinsChanged = false
+    const pinnedRefs = new Set()
+    for (const [hex, pin] of Object.entries(pins)) {
+      if (Number.isFinite(pin.expiresAt) && pin.expiresAt <= now) { delete pins[hex]; pinsChanged = true; continue }
+      const ref = `sha256:${hex}`
+      if (this.has(ref)) pinnedRefs.add(ref)
+    }
+    if (pinsChanged) this._savePins()
+    const skippedPinned = allItems.filter((item) => pinnedRefs.has(item.ref)).map((item) => item.ref)
+    const pinnedBytes = allItems.filter((item) => pinnedRefs.has(item.ref)).reduce((sum, item) => sum + Number(item.size || 0), 0)
+    let items = allItems.filter((item) => !pinnedRefs.has(item.ref))
     const removedSet = new Set()
     let freedBytes = 0
     if (maxAgeMs !== null && maxAgeMs >= 0) {
@@ -139,7 +237,9 @@ export class ArtifactStore {
     }
     let remaining = items.filter((item) => !removedSet.has(item.ref))
     if (maxBytes !== null && maxBytes >= 0) {
-      let total = remaining.reduce((sum, item) => sum + Number(item.size || 0), 0)
+      // Quota covers all retained bytes: pinned bytes stay counted even
+      // though they can never be selected for removal.
+      let total = remaining.reduce((sum, item) => sum + Number(item.size || 0), 0) + pinnedBytes
       const oldestFirst = [...remaining].sort((a, b) => {
         const ta = Number.isFinite(a.createdAt) ? a.createdAt : -Infinity
         const tb = Number.isFinite(b.createdAt) ? b.createdAt : -Infinity
@@ -152,9 +252,9 @@ export class ArtifactStore {
       }
     }
     const removed = [...removedSet]
-    if (!dryRun) for (const ref of removed) this.delete(ref)
-    const remainingItems = dryRun ? items.filter((item) => !removedSet.has(item.ref)) : this.list()
+    if (!dryRun) for (const ref of removed) this.delete(ref, { force: true })
+    const remainingItems = dryRun ? allItems.filter((item) => pinnedRefs.has(item.ref) || !removedSet.has(item.ref)) : this.list()
     const remainingBytes = remainingItems.reduce((sum, item) => sum + Number(item.size || 0), 0)
-    return { removed, removedCount: removed.length, freedBytes, remainingBytes, remainingCount: remainingItems.length, dryRun, maxAgeMs, maxBytes, now }
+    return { removed, removedCount: removed.length, freedBytes, remainingBytes, remainingCount: remainingItems.length, skippedPinned, skippedPinnedCount: skippedPinned.length, dryRun, maxAgeMs, maxBytes, now }
   }
 }

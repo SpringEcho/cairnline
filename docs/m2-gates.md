@@ -114,3 +114,10 @@
 - `DshToolExposure` 新增 `extraDenyForAgent`：角色 deny 可覆盖 core 与 Cairnline 自有工具（e.g. cairnline_mission），普通渐进披露仍豁免 core/own；`MissionBudgetCoordinator.onChange` 在 bindSession 后触发，插件将其接到 `exposure.refreshAll()`，绑定角色后立即重算 restriction。
 - 证据：`tests/evaluator-isolation.test.js` 3/3；`evals/suites/m2-evaluator-isolation.mjs` 4/4 → `evals/reports/m2-evaluator-isolation.{json,md}`；全仓库测试 93/93。
 - **注意**：仅 DSH 可见工具层 deny-list，不是 OS/容器只读沙箱；只对 evaluation 角色生效；未注册的工具（bash/edit 等）不会出现在 deny 集合；artifact pin/auto-GC、并行 DAG/合并队列/HITL、ACP/CLI/容器 adapter、真实 DSH 宿主 + 实 provider 端到端仍未实现（详见 ADR-0027）。
+
+## M2 主体第十三片：ArtifactStore 引用钉住与 pin-aware GC（ADR-0028）
+
+- 新增 `<dir>/pins.json` 持久化 pin 元数据（owner/reason/pinnedAt/expiresAt）；`pin`/`unpin`/`isPinned`/`pins` API；重载后保留。
+- `delete` 对活跃 pin 返回 false（`force:true` 才删并清 pin）；`gc` 清理过期 pin、跳过活跃 pinned 工件（`skippedPinned`），年龄与字节配额只淘汰未 pinned 工件；字节配额统计包含 pinned 字节，pinned 超配额也不会被删；dry-run 正确计算含 pinned 的剩余字节。
+- 证据：`tests/artifact-pins.test.js` 4/4；`evals/suites/m2-artifact-pins.mjs` 4/4 → `evals/reports/m2-artifact-pins.{json,md}`；全仓库测试 97/97。
+- **注意**：尚未自动根据 MissionRuntime 活跃 checkpoint/evidence 设置或释放 pin，也未实现插件级自动定时 GC；结构化 compaction 后端、基础看板、真实 DSH 宿主 + 实 provider 强杀恢复端到端仍是 M2 收口缺口（详见 ADR-0028）。

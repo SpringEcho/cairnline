@@ -31,6 +31,7 @@
 | [0025](0025-mission-supervisor.md) | MissionSupervisor 调度 tick（orphan 恢复、预算恢复自动 resume、可选驱动） | Accepted |
 | [0026](0026-workflow-authorization.md) | cairnline_workflow 工具授权策略（角色化 action ACL，opt-in） | Accepted |
 | [0027](0027-evaluator-readonly-tool-isolation.md) | 评估器只读工具隔离（role-based deny set + 动态刷新） | Accepted |
+| [0028](0028-artifact-pinning.md) | ArtifactStore 引用钉住与 pin-aware GC | Accepted |
 
 ## 新增 ADR
 
