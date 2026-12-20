@@ -122,3 +122,9 @@
 - Supervisor start 前原子 mkdir(lockFile)+owner pid；EEXIST 返回 false 不启动 timer；stop 清除 timer 并释放锁，非持有者 stop 不影响他人锁；插件 autoStart 默认 `<dataDir>/mission/supervisor.lock`（可配置），仅 start 成功注册 ctx.effect 释放。
 - 证据：`tests/supervisor-lock.test.js` 2/2、`tests/supervisor-autostart.test.js` 2/2；全仓库测试 155/155。
 - 未实现：陈旧锁崩溃恢复/租约心跳；通用任务板/账本跨进程锁；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、完整并行修复端到端验收。
+
+### 第十八片：Supervisor 锁陈旧目录回收（ADR-0049）
+
+- `MissionSupervisor` 新增 `lockStaleMs=60000`；start 遇 EEXIST 且锁目录 mtime 超限视为陈旧，删除并重新获取；新鲜锁返回 false 尊重持有者。
+- 证据：`tests/supervisor-lock.test.js` 3/3；全仓库测试 156/156。
+- 未实现：租约心跳/主动续租；通用任务板/账本锁；自包含容器后端/执行/adapter、本地小模型随包嵌入、完整并行修复端到端验收。

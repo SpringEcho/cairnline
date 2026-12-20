@@ -28,6 +28,7 @@ export class MissionSupervisor {
     this.worktreeMaxAgeMs = Number.isFinite(options.worktreeMaxAgeMs) ? options.worktreeMaxAgeMs : 0
     this.deleteWorktreeBranches = options.deleteWorktreeBranches !== false
     this.lockFile = options.lockFile ?? null
+    this.lockStaleMs = Number.isFinite(options.lockStaleMs) ? options.lockStaleMs : 60000
     this._heldLock = null
     this._timer = null
   }
@@ -100,11 +101,21 @@ export class MissionSupervisor {
     if (this._timer) return false
     const lockFile = options.lockFile ?? this.lockFile
     if (lockFile) {
+      const resolved = path.resolve(lockFile)
       try {
-        fs.mkdirSync(path.dirname(path.resolve(lockFile)), { recursive: true })
-        fs.mkdirSync(path.resolve(lockFile))
-        fs.writeFileSync(path.join(path.resolve(lockFile), 'owner'), `${process.pid}\n`, 'utf8')
-        this._heldLock = path.resolve(lockFile)
+        fs.mkdirSync(path.dirname(resolved), { recursive: true })
+        try { fs.mkdirSync(resolved) } catch (error) {
+          if (error?.code !== 'EEXIST') throw error
+          // Stale-lock recovery: a crashed owner's lock directory older than
+          // lockStaleMs is reclaimed; a fresh lock is respected.
+          let stale = false
+          try { stale = Date.now() - fs.statSync(resolved).mtimeMs > this.lockStaleMs } catch { stale = false }
+          if (!stale) return false
+          fs.rmSync(resolved, { recursive: true, force: true })
+          fs.mkdirSync(resolved)
+        }
+        fs.writeFileSync(path.join(resolved, 'owner'), `${process.pid}\n`, 'utf8')
+        this._heldLock = resolved
       } catch (error) {
         if (error?.code === 'EEXIST') return false
         throw error

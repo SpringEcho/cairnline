@@ -52,6 +52,7 @@
 | [0046](0046-conflict-mission-linkage.md) | 冲突 escalation ↔ conflict mission 关联持久化与解决回写（M3 第十五片） | Accepted |
 | [0047](0047-plugin-supervisor-autostart.md) | 插件 opt-in supervisor 自动定时器 + 生命周期释放（M3 第十六片） | Accepted |
 | [0048](0048-supervisor-single-writer-lock.md) | MissionSupervisor 多实例单写者锁（M3 第十七片） | Accepted |
+| [0049](0049-supervisor-stale-lock-recovery.md) | Supervisor 锁陈旧目录回收（M3 第十八片） | Accepted |
 
 ## 新增 ADR
 

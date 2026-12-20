@@ -23,3 +23,12 @@ test('supervisor without lockFile has no filesystem lock and existing start/stop
   const rt = new MissionRuntime({ clock: () => Date.now() }); const s = new MissionSupervisor({ runtime: rt })
   assert.equal(s.start({ intervalMs: 1000 }), true); assert.equal(s.start({ intervalMs: 1000 }), false); assert.equal(s.stop(), true); assert.equal(s.stop(), false)
 })
+
+test('stale lock directory is reclaimed after lockStaleMs; fresh lock is respected', (t) => {
+  const dir = tmp(t); const lockFile = path.join(dir, 'mission', 'supervisor.lock'); const rt = new MissionRuntime({ clock: () => Date.now() })
+  fs.mkdirSync(lockFile, { recursive: true }); const old = new Date(Date.now() - 5000); fs.utimesSync(lockFile, old, old)
+  const a = new MissionSupervisor({ runtime: rt, lockFile, lockStaleMs: 50 })
+  assert.equal(a.start({ intervalMs: 1000 }), true); assert.equal(fs.existsSync(lockFile), true); a.stop()
+  fs.mkdirSync(lockFile, { recursive: true }); const fresh = new MissionSupervisor({ runtime: rt, lockFile, lockStaleMs: 60000 })
+  assert.equal(fresh.start({ intervalMs: 1000 }), false); assert.equal(fs.existsSync(lockFile), true); fs.rmSync(lockFile, { recursive: true, force: true })
+})
