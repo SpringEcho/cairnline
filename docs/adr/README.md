@@ -59,6 +59,7 @@
 | [0053](0053-dashboard-hitl-escalations.md) | Dashboard HITL 冲突升级视图 + 人工解决表单/端点（M3 第二十一片） | Accepted（已由 ADR-0054 加固） |
 | [0054](0054-security-consistency-hardening.md) | M3 P0 安全与一致性止血批次（CLI env 白名单、Dashboard CSRF/token、容器参数、状态语义、热重载 orphan） | Accepted |
 | [0055](0055-dispatch-lock-dashboard-cli.md) | 冲突任务派发纳入队列锁 + Dashboard CLI 挂载 MergeQueue（M3 P1 一致性续修） | Accepted |
+| [0056](0056-qemu-microvm-container-backend.md) | 自包含 QEMU microVM 容器后端（M3 第二十二片，真实执行 PASS） | Accepted（离线安装包打包仍待收口） |
 
 ## 新增 ADR
 

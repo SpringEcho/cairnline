@@ -164,3 +164,9 @@
 - `dispatchConflictTask` 纳入 queueFile 锁（持锁 QUEUE_LOCKED 不创建 mission，释放后成功）；`scripts/dashboard.mjs` 新增 --merge-queue-file/--repo-dir/--worktree-dir/--target-branch 并自动挂载 MergeQueue，HITL 表单带随机 token。
 - 证据：`tests/conflict-task-dispatch.test.js` 5/5；文档 ADR-0055。
 - 仍未解决：自包含容器运行时/真实执行验收（M3 硬阻塞）、通用任务板/账本实例锁、本地小模型随包嵌入、真实 conflict mission 驱动/HITL 通知。
+
+### 真实容器执行：QEMU microVM 容器后端（ADR-0056）
+
+- `src/mission/qemu-container.js`：QEMU 11.2 TCG + Alpine 3.25 minirootfs 临时 microVM（-nic none、无盘、256MB、initramfs 内存 rootfs、每 attempt 独立 guest）；`QemuContainerBackend.run` 注入 /init、/worker.sh、/input.json、/workspace，串口 marker 解析；`QemuContainerWorkerAdapter` 接入 MissionDriver；`scripts/provision-qemu-runtime.mjs` 下载并 SHA-256 校验 QEMU/Alpine 资产并静默安装到运行目录。
+- 实测：`scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime` 真实启动 QEMU microVM，Alpine 3.25.0 x86_64，nonLoopbackNics=0，MissionRuntime+MissionDriver 任务 completed、attempt settled、evidence=1 → **PASS 6/6 checks**，报告 `evals/reports/m3-qemu-container.{json,md}`；单测 `tests/qemu-container.test.js` 3/3。
+- 范围：QEMU microVM 不是 OCI/Docker 镜像；运行时资产不提交 git，由 provisioning 下载到运行目录（离线安装器/随包资产打包仍需收口）；guest worker 为 root（隔离在无盘无网络 VM 内）；容器内并行修复端到端/本地小模型/HITL/通用锁仍待做；0.3.0-beta 未发布。

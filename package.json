@@ -78,7 +78,9 @@
     "eval:merge-escalation": "node scripts/eval.mjs --suite evals/suites/m3-merge-escalation.mjs",
     "eval:escalation-task": "node scripts/eval.mjs --suite evals/suites/m3-escalation-task.mjs",
     "eval:conflict-task-dispatch": "node scripts/eval.mjs --suite evals/suites/m3-conflict-task-dispatch.mjs",
-    "smoke:parallel-repair": "node scripts/m3-parallel-repair-smoke.mjs --out evals/reports/m3-parallel-repair.json"
+    "smoke:parallel-repair": "node scripts/m3-parallel-repair-smoke.mjs --out evals/reports/m3-parallel-repair.json",
+    "smoke:qemu-container": "node scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime --out evals/reports/m3-qemu-container.json",
+    "provision:qemu-runtime": "node scripts/provision-qemu-runtime.mjs"
   },
   "keywords": [
     "deepseek-harness",
