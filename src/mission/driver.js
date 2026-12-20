@@ -32,6 +32,12 @@ export class MissionDriver {
     this.runtime = options.runtime
     this.effects = options.effects ?? options.runtime.effects
     this.clock = options.clock ?? options.runtime.clock ?? Date.now
+    this.proposalPipeline = options.proposalPipeline ?? null
+  }
+
+  _captureFailure(input) {
+    if (!this.proposalPipeline || typeof this.proposalPipeline.recordFailure !== 'function') return null
+    try { return this.proposalPipeline.recordFailure({ source: 'mission-driver', ...input }) } catch { return null }
   }
 
   /**
@@ -79,6 +85,7 @@ export class MissionDriver {
         workerErrors++
         const retryable = error?.classification !== 'permanent'
         this.runtime.failAttempt(attempt.id, { epoch: attempt.epoch, reason: error?.message ?? String(error), retryable, at: this.clock() })
+        this._captureFailure({ missionId, taskId: ready.id, attemptId: attempt.id, reason: error?.message ?? String(error), evidence: [{ ref: `attempt:${attempt.id}`, retryable, category: 'worker-error' }], targetVersion: worker.id ?? null, taskGoal: ready.goal })
         retries++
         trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, workerError: error?.message ?? String(error), retryable, durationMs: this.clock() - startedAt })
         continue
@@ -99,6 +106,7 @@ export class MissionDriver {
           attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? 'evaluator',
           verdict: 'fail', reason: `evaluator error: ${error?.message ?? String(error)}`, at: this.clock(), missionId,
         })
+        this._captureFailure({ missionId, taskId: ready.id, attemptId: attempt.id, reason: error?.message ?? String(error), evidence: [{ ref: `attempt:${attempt.id}`, category: 'evaluator-error' }], targetVersion: evaluator.id ?? null, taskGoal: ready.goal })
         evaluations++
         retries++
         trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, evaluatorError: error?.message ?? String(error), durationMs: this.clock() - startedAt })
@@ -111,7 +119,7 @@ export class MissionDriver {
         missionId,
       })
       evaluations++
-      if (normalizedVerdict !== 'pass') retries++
+      if (normalizedVerdict !== 'pass') { retries++; this._captureFailure({ missionId, taskId: ready.id, attemptId: attempt.id, reason: verdict?.reason ?? `evaluation verdict ${normalizedVerdict}`, evidence: verdict?.evidence ?? [], targetVersion: evaluator.id ?? null, taskGoal: ready.goal }) }
       trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, verdict: normalizedVerdict, evaluationId: evaluation.evaluationId, durationMs: this.clock() - startedAt })
     }
     const finalMission = this.runtime.getMission(missionId)
@@ -174,6 +182,7 @@ export class MissionDriver {
             workerErrors++
             const retryable = error?.classification !== 'permanent'
             this.runtime.failAttempt(attempt.id, { epoch: attempt.epoch, reason: error?.message ?? String(error), retryable, at: this.clock() })
+            this._captureFailure({ missionId, taskId: ready.id, attemptId: attempt.id, reason: error?.message ?? String(error), evidence: [{ ref: `attempt:${attempt.id}`, retryable, category: 'worker-error' }], targetVersion: worker.id ?? null, taskGoal: ready.goal })
             retries++
             trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, workerError: error?.message ?? String(error), retryable, durationMs: this.clock() - startedAt })
             return
@@ -190,6 +199,7 @@ export class MissionDriver {
               attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? 'evaluator',
               verdict: 'fail', reason: `evaluator error: ${error?.message ?? String(error)}`, at: this.clock(), missionId,
             })
+            this._captureFailure({ missionId, taskId: ready.id, attemptId: attempt.id, reason: error?.message ?? String(error), evidence: [{ ref: `attempt:${attempt.id}`, category: 'evaluator-error' }], targetVersion: evaluator.id ?? null, taskGoal: ready.goal })
             evaluations++; retries++
             trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, evaluatorError: error?.message ?? String(error), durationMs: this.clock() - startedAt })
             return
@@ -199,7 +209,7 @@ export class MissionDriver {
             attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? 'evaluator',
             verdict: normalizedVerdict, evidence: verdict?.evidence ?? [], reason: verdict?.reason ?? '', at: this.clock(), missionId,
           })
-          evaluations++; if (normalizedVerdict !== 'pass') retries++
+          evaluations++; if (normalizedVerdict !== 'pass') { retries++; this._captureFailure({ missionId, taskId: ready.id, attemptId: attempt.id, reason: verdict?.reason ?? `evaluation verdict ${normalizedVerdict}`, evidence: verdict?.evidence ?? [], targetVersion: evaluator.id ?? null, taskGoal: ready.goal }) }
           trace.push({ taskId: ready.id, attemptId: attempt.id, epoch: attempt.epoch, verdict: normalizedVerdict, evaluationId: evaluation.evaluationId, durationMs: this.clock() - startedAt })
           if (normalizedVerdict === 'pass' && options.mergeQueue && result?.output) {
             const ref = result.output.branch ?? result.output.commit

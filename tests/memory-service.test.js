@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { MemoryService, MEMORY_SENSITIVE_CODE, containsSensitive } from '../src/memory/memory-service.js'
 import { LocalHashEmbedding, cosineSimilarity, tokenize, ExternalEmbeddingAdapter, createEmbeddingService } from '../src/memory/embeddings.js'
+import { MemcoreBridge } from '../src/memory/memcore-bridge.js'
 
 const tmpDir = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-memory-')); t.after(() => { try { fs.rmSync(d, { recursive: true, force: true }) } catch {} }); return d }
 
@@ -42,4 +43,9 @@ test('TTL expiry, audited forget without content, consolidate merges duplicates/
   const local = new LocalHashEmbedding({ dimensions: 64 }); const v1 = local.embed('QEMU container isolation'); const v2 = local.embed('QEMU container isolation'); assert.equal(v1.length, 64); assert.equal(cosineSimilarity(v1, v2), 1); assert.ok(tokenize('中文 test').length > 0)
   const seen = []; const ext = new ExternalEmbeddingAdapter({ baseUrl: 'http://example.test/v1', model: 'embed-test', apiKey: 'k', fetchImpl: async (url, init) => { seen.push({ url, init }); return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ index: 0, embedding: [0.1, 0.2] }] }) } } }); assert.deepEqual(await ext.embed('hello'), [0.1, 0.2]); assert.equal(seen[0].url, 'http://example.test/v1/embeddings'); assert.equal(seen[0].init.headers.authorization, 'Bearer k')
   const svc = createEmbeddingService({ provider: 'local', local }); assert.equal((await svc.embed('x')).length, 64)
+})
+
+test('MemcoreBridge exports approved records read-only as JSONL and refuses sensitive manual records', async (t) => {
+  const dir = tmpDir(t); const m = new MemoryService({ file: path.join(dir, 'records.json'), clock: () => 1000 }); await m.remember({ scope: 'project', content: 'Use blue-green deployments with health checks', refs: ['doc:deploy'] }); await m.remember({ scope: 'global', content: 'pending global preference' }); const out = path.join(dir, 'memcore-export.jsonl'); const bridge = new MemcoreBridge({ memoryService: m, file: out }); const r = bridge.exportReadOnly({ file: out }); assert.equal(r.count, 1); const lines = fs.readFileSync(out, 'utf8').trim().split('\n').map((l) => JSON.parse(l)); assert.equal(lines.length, 1); assert.equal(lines[0].type, 'cairnline.memory.export.v1'); assert.equal(lines[0].readOnly, true); assert.equal(lines[0].record.content, 'Use blue-green deployments with health checks'); assert.deepEqual(lines[0].record.refs, ['doc:deploy']); assert.ok(!lines.some((l) => l.record.status === 'pending_review'))
+  m.records.push({ ...m.records[0], id: 'mem_manual_secret', content: 'AKIAABCDEFGHIJKLMNOP' }); assert.throws(() => bridge.exportReadOnly({ file: out }), (e) => e.code === MEMORY_SENSITIVE_CODE)
 })

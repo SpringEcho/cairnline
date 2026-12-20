@@ -2,6 +2,8 @@
 
 ## 0.4.0-alpha.0 — M4 start
 
+- **M4 tiered routing, memcore bridge, driver failure hook (ADR-0071/0072)**: TieredModelRouter strong/standard/cheap budget-aware degradation + tried trace + fail-closed budget/tiers (tests 3/3); MemcoreBridge read-only approved JSONL export with defensive secret rescan (memory tests 5/5); MissionDriver proposalPipeline captures worker/evaluator errors and failed verdicts as pending_review proposals (tests 2/2). Remaining: real llm/ledger wiring, memcore query, review UI/PR, baseline reports/CI gate wiring.
+
 - **M4 eval regression gate (ADR-0070)**: evaluateRegressionGate/assertRegressionGate baseline-vs-current thresholds, relative cost/latency/token thresholds, fail-closed on missing comparable metrics/insufficient samples, EVAL_REGRESSION_GATE_FAILED; tests 3/3. CI wiring/baseline reports pending.
 
 - **M4 Memory Service seam (ADR-0068)**: remember/recall/forget/consolidate/review/export/status; LocalHashEmbedding offline multilingual vectors + ExternalEmbeddingAdapter; secret scan rejects credentials with audit free of content; dedupe/near-neighbor, topic conflicts, global review gate, TTL; hybrid recall; durable records/audit; plugin ctx.cairnlineMemory; tests 4/4.

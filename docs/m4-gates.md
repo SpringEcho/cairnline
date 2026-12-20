@@ -38,3 +38,13 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 - `src/eval/regression-gate.js`：`evaluateRegressionGate({baseline,current,thresholds,minSamples})` / `assertRegressionGate`；成功率/恢复率绝对下降阈值，假完成绝对上升阈值，成本/工具错误/重试/延迟/token/人工干预相对比例阈值，securityLeaks 绝对 0 容忍；缺失指标 skipped、无可比指标或样本不足 fail-closed；失败抛 EVAL_REGRESSION_GATE_FAILED。
 - 证据：`tests/regression-gate.test.js` 3/3。
 - 尚未接入真实 CI workflow/eval 自动报告；尚未有完整 vanilla DSH vs Cairnline baseline 报告。
+
+### 第四片：模型分层路由与预算感知降级（ADR-0071）
+
+- `src/mission/model-tiers.js`：TieredModelRouter（strong/standard/cheap）；请求档不可用或 budget.pressure>=threshold 时向便宜档降级并记录 tried；allowDegradation:false 抛 MODEL_DEGRADATION_REQUIRED；budget.hardExceeded 抛 MODEL_BUDGET_BLOCKED；全不可用 MODEL_UNAVAILABLE。
+- 证据：`tests/model-tiers.test.js` 3/3。尚未接入真实 llm 执行/ledger 自动传 budget。
+
+### 第五片：memcore 只读导出桥 + MissionDriver 自动失败捕获（ADR-0072）
+
+- `src/memory/memcore-bridge.js`：MemcoreBridge.exportReadOnly 只读 JSONL 导出（approved 默认、pending 排除、二次敏感扫描、不写 memcore DB）；测试 memory-service 5/5。
+- `src/mission/driver.js`：MissionDriver({proposalPipeline}) 自动捕获 worker/evaluator error 与 verdict fail 为 pending_review 提案（applied=false，evidence/targetVersion/taskGoal）；测试 `tests/driver-proposal-hook.test.js` 2/2。

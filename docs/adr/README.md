@@ -74,6 +74,8 @@
 | [0068](0068-memory-service-local.md) | M4 Memory Service seam + 本地混合召回 + 敏感拒绝/审计 | Accepted |
 | [0069](0069-failure-proposal-pipeline.md) | M4 失败→提案流水线（人工评审，不自动生效） | Accepted |
 | [0070](0070-eval-regression-gate.md) | M4 评测回归门禁（基线对比 + 阈值 fail-closed） | Accepted |
+| [0071](0071-tiered-model-routing-degradation.md) | M4 模型分层路由与预算感知降级 | Accepted |
+| [0072](0072-memcore-bridge-driver-failure-hook.md) | memcore 只读导出桥 + MissionDriver 自动失败捕获 hook | Accepted |
 
 ## 新增 ADR
 
