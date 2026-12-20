@@ -37,3 +37,9 @@
 - `MissionDriver.runParallel` 支持 `mergeQueue`/`resolveMergeConflict`：pass 的 worker 输出 `output.branch`/`output.commit` 在全部 pipeline 收尾后自动入队并 drain；返回 `mergeResults`/`mergePending`；冲突不使 driver reject。
 - 证据：`tests/merge-persistence.test.js` 3/3；`evals/suites/m3-merge-persistence.mjs` 3/3 → `evals/reports/m3-merge-persistence.{json,md}`；全仓库测试 117/117。
 - 未实现：冲突任务自动编排/HITL、多进程 queueFile 单写者锁/幂等去重、容器后端、本地小模型/外部 API、非 DSH adapter、跨进程任务板锁。
+
+### 第四片：CliWorkerAdapter 非 DSH 外部 CLI worker（ADR-0035）
+
+- `CliWorkerAdapter`：spawn 外部 CLI，stdin + `CAIRNLINE_INPUT` 传 `{missionId,task,attempt,handoff}`；解析 JSON 信封/纯文本/空输出；非零退出 `CLI_EXIT_NONZERO`（transient 默认/permanentOnNonZero 可配）、超时 SIGKILL `CLI_TIMEOUT`、spawn 错误 permanent；可直接作为 `MissionDriver.runParallel`/`runUntilIdle` 的 worker。
+- 证据：`tests/cli-adapter.test.js` 4/4；`evals/suites/m3-cli-adapter.mjs` 4/4 → `evals/reports/m3-cli-adapter.{json,md}`；全仓库测试 121/121。
+- 未实现：ACP/HTTP/容器 adapter、能力声明/凭据透传/审批、CLI 参数投递与流式进度、容器后端、本地小模型/外部 API、多进程锁。

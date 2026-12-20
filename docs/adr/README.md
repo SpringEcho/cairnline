@@ -38,6 +38,7 @@
 | [0032](0032-parallel-dag-driver.md) | 并行 DAG MissionDriver（M3 第一片） | Accepted |
 | [0033](0033-worktree-merge-queue.md) | worktree 工人隔离 + MergeQueue 串行集成（M3 第二片） | Accepted |
 | [0034](0034-durable-merge-queue-auto-wiring.md) | MergeQueue 持久化 + 并行 Driver 自动入队（M3 第三片） | Accepted |
+| [0035](0035-cli-worker-adapter.md) | CliWorkerAdapter 非 DSH 外部 CLI worker（M3 第四片） | Accepted |
 
 ## 新增 ADR
 
