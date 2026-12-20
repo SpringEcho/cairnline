@@ -194,3 +194,9 @@
 - `QemuWorktreeWorkerAdapter`：每 attempt 独立 worktree → QEMU microVM 快照注入/guest 编辑/文件回传 → host commit branch/commit → MissionDriver.runParallel 自动 MergeQueue。`scripts/m3-qemu-parallel-repair-smoke.mjs`：4 个真实 QEMU microVM worker（a/b 独立文件、c/d shared.txt 冲突），concurrency=2，自动集成 + resolver 解决冲突。
 - 实测：**PASS 8/8 checks**（mission completed、maxConcurrent=2、4 独立 branch/commit、4 integrated、conflict resolved、merged files present、primary untouched、QEMU runtime available）；报告 `evals/reports/m3-qemu-parallel-repair.{json,md}`。
 - 仍未完成：本地小模型随包嵌入/真实推理、conflict mission 真实 driver 完成回写/HITL 通知、通用任务板/账本锁、另一台无缓存无网络干净机器从 release zip 验收、M3 重启续跑综合验收、0.3.0-beta。
+
+### 本地小模型运行时 + 真实推理（ADR-0061）
+
+- `LlamaCliModelAdapter`（src/mission/local-model.js）：调用随运行目录交付的 llama.cpp b13547 Win CPU 二进制 + TinyStories-260K GGUF，无网络/无 API key；status blocked 显式 `LOCAL_MODEL_UNAVAILABLE`；异步 chat 构造 llama-cli 参数、解析生成内容、超时/失败/空输出结构化错误；可注入 spawnImpl 单测。
+- `scripts/provision-local-model.mjs` SHA-256 固定下载并解压 llama.cpp 二进制与模型到运行目录（本机 D:/dsh/cairnline-runtime/local-model，资产不提交 git）；`scripts/m3-local-model-smoke.mjs` 真实推理 `Once upon a time` 24 tokens，输出非空且 greedy 两次一致，**PASS 5/5 checks**，报告 `evals/reports/m3-local-model.{json,md}`；单测 `tests/local-model.test.js` 3/3。
+- 说明：TinyStories-260K 是真实本地 GGUF 小模型，用于离线推理 smoke，不是指令跟随助手模型；外部 API 路径已有 ModelRouter/HttpModelAdapter 本地 HTTP 测试，真实外部 provider key 未配置。
