@@ -2,6 +2,8 @@
 
 ## 0.4.0-alpha.0 — M4 start
 
+- **M4 eval regression gate (ADR-0070)**: evaluateRegressionGate/assertRegressionGate baseline-vs-current thresholds, relative cost/latency/token thresholds, fail-closed on missing comparable metrics/insufficient samples, EVAL_REGRESSION_GATE_FAILED; tests 3/3. CI wiring/baseline reports pending.
+
 - **M4 Memory Service seam (ADR-0068)**: remember/recall/forget/consolidate/review/export/status; LocalHashEmbedding offline multilingual vectors + ExternalEmbeddingAdapter; secret scan rejects credentials with audit free of content; dedupe/near-neighbor, topic conflicts, global review gate, TTL; hybrid recall; durable records/audit; plugin ctx.cairnlineMemory; tests 4/4.
 - **M4 failure -> proposal pipeline (ADR-0069)**: classifyFailure taxonomy + draft proposals (eval-case/skill-draft/policy-rule/context-adjustment) with evidence+targetVersion; pending_review human accept/reject; accepted stays applied=false; persisted; plugin ctx.cairnlineProposals; tests 3/3.
 - M4 remaining documented in docs/m4-gates.md: neural local embedding/FTS5/sqlite-vec/memcore bridge, regression gate, auto failure capture + review UI, tiered model routing/degradation, policy docs/metric baselines, 3 external contributors.

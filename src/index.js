@@ -59,6 +59,7 @@ export { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE, createLocalModelRuntime
 export { MemoryService, MEMORY_SENSITIVE_CODE, containsSensitive } from './memory/memory-service.js'
 export { LocalHashEmbedding, ExternalEmbeddingAdapter, cosineSimilarity, tokenize, createEmbeddingService } from './memory/embeddings.js'
 export { ProposalPipeline, classifyFailure, proposalKindFor, FAILURE_CATEGORIES } from './learning/proposals.js'
+export { evaluateRegressionGate, assertRegressionGate, DEFAULT_REGRESSION_THRESHOLDS } from './eval/regression-gate.js'
 export { JsonlOutbox, HttpNotifier, CompositeNotifier } from './mission/notifier.js'
 export { acquireInstanceLock, readInstanceLock, INSTANCE_LOCKED_CODE } from './core/instance-lock.js'
 export { ModelRouter, MODEL_UNAVAILABLE_CODE } from './mission/model-router.js'

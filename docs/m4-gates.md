@@ -32,3 +32,9 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 - Model：模型分层路由与降级（tier selection、budget-aware degradation、健康检查/回退策略）；真实外部 provider 调用。
 - Policy/文档：完整政策页面、贡献指南/兼容矩阵/安全公告流程就绪；至少 3 个外部贡献者合入。
 - 全部目标指标基线对比（G1–G8 / M4 指标）。
+
+### 第三片：评测回归门禁（ADR-0070）
+
+- `src/eval/regression-gate.js`：`evaluateRegressionGate({baseline,current,thresholds,minSamples})` / `assertRegressionGate`；成功率/恢复率绝对下降阈值，假完成绝对上升阈值，成本/工具错误/重试/延迟/token/人工干预相对比例阈值，securityLeaks 绝对 0 容忍；缺失指标 skipped、无可比指标或样本不足 fail-closed；失败抛 EVAL_REGRESSION_GATE_FAILED。
+- 证据：`tests/regression-gate.test.js` 3/3。
+- 尚未接入真实 CI workflow/eval 自动报告；尚未有完整 vanilla DSH vs Cairnline baseline 报告。
