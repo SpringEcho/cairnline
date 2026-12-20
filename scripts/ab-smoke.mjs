@@ -68,16 +68,33 @@ function safeRemove(dir) {
 }
 
 const tempHome = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-ab-'))
-const childEnv = (extra = {}) => ({ ...process.env, DSH_HOME: tempHome, ...extra })
+const agentsHome = path.join(tempHome, 'agents-home')
+const childEnv = (extra = {}) => ({ ...process.env, DSH_HOME: tempHome, DSH_AGENTS_HOME: agentsHome, ...extra })
+
+// Deterministic skill set with long descriptions: measures gate G1 in an
+// isolated real DSH headless run without touching user skills.
+const seededSkills = [
+  ['data-pipeline', 'Build and repair data ingestion pipelines: schema validation, backfills, retries, idempotency, lineage checks, and cost-aware batch sizing for production datasets. '.repeat(3)],
+  ['release-notes', 'Draft release notes from merged changes: group by user impact, call out breaking changes, migration steps, rollback notes, and known issues in a crisp changelog style. '.repeat(3)],
+  ['db-migration', 'Plan safe database migrations: online DDL options, lock analysis, backfill batching, dual-write compatibility, verification queries, and rollback or roll-forward procedures. '.repeat(3)],
+  ['ui-review', 'Review interface screenshots against hierarchy, spacing, contrast, focus states, empty states, error states, and mobile breakpoints; return prioritized actionable findings. '.repeat(3)],
+  ['perf-audit', 'Audit runtime performance: identify hot paths, allocations, blocking I/O, cache misses, and N+1 queries; propose measurable experiments and guardrails before optimizing. '.repeat(3)],
+  ['chinese-writer', '润色中文技术文档与产品文案：统一术语、消除歧义、调整句式节奏、保留原意与事实，不编造数字或引用，并指出仍然存在的逻辑缺口。'.repeat(4)],
+]
+for (const [name, description] of seededSkills) {
+  const dir = path.join(tempHome, 'skills', name)
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\n---\n\n# ${name}\n\nLoad this skill when the task matches its description. This body is intentionally short; the long description above is the compaction target.\n`, 'utf8')
+}
 function runDsh(argv, extraEnv = {}, timeout = 120000) {
-  return spawnSync(nodeExe, [dshBin, ...argv], { env: childEnv(extraEnv), encoding: 'utf8', timeout, maxBuffer: 16 * 1024 * 1024 })
+  return spawnSync(nodeExe, [dshBin, ...argv], { cwd: tempHome, env: childEnv(extraEnv), encoding: 'utf8', timeout, maxBuffer: 16 * 1024 * 1024 })
 }
 
 // Async variant for calls that need the in-process mock LLM server to keep
 // serving HTTP while the child runs. spawnSync would block this event loop.
 function runDshAsync(argv, extraEnv = {}, timeout = 120000) {
   return new Promise((resolve) => {
-    const child = spawn(nodeExe, [dshBin, ...argv], { env: childEnv(extraEnv), stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(nodeExe, [dshBin, ...argv], { cwd: tempHome, env: childEnv(extraEnv), stdio: ['ignore', 'pipe', 'pipe'] })
     let stdout = ''
     let stderr = ''
     let settled = false
@@ -119,15 +136,26 @@ try {
     const startedAt = Date.now()
     const run = await runDshAsync(['--profile', profile, 'Reply with hello.'], { DEEPSEEK_BASE_URL: `${server.baseURL}/v1`, DEEPSEEK_API_KEY: 'mock-key' }, 120000)
     const newSessions = walk(path.join(tempHome, 'sessions')).filter((f) => !before.has(f) && f.endsWith('.jsonl.zstd'))
-    if (run.status !== 0) return { exitCode: run.status, stdout: (run.stdout || '').trim(), stderrTail: (run.stderr || '').slice(-800), toolsCount: 0, schemaTokens: 0, toolNames: [] }
+    if (run.status !== 0) return { exitCode: run.status, stdout: (run.stdout || '').trim(), stderrTail: (run.stderr || '').slice(-800), toolsCount: 0, schemaTokens: 0, toolNames: [], skillCatalogMessages: 0, skillCatalogSkills: 0, skillCatalogTokens: 0 }
     const sessionFile = newSessions.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0]
     let tools = []
     let events = []
+    let skillCatalogMessages = 0
+    let skillCatalogSkills = 0
+    let skillCatalogTokens = 0
     if (sessionFile) {
       const text = zlib.zstdDecompressSync(fs.readFileSync(sessionFile)).toString('utf8')
       events = text.split('\n').filter(Boolean).map((line) => JSON.parse(line))
       const header = events.find((event) => event.type === 'request/header')
       tools = header?.data?.header?.tools ?? []
+      for (const event of events) {
+        if (event.type !== 'user/message' || event.data?.source?.kind !== 'skill-catalog') continue
+        skillCatalogMessages++
+        skillCatalogSkills += Array.isArray(event.data.source.entries) ? event.data.source.entries.length : 0
+        for (const block of event.data.content ?? []) {
+          if (block?.type === 'text' && typeof block.text === 'string') skillCatalogTokens += estimator.estimateText(block.text)
+        }
+      }
     }
     const ledgerPath = path.join(tempHome, 'cairnline', 'ledger', 'events.jsonl')
     let ledger = null
@@ -146,6 +174,9 @@ try {
       toolsCount: tools.length,
       schemaTokens: estimator.estimateTools(tools),
       toolNames: tools.map((tool) => tool.name).sort(),
+      skillCatalogMessages,
+      skillCatalogSkills,
+      skillCatalogTokens,
       ledger,
     }
   }
@@ -162,6 +193,8 @@ try {
       toolsCount: cairnline.toolsCount - vanilla.toolsCount,
       schemaTokens: cairnline.schemaTokens - vanilla.schemaTokens,
       schemaTokensReductionPct: vanilla.schemaTokens > 0 ? Number(((1 - cairnline.schemaTokens / vanilla.schemaTokens) * 100).toFixed(1)) : null,
+      skillCatalogTokens: cairnline.skillCatalogTokens - vanilla.skillCatalogTokens,
+      skillCatalogTokensReductionPct: vanilla.skillCatalogTokens > 0 ? Number(((1 - cairnline.skillCatalogTokens / vanilla.skillCatalogTokens) * 100).toFixed(1)) : null,
     },
     caveat: 'Short headless profile with a mock provider. It verifies the harness and a narrow tool-surface delta only; it does not satisfy M2 gate G3 (real vanilla DSH A/B with long auto-review sessions).',
   }
@@ -174,12 +207,13 @@ try {
     `- DSH: ${dshVersion}; Node: ${process.version}; provider: loopback mock LLM`,
     `- task: "${report.task}"`,
     '',
-    '| Variant | Exit | Resident tools | Estimated schema tokens | Session events | Ledger |',
-    '|---|---:|---:|---:|---:|---|',
-    `| vanilla DSH | ${vanilla.exitCode} | ${vanilla.toolsCount} | ${vanilla.schemaTokens} | ${vanilla.sessionEvents} | — |`,
-    `| DSH + Cairnline | ${cairnline.exitCode} | ${cairnline.toolsCount} | ${cairnline.schemaTokens} | ${cairnline.sessionEvents} | ${cairnline.ledger ? `${cairnline.ledger.reserved} reserved / ${cairnline.ledger.settled} settled` : 'none'} |`,
+    '| Variant | Exit | Resident tools | Estimated schema tokens | Skill catalog messages / skills / est. tokens | Session events | Ledger |',
+    '|---|---:|---:|---:|---|---:|---|',
+    `| vanilla DSH | ${vanilla.exitCode} | ${vanilla.toolsCount} | ${vanilla.schemaTokens} | ${vanilla.skillCatalogMessages} / ${vanilla.skillCatalogSkills} / ${vanilla.skillCatalogTokens} | ${vanilla.sessionEvents} | — |`,
+    `| DSH + Cairnline | ${cairnline.exitCode} | ${cairnline.toolsCount} | ${cairnline.schemaTokens} | ${cairnline.skillCatalogMessages} / ${cairnline.skillCatalogSkills} / ${cairnline.skillCatalogTokens} | ${cairnline.sessionEvents} | ${cairnline.ledger ? `${cairnline.ledger.reserved} reserved / ${cairnline.ledger.settled} settled` : 'none'} |`,
     '',
     `Delta: ${report.delta.toolsCount} tools, ${report.delta.schemaTokens} estimated schema tokens (${report.delta.schemaTokensReductionPct}% reduction).`,
+    `Skill catalog delta: ${report.delta.skillCatalogTokens} estimated tokens (${report.delta.skillCatalogTokensReductionPct}% reduction) from a seeded ${seededSkills.length}-skill set with long descriptions.`,
     '',
     `> ${report.caveat}`,
     '',

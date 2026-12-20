@@ -15,6 +15,7 @@ import { PolicyEngine } from './policy/engine.js'
 import { GrantStore } from './policy/grants.js'
 import { normalizeConfig, DEFAULT_CORE_TOOLS } from './config.js'
 import { DshToolExposure } from './runtime/dsh-tool-exposure.js'
+import { compactSkillCatalogMessages } from './context/skill-catalog.js'
 
 export const name = 'cairnline'
 export const inject = ['tools']
@@ -27,6 +28,7 @@ export { PriceTable } from './budget/pricing.js'
 export { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount } from './context/tokenizer.js'
 export { selectToolsForQuery, searchTools, queryTerms } from './context/tool-catalog.js'
 export { compactSkillCatalog, selectSkills, renderCompactSkillIndex } from './context/skills.js'
+export { compactSkillCatalogMessages, renderCompactSkillCatalogText } from './context/skill-catalog.js'
 export { checkUrl, checkUrlStatic, classifyIp, classifyIPv4, classifyIPv6, expandIPv6 } from './policy/ssrf.js'
 export { PolicyEngine, ruleMatches } from './policy/engine.js'
 export { GrantStore } from './policy/grants.js'
@@ -196,6 +198,20 @@ export function apply(ctx, rawConfig = {}) {
   toolDefinitions(ctx, { ledger, exposure, config })
   if (config.context.progressiveTools) {
     exposure.install()
+  }
+
+  // M2 gate G1: compact newly published skill catalogs on their way into the
+  // step. Prepend so this listener wraps the built-in tool-skill listener and
+  // sees the final decision (same pattern as reminder plugins).
+  if (config.context.compactSkillCatalog) {
+    ctx.on('agent/pre-step', async (_payload, next) => {
+      const decision = await next()
+      if (!decision || decision.kind === 'reject' || !Array.isArray(decision.messages)) return decision
+      const messages = compactSkillCatalogMessages(decision.messages, {
+        maxDescriptionLength: config.context.skillCatalogMaxDescriptionLength,
+      })
+      return messages === decision.messages ? decision : { ...decision, messages }
+    }, { prepend: true })
   }
 
   const pendingAsks = new Map()

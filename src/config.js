@@ -61,6 +61,10 @@ export function defaultConfig() {
       progressiveTools: true,
       coreTools: [...DEFAULT_CORE_TOOLS],
       searchLimit: 8,
+      // M2 gate G1: shorten the model-visible skill catalog text while keeping
+      // the built-in skill tool and on-demand body loading unchanged.
+      compactSkillCatalog: true,
+      skillCatalogMaxDescriptionLength: 96,
     },
   }
 }

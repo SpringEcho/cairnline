@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中（仅门禁仪表）。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、CJK 感知 token 计量、fail-open 工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md)，原 M1 退出标准中尚未达成的四项——skill 目录接线、精确 tokenizer/≤3% 误差验收、真实 vanilla DSH A/B 基线（含 ≥40 万 token 长会话 + auto-review）与成本账——是 **M2 强制门禁**，不计为已完成。当前门禁状态与证据见 [docs/m2-gates.md](docs/m2-gates.md)；目前没有任何门禁被宣告通过。G1–G8 尚未达成。
+> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、CJK 感知 token 计量、fail-open 工具渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。按 [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md)，G1 技能目录压缩已有本地 DSH 证据（种子技能集目录 1150 → 396 估算 token；按需加载已验证）待评审；精确 tokenizer/≤3% 误差验收、真实 vanilla DSH A/B 基线（含 ≥40 万 token 长会话 + auto-review）与成本账仍是 **M2 强制门禁**，不计为已完成。当前门禁状态见 [docs/m2-gates.md](docs/m2-gates.md)。G1–G8 尚未达成。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -79,11 +79,11 @@ M1 / M1.1 实际交付（有测试与离线夹具验证；不等于 G1–G8 已�
 
 - **预算账本**——JSONL 事件日志 + SQLite 投影；每次 LLM 流在派发前预留、按提供方用量结算。**默认 `budget.mode: advisory`：账本照常记录并显示限额/压力，但不拦截模型流。** 需要硬上限时显式设 `budget.mode: enforce`；此时对话账户 `session:<id>` 是总信封，辅助调用（`auto-review`、`session-title` 等）记入子账户 `session:<id>:aux`（默认子限额为主限额的 20%）并上卷到总额。硬上限（仅 enforce 模式）只在 LLM 预留处拦截；恢复靠 `scripts/budget-admin.mjs` 人工调限后重载。默认 `tokensIn 100M / tokensOut 2M`（应急值）；`costMicros` 默认未配置价目表时不生效，`wallMs` 在 M1.1 仅展示。工具：`cairnline_budget`。
 - **CJK 感知的 token 计量**——内建的是*估算器*（CJK 约 1 token/字，其余约 4 字符/token），支持可插拔 tokenizer 适配器与用量校准。**默认不带精确 tokenizer**，≤3% 误差目标尚未测量；提供方用量仍是记账真值。
-- **工具渐进披露**——核心工具保留可见；其余已观测工具用 fail-open deny-list 隐藏（host ∪ agent 作用域目录并集，`tools/change` 刷新）——这是 live 热加载时 allow-list 用残缺目录把 115 个工具砍到 4 个之后的事故修复。隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活。隔离 headless profile 中常驻工具 27→22、估算 schema token 5583→4360，属窄验证不是总体基准。skill 目录压缩仍只是库函数。
+- **工具与技能渐进披露**——核心工具保留可见；其余已观测工具用 fail-open deny-list 隐藏（host ∪ agent 作用域目录并集，`tools/change` 刷新）——这是 live 热加载时 allow-list 用残缺目录把 115 个工具砍到 4 个之后的事故修复。隐藏工具用 `cairnline_tool_search` 搜索、`cairnline_tool_activate` 激活。隔离 headless profile 中常驻工具 27→22、估算 schema token 5583→4360，属窄验证不是总体基准。技能目录消息在 prepend `agent/pre-step` 监听器中压缩（`src/context/skill-catalog.js`：名称 + 96 字短描述；`source.entries` 与按需 `skill` 加载不变）；种子技能集隔离 DSH 实测目录 1150→396 估算 token（−65.6%），按需加载正文已验证。
 - **策略引擎 + 审批记忆**——对工具名与参数的 `allow` / `ask` / `deny` 规则；`allowed-once` 批准会变成持久 grant（会话 + 精确参数摘要 + TTL + 次数）；可撤销；`deny` 不能被授权绕过。
 - **SSRF 守卫**——拦截私网、回环、链路本地、元数据与保留地址（IPv4、IPv6、数字形式、过渡形式、本地/内网主机名、非 HTTP(S) 协议），可选 DNS 解析并检查每个地址。
 
-alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；skill 目录压缩仅库级，已转入 M2 门禁；缺精确 tokenizer/≤3% 验收，已转入 M2 门禁；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；没有真实 vanilla DSH A/B 轨迹基准，已列为 M2 门禁。
+alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010 收口为 **M1.1 usable（部分范围）**；skill 目录压缩已接线并有本地 G1 证据，待评审确认“top-k”口径；缺精确 tokenizer/≤3% 验收，已转入 M2 门禁；预算是按会话而非 mission，`costMicros`/`wallMs` 默认不是硬上限；重定向跳未逐跳复检；没有真实 vanilla DSH A/B 轨迹基准，已列为 M2 门禁。
 
 ## 路线图
 

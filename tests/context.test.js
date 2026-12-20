@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { TokenEstimator, UsageCalibrator, cjkAwareCount, naiveCount, isCjkCodePoint } from '../src/context/tokenizer.js'
 import { searchTools, selectToolsForQuery, queryTerms, activeToolEntries } from '../src/context/tool-catalog.js'
 import { compactSkillCatalog, selectSkills, renderCompactSkillIndex } from '../src/context/skills.js'
+import { compactSkillCatalogMessages, renderCompactSkillCatalogText } from '../src/context/skill-catalog.js'
 
 test('cjkAwareCount charges CJK characters far above chars/4 and keeps ASCII reasonable', () => {
   const zh = '持久任务运行时'
@@ -103,4 +104,37 @@ test('skill helpers compact descriptions and rank by task query', () => {
   const index = renderCompactSkillIndex(skills, { maxDescriptionLength: 16 })
   assert.ok(index.includes('- godot-dev: '))
   assert.ok(!index.includes(long))
+})
+
+test('skill catalog messages are compacted without touching source entries or non-catalog messages', () => {
+  const long = '这是一段很长的技能描述，用于测试技能目录压缩。'.repeat(40)
+  const entries = [
+    { name: 'alpha-skill', description: long },
+    { name: 'beta-skill', description: 'A short English description for a beta skill.' },
+  ]
+  const originalText = `<system-reminder>\n<available_skills>\n- alpha-skill: ${long}\n- beta-skill: ${entries[1].description}\n</available_skills>\n</system-reminder>`
+  const catalog = { id: 'm1', role: 'user', content: [{ type: 'text', text: originalText }], source: { kind: 'skill-catalog', form: 'catalog', entries } }
+  const other = { id: 'm2', role: 'user', content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }
+  const messages = [other, catalog]
+  const out = compactSkillCatalogMessages(messages, { maxDescriptionLength: 40 })
+  assert.notEqual(out, messages)
+  assert.equal(out[0], other)
+  assert.notEqual(out[1], catalog)
+  assert.equal(out[1].id, catalog.id)
+  assert.equal(out[1].source, catalog.source, 'source metadata/entries stay intact for digest and loading')
+  const text = out[1].content[0].text
+  assert.ok(text.includes('<available_skills>'))
+  assert.ok(text.includes('- alpha-skill: '))
+  assert.ok(text.includes('- beta-skill: A short English description'))
+  assert.ok(!text.includes(long), 'full long description is not model-visible')
+  assert.ok(text.length < originalText.length)
+  // Same input twice stays stable; non-catalog-only decisions keep identity.
+  assert.deepEqual(compactSkillCatalogMessages(out, { maxDescriptionLength: 40 }), out)
+  const untouched = compactSkillCatalogMessages([other], { maxDescriptionLength: 40 })
+  assert.equal(untouched[0], other)
+  assert.equal(untouched, untouched)
+  // Empty catalogs and renders that would not shrink stay untouched.
+  assert.match(renderCompactSkillCatalogText(entries, { maxDescriptionLength: 40, incomplete: true }), /incomplete/)
+  const emptyCatalog = { ...catalog, source: { kind: 'skill-catalog', form: 'catalog', entries: [] } }
+  assert.equal(compactSkillCatalogMessages([emptyCatalog], { maxDescriptionLength: 40 })[0], emptyCatalog)
 })
