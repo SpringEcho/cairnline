@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-20T13:36:09.874Z",
+  "kind": "M3 container parallel repair acceptance: 4 real QEMU microVM workers + per-attempt worktrees + auto MergeQueue + conflict resolver",
+  "pass": true,
+  "checks": {
+    "qemuRuntimeAvailable": true,
+    "fourMicroVmWorkersCompleted": true,
+    "boundedParallelismObserved": true,
+    "fourIndependentCommitsAndBranches": true,
+    "autoMergeQueueIntegratedFour": true,
+    "conflictResolved": true,
+    "mergedFilesPresent": true,
+    "primaryWorktreeUntouched": true
+  },
+  "runtimeDir": "D:/dsh/cairnline-runtime/qemu-offline-bundle",
+  "parallel": {
+    "missionId": "qemu-parallel-repair",
+    "status": "completed",
+    "steps": 4,
+    "maxConcurrent": 2,
+    "branches": [
+      "cairnline/wt-att_153185d8fce54deeac10",
+      "cairnline/wt-att_25344df974ec4d989b02",
+      "cairnline/wt-att_4b76d20378314931977d",
+      "cairnline/wt-att_f72eb42376114ee4a570"
+    ],
+    "mergeResults": [
+      {
+        "id": "a:att_153185d8fce54deeac10",
+        "status": "merged",
+        "resolvedConflicts": []
+      },
+      {
+        "id": "b:att_25344df974ec4d989b02",
+        "status": "merged",
+        "resolvedConflicts": []
+      },
+      {
+        "id": "c:att_4b76d20378314931977d",
+        "status": "merged",
+        "resolvedConflicts": []
+      },
+      {
+        "id": "d:att_f72eb42376114ee4a570",
+        "status": "merged",
+        "resolvedConflicts": [
+          "shared.txt"
+        ]
+      }
+    ],
+    "conflictCalls": [
+      {
+        "item": "d:att_f72eb42376114ee4a570",
+        "conflicts": [
+          "shared.txt"
+        ]
+      }
+    ],
+    "integrationHead": "0e210f85e1fbd032329b76b7b567bf389726937f",
+    "integratedCount": 4
+  },
+  "caveat": "Real QEMU TCG microVMs (no Docker/WSL/admin, no disk, -nic none); guest worker script is deterministic (no LLM)."
+}

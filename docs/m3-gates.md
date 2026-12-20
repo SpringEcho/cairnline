@@ -188,3 +188,9 @@
 - `collectWorktreeFiles`/`applyWorktreeFiles` + `QemuContainerWorkerAdapter({syncWorktree})`：worktree 文本快照注入 guest `/workspace`（跳过 .git/node_modules/二进制/超限），guest JSON envelope 返回 files，仅 syncWorktree:true 回写且拒绝路径逃逸；修复 workspace 目录 cpio 注入。
 - 实测：`smoke:qemu-worktree` 真实 QEMU guest 读写 worktree 快照并回写共享文件/新文件 → **PASS 4/4**，报告 `evals/reports/m3-qemu-worktree.{json,md}`；单测 `tests/qemu-container.test.js` 6/6。
 - 仍未完成：容器版并行修复自动提交/分支回传 + MergeQueue 端到端、本地小模型随包嵌入/真实推理、HITL 自动通知、通用任务板/账本锁、另一台干净机器从发行件验收、M3 重启综合验收、0.3.0-beta。
+
+### 容器版并行修复端到端验收（ADR-0060）
+
+- `QemuWorktreeWorkerAdapter`：每 attempt 独立 worktree → QEMU microVM 快照注入/guest 编辑/文件回传 → host commit branch/commit → MissionDriver.runParallel 自动 MergeQueue。`scripts/m3-qemu-parallel-repair-smoke.mjs`：4 个真实 QEMU microVM worker（a/b 独立文件、c/d shared.txt 冲突），concurrency=2，自动集成 + resolver 解决冲突。
+- 实测：**PASS 8/8 checks**（mission completed、maxConcurrent=2、4 独立 branch/commit、4 integrated、conflict resolved、merged files present、primary untouched、QEMU runtime available）；报告 `evals/reports/m3-qemu-parallel-repair.{json,md}`。
+- 仍未完成：本地小模型随包嵌入/真实推理、conflict mission 真实 driver 完成回写/HITL 通知、通用任务板/账本锁、另一台无缓存无网络干净机器从 release zip 验收、M3 重启续跑综合验收、0.3.0-beta。

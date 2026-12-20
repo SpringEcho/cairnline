@@ -63,6 +63,7 @@
 | [0057](0057-qemu-offline-runtime-bundle.md) | QEMU 离线运行时 bundle + 校验（M3 容器交付收口第一步） | Accepted |
 | [0058](0058-qemu-release-zip-artifact.md) | QEMU 运行时离线发布 zip 产物 + 解压后 smoke（M3 容器交付收口） | Accepted |
 | [0059](0059-qemu-worktree-roundtrip.md) | QEMU microVM worktree 快照输入 + guest 文件回传（M3 容器工作区闭环） | Accepted |
+| [0060](0060-container-parallel-repair-acceptance.md) | QEMU microVM 容器版并行修复端到端验收（M3 退出标准） | Accepted |
 
 ## 新增 ADR
 

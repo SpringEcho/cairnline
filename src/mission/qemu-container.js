@@ -186,3 +186,29 @@ export class QemuContainerWorkerAdapter {
     return { output: parsed ?? (trimmed || null), handoff: null, checkpoint: null, raw: r }
   }
 }
+
+/**
+ * Bridges per-attempt worktrees with the QEMU microVM container worker:
+ * create worktree -> inject snapshot -> run guest -> sync returned files ->
+ * commit host worktree branch -> return {output:{...,branch,commit}} so
+ * MissionDriver.runParallel({mergeQueue}) can auto-enqueue the branch.
+ */
+export class QemuWorktreeWorkerAdapter {
+  constructor(options = {}) {
+    if (!options.backend) throw new TypeError('QemuWorktreeWorkerAdapter requires backend')
+    if (typeof options.script !== 'string' || !options.script) throw new TypeError('QemuWorktreeWorkerAdapter requires script')
+    if (!options.worktreeManager || typeof options.worktreeManager.create !== 'function' || typeof options.worktreeManager.commitWorktree !== 'function') throw new TypeError('QemuWorktreeWorkerAdapter requires worktreeManager')
+    this.backend = options.backend; this.script = options.script; this.worktreeManager = options.worktreeManager
+    this.baseRef = options.baseRef ?? 'HEAD'; this.id = options.id ?? 'qemu-worktree-worker'
+  }
+  async run(input = {}) {
+    const taskId = String(input.task?.id ?? 'task'); const attemptId = String(input.attempt?.id ?? `${taskId}-${Date.now()}`)
+    const wt = this.worktreeManager.create({ taskId, attemptId, baseRef: this.baseRef })
+    const inner = new QemuContainerWorkerAdapter({ backend: this.backend, script: this.script, syncWorktree: true })
+    const result = await inner.run({ worktreePath: wt.path, task: { id: taskId, goal: input.task?.goal ?? '' }, attempt: { id: attemptId, epoch: input.attempt?.epoch ?? null }, missionId: input.missionId, handoff: input.handoff })
+    const committed = this.worktreeManager.commitWorktree(wt.path, `qemu container ${taskId}`)
+    const output = result.output && typeof result.output === 'object' && !Array.isArray(result.output) ? { ...result.output } : { value: result.output }
+    output.branch = committed.branch; output.commit = committed.commit; output.worktreePath = wt.path
+    return { output, handoff: result.handoff, checkpoint: result.checkpoint }
+  }
+}
