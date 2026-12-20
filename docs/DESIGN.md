@@ -784,4 +784,4 @@ cairnline:
 
 ---
 
-*本文档为 M0 冻结版（Frozen v1.0），不含实现代码；§14 的 M1/M2 退出标准与 §19 为后续经 ADR-0010 及后续 ADR 校准的实施注记。M0 已完成：设计冻结、命名定案（Cairnline）、ADR-0001..0008、公开仓库与治理文档。M1 已按 ADR-0010 收口为 M1.1 usable（`0.1.1-alpha.0`，部分范围）；M2 进行中：G1–G4 已按声明范围通过（ADR-0013/0014/0015），Mission Runtime 第一片（持久状态机/评估/恢复，ADR-0016）已实现；下一步是真实 worker/evaluator 适配器、Effect Ledger 与 handoff/context 重建。*
+*本文档为 M0 冻结版（Frozen v1.0），不含实现代码；§14 的 M1/M2 退出标准与 §19 为后续经 ADR-0010 及后续 ADR 校准的实施注记。M0 已完成：设计冻结、命名定案（Cairnline）、ADR-0001..0008、公开仓库与治理文档。M1 已按 ADR-0010 收口为 M1.1 usable（`0.1.1-alpha.0`，部分范围）；M2 已按声明范围收口为 `0.2.0-alpha.0`（ADR-0031，验收报告 docs/m2-acceptance.md）：G1–G4 按声明范围通过，Mission Runtime ADR-0016–0031 已实现，真实 DSH headless 宿主强杀恢复 smoke PASS 9/9、falseCompletionRate=0。*

@@ -1,6 +1,6 @@
 {
   "name": "@cairnline/bundle",
-  "version": "0.1.1-alpha.0",
+  "version": "0.2.0-alpha.0",
   "description": "Cairnline — a durable mission runtime for DeepSeek Harness: M1 quick wins (budget ledger, CJK-aware token accounting, progressive tool disclosure, policy grants, SSRF guard, eval harness).",
   "license": "MIT",
   "type": "module",
@@ -63,7 +63,8 @@
     "eval:artifact-pins": "node scripts/eval.mjs --suite evals/suites/m2-artifact-pins.mjs",
     "eval:structured-compaction": "node scripts/eval.mjs --suite evals/suites/m2-structured-compaction.mjs",
     "eval:dashboard": "node scripts/eval.mjs --suite evals/suites/m2-dashboard.mjs",
-    "dashboard": "node scripts/dashboard.mjs"
+    "dashboard": "node scripts/dashboard.mjs",
+    "smoke:host-recovery": "node scripts/m2-recovery-smoke.mjs --out evals/reports/m2-host-recovery.json"
   },
   "keywords": [
     "deepseek-harness",

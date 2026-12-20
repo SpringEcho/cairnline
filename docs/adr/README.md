@@ -34,6 +34,7 @@
 | [0028](0028-artifact-pinning.md) | ArtifactStore 引用钉住与 pin-aware GC | Accepted |
 | [0029](0029-structured-compaction-digest.md) | 结构化 Compaction 摘要后端（确定性、预算受限） | Accepted |
 | [0030](0030-basic-dashboard.md) | 基础看板（只读本地 Dashboard + CLI） | Accepted |
+| [0031](0031-host-recovery-acceptance.md) | 真实 DSH 宿主强杀恢复验收与 M2 收口 | Accepted |
 
 ## 新增 ADR
 

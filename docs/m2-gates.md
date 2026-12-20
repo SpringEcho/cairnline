@@ -133,3 +133,10 @@
 - `src/ui/dashboard.js`：`buildDashboardState`（missions/tasks/attempts/evaluations、ledger accounts、role bindings、counts）、`renderDashboardHtml`（服务端 HTML、5s meta refresh、无外部资源、escapeHtml 防注入）、`createDashboardServer`（localhost 只读 GET/HEAD：`/` HTML、`/api/state` JSON、404/405、no-store、close）；`scripts/dashboard.mjs --data-dir <dir> [--host] [--port]` 从 mission/ledger JSONL 重建并打印地址。
 - 证据：`tests/mission-dashboard.test.js` 3/3；`evals/suites/m2-dashboard.mjs` 4/4 → `evals/reports/m2-dashboard.{json,md}`；全仓库测试 104/104。
 - **范围**：独立本地只读服务/CLI，尚未嵌入 DSH Web client slot；无认证/写操作/事件推送；artifact 元数据/原始事件时间线未展示；真实 DSH 宿主 + 实 provider 强杀恢复端到端仍待做。
+
+## M2 主体第十六片 / 收口：启动自动恢复 + 真实 Host 强杀恢复验收（ADR-0031）
+
+- `mission.autoRecoverOnStart` 默认 true；插件 `apply` 构造 MissionRuntime 后立即 `recoverOrphans({now:Date.now()})`（仅过期租约；异常隔离；可配置 false 关闭）。
+- `scripts/m2-recovery-smoke.mjs`：临时 DSH_HOME + headless profile + 真实 `dsh plugin add` 本地 bundle + 确定性回环 Messages provider；真实 `cairnline_workflow` create/plan/arm/start/claim(ttl 800ms) 后 SIGKILL Host #1；等待租约过期，Host #2 启动由插件自动回收 orphan，再真实工具调用 claim(epoch2)/submit/evaluate(pass+evidence)/status；结果 **PASS 9/9 checks**、mission events 13、falseCompletionRate=0、evidenceCount=1；报告 `evals/reports/m2-host-recovery.{json,md}`。
+- 证据：`tests/startup-recovery.test.js` 2/2；全仓库测试 106/106；M2 验收报告 `docs/m2-acceptance.md`；版本升至 `0.2.0-alpha.0`。
+- 遗留（不阻塞声明范围收口）：真实 Host smoke 用脚本化 provider 非真实 API；compaction 摘要未注册 DSH CompactionEngine seam、看板未嵌入 DSH Web slot；supervisor timer 不自动启动/无单写者锁；无自动提额/重试策略；M3 项（ACP/CLI/容器 adapter、并行 DAG、合并队列、HITL、容器隔离）仍待做。

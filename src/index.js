@@ -349,6 +349,12 @@ export function apply(ctx, rawConfig = {}) {
     file: path.join(dataDir, 'mission', 'events.jsonl'),
     budgetCoordinator: missionCoordinator,
   })
+  // ADR-0031: on host/plugin start, recover expired in-flight attempts left
+  // behind by a previous process crash. Unexpired leases are untouched; a
+  // recovery failure must never prevent the plugin from loading.
+  if (config.mission?.autoRecoverOnStart !== false) {
+    try { missionRuntime.recoverOrphans({ now: Date.now() }) } catch { /* startup recovery is best-effort */ }
+  }
   const estimator = new TokenEstimator()
   const calibrator = new UsageCalibrator()
   const calibration = new AdaptiveCalibration({

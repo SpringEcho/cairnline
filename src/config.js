@@ -97,6 +97,7 @@ export function defaultConfig() {
     // Opt-in workflow-tool authorization (ADR-0026). Disabled by default to
     // preserve existing single-operator setups.
     mission: {
+      autoRecoverOnStart: true,
       authorization: {
         enabled: false, operatorSessions: [], allowedRoles: {},
         // ADR-0027: evaluation-bound sessions get these tools denied by the

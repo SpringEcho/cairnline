@@ -1,0 +1,170 @@
+{
+  "generatedAt": "2026-12-20T06:09:34.173Z",
+  "kind": "real DSH headless host + loopback scripted Messages provider + Cairnline bundle; strong-kill startup auto-recovery acceptance (NOT a real API provider benchmark)",
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "profile": "m2-recovery",
+  "missionId": "recovery-demo",
+  "taskId": "recover-step",
+  "pass": true,
+  "checks": {
+    "host1Killed": true,
+    "preRestartActive": true,
+    "host2Completed": true,
+    "orphanRecovered": true,
+    "secondEpochClaimed": true,
+    "missionCompleted": true,
+    "taskDone": true,
+    "evaluationPassedWithEvidence": true,
+    "realWorkflowCalls": true
+  },
+  "script": [
+    {
+      "phase": "phase1",
+      "action": "create"
+    },
+    {
+      "phase": "phase1",
+      "action": "plan"
+    },
+    {
+      "phase": "phase1",
+      "action": "arm"
+    },
+    {
+      "phase": "phase1",
+      "action": "start"
+    },
+    {
+      "phase": "phase1",
+      "action": "claim-epoch-1"
+    },
+    {
+      "phase": "phase1",
+      "action": "hang-before-submit"
+    },
+    {
+      "phase": "phase2",
+      "action": "claim-epoch-2"
+    },
+    {
+      "phase": "phase2",
+      "action": "submit",
+      "attemptId": "att_a5555585e33e4606ab48",
+      "epoch": 2
+    },
+    {
+      "phase": "phase2",
+      "action": "evaluate",
+      "attemptId": "att_a5555585e33e4606ab48",
+      "epoch": 2
+    },
+    {
+      "phase": "phase2",
+      "action": "status"
+    },
+    {
+      "phase": "phase2",
+      "action": "final-text"
+    }
+  ],
+  "host1": {
+    "pid": 27284,
+    "exitCode": null,
+    "signal": "SIGKILL",
+    "stdoutTail": "",
+    "stderrTail": ""
+  },
+  "host2": {
+    "exitCode": 0,
+    "stdoutTail": "Mission recovery example complete.\n",
+    "stderrTail": ""
+  },
+  "preRestart": {
+    "events": 6,
+    "types": [
+      "mission.created",
+      "plan.accepted",
+      "mission.armed",
+      "mission.started",
+      "task.ready",
+      "attempt.started"
+    ],
+    "status": "mission.started"
+  },
+  "postRestart": {
+    "events": 13,
+    "missionCompleted": {
+      "missionId": "recovery-demo",
+      "reason": "all required tasks done and evaluations passed",
+      "at": 1797746973825
+    },
+    "taskDone": {
+      "evaluationId": "eval_2c5335a92ab4418ab286",
+      "missionId": "recovery-demo",
+      "taskId": "recover-step",
+      "attemptId": "att_a5555585e33e4606ab48",
+      "evaluatorId": "mock-evaluator",
+      "verdict": "pass",
+      "evidence": [
+        {
+          "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reason": "recovered attempt produced evidence",
+      "at": 1797746973825
+    },
+    "evaluationRecorded": {
+      "evaluationId": "eval_2c5335a92ab4418ab286",
+      "missionId": "recovery-demo",
+      "taskId": "recover-step",
+      "attemptId": "att_a5555585e33e4606ab48",
+      "evaluatorId": "mock-evaluator",
+      "verdict": "pass",
+      "evidence": [
+        {
+          "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reason": "recovered attempt produced evidence",
+      "at": 1797746973825
+    },
+    "orphaned": {
+      "attemptId": "att_8842c0fddc5a4de8a62b",
+      "missionId": "recovery-demo",
+      "taskId": "recover-step",
+      "epoch": 1,
+      "reason": "lease-expired",
+      "at": 1797746972956
+    },
+    "attemptsClaimed": [
+      {
+        "attemptId": "att_8842c0fddc5a4de8a62b",
+        "missionId": "recovery-demo",
+        "taskId": "recover-step",
+        "workerId": "mock-worker-1",
+        "sessionId": "worker-session-1",
+        "epoch": 1,
+        "leaseExpiresAt": 1797746967023,
+        "at": 1797746966223
+      },
+      {
+        "attemptId": "att_a5555585e33e4606ab48",
+        "missionId": "recovery-demo",
+        "taskId": "recover-step",
+        "workerId": "mock-worker-2",
+        "sessionId": "worker-session-2",
+        "epoch": 2,
+        "leaseExpiresAt": 1797747033611,
+        "at": 1797746973611
+      }
+    ]
+  },
+  "metrics": {
+    "completedTasks": 1,
+    "passEvaluationsWithEvidence": 1,
+    "passWithoutEvidence": 0,
+    "falseCompletionRate": 0
+  },
+  "caveat": "Uses a real DSH headless process loading the local Cairnline bundle and real DSH tool execution; the LLM is a deterministic loopback Messages server, not a live provider. It proves real host process strong-kill recovery: the restarted plugin auto-recovers the expired orphan before any workflow tool call; not provider/model quality or DSH CompactionEngine/Web-slot wiring."
+}
