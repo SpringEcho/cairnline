@@ -56,7 +56,8 @@
     "eval:tool-effects": "node scripts/eval.mjs --suite evals/suites/m2-tool-effects.mjs",
     "eval:workflow-plugin": "node scripts/eval.mjs --suite evals/suites/m2-workflow-plugin.mjs",
     "eval:role-budgets": "node scripts/eval.mjs --suite evals/suites/m2-role-budgets.mjs",
-    "eval:budget-blocks": "node scripts/eval.mjs --suite evals/suites/m2-budget-blocks.mjs"
+    "eval:budget-blocks": "node scripts/eval.mjs --suite evals/suites/m2-budget-blocks.mjs",
+    "eval:supervisor": "node scripts/eval.mjs --suite evals/suites/m2-supervisor.mjs"
   },
   "keywords": [
     "deepseek-harness",

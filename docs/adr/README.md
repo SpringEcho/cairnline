@@ -28,6 +28,7 @@
 | [0022](0022-plugin-workflow-and-live-effect-wiring.md) | 插件级 MissionRuntime 接线、cairnline_workflow 与 live tools/execute 拦截 | Accepted |
 | [0023](0023-mission-role-budget-subaccounts.md) | Mission 执行/评估角色子账户预算保护（opt-in） | Accepted |
 | [0024](0024-budget-exhaustion-blocks-mission.md) | 预算耗尽自动阻塞 Mission（evaluator-budget-exhausted / budget-exhausted） | Accepted |
+| [0025](0025-mission-supervisor.md) | MissionSupervisor 调度 tick（orphan 恢复、预算恢复自动 resume、可选驱动） | Accepted |
 
 ## 新增 ADR
 

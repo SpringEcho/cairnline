@@ -1,0 +1,45 @@
+{
+  "suite": "m2-supervisor",
+  "version": "0.1.0",
+  "startedAt": 1797744314258,
+  "durationMs": 28,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "supervisor-budget-auto-resume",
+      "title": "Supervisor auto-resumes budget-blocked mission only after failing bucket gains headroom; timer start/stop idempotent",
+      "passed": true,
+      "baseline": "blocked mission never resumes after limit increase",
+      "cairnline": "beforeRaiseStatus=blocked; afterRaiseResumed=m1; final=running; timer=true",
+      "durationMs": 18
+    },
+    {
+      "id": "supervisor-nonbudget-blocks-untouched",
+      "title": "Supervisor never auto-resumes non-budget blocked, malformed budget-blocked, or terminal missions",
+      "passed": true,
+      "baseline": "supervisor blindly resumes every blocked mission",
+      "cairnline": "resumed=0; human=blocked/needs-human; malformed=blocked; terminal=cancelled",
+      "durationMs": 3
+    },
+    {
+      "id": "supervisor-orphan-recovery-and-drive",
+      "title": "Tick recovers orphaned lease then drives task to completion with new epoch attempt",
+      "passed": true,
+      "baseline": "orphan lease stays active forever; no scheduler drives ready task",
+      "cairnline": "recovered=1; driven=completed/1; attempts=orphaned->settled; taskAttemptCount=2",
+      "durationMs": 5
+    },
+    {
+      "id": "supervisor-multi-mission-isolation",
+      "title": "Tick drives multiple running missions; a permanent worker failure in one does not stop the other completing",
+      "passed": true,
+      "baseline": "one failing mission aborts scheduler tick for all missions",
+      "cairnline": "driven=m-fail:failed:1, m-ok:completed:1; errors=0",
+      "durationMs": 2
+    }
+  ]
+}

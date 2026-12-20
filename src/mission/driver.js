@@ -97,7 +97,7 @@ export class MissionDriver {
         evaluatorErrors++
         this.runtime.recordEvaluation(ready.id, {
           attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? 'evaluator',
-          verdict: 'fail', reason: `evaluator error: ${error?.message ?? String(error)}`, at: this.clock(),
+          verdict: 'fail', reason: `evaluator error: ${error?.message ?? String(error)}`, at: this.clock(), missionId,
         })
         evaluations++
         retries++
@@ -108,6 +108,7 @@ export class MissionDriver {
       const evaluation = this.runtime.recordEvaluation(ready.id, {
         attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? 'evaluator',
         verdict: normalizedVerdict, evidence: verdict?.evidence ?? [], reason: verdict?.reason ?? '', at: this.clock(),
+        missionId,
       })
       evaluations++
       if (normalizedVerdict !== 'pass') retries++

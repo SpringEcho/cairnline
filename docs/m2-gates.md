@@ -92,3 +92,10 @@
 - `cairnline_workflow` status 显示 blockedReason；新增 `resume` action；advisory 模式不阻塞（仍只记账）。
 - 证据：`tests/budget-blocks-mission.test.js` 4/4；`evals/suites/m2-budget-blocks.mjs` 4/4 → `evals/reports/m2-budget-blocks.{json,md}`；全仓库测试 83/83。
 - **仍未实现**：自动 unblock/重试调度（需人工/工作流 resume）、无 session 绑定的预算拒绝不阻塞、evaluator 权限隔离、workflow 授权策略、artifact pin/auto-GC、后台调度/合并队列/HITL、真实 DSH 宿主 + 实 provider 端到端（详见 ADR-0024）。
+
+## M2 主体第十片：MissionSupervisor 调度 tick（ADR-0025）
+
+- `src/mission/supervisor.js`：`MissionSupervisor({runtime,coordinator?,driver?,clock?,maxSteps?})`；`budgetRecovered(mission)` 仅对 blocked(budget-exhausted/evaluator-budget-exhausted) 且 details.scopeAccountId/bucket 有效、账户存在、bucket 无限或 remaining>0 时为真；`tick({worker?,evaluator?,now?,maxSteps?})` 先 recoverOrphans，再自动 resume 可恢复的预算 blocked mission，最后若给 worker+evaluator 则用 MissionDriver 驱动 running mission；永不解非预算 block/终态，也不自动提额。`start/stop` 可选定时器（unref，未由插件自动启动）。
+- 修复 MissionDriver.recordEvaluation 两条路径未传 missionId 导致多 mission 同名 task id 串台的问题。
+- 证据：`tests/mission-supervisor.test.js` 4/4；`evals/suites/m2-supervisor.mjs` 4/4 → `evals/reports/m2-supervisor.{json,md}`；全仓库测试 87/87。
+- **未实现**：插件自动启动定时器/多实例单写者锁、自动提额/重试策略、evaluator 权限隔离、workflow 授权策略、artifact pin/auto-GC、并行 DAG、合并队列、HITL、ACP/CLI/容器 adapter、真实 DSH 宿主 + 实 provider 端到端（详见 ADR-0025）。
