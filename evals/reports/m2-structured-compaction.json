@@ -1,0 +1,45 @@
+{
+  "suite": "m2-structured-compaction",
+  "version": "0.1.0",
+  "startedAt": 1797745698741,
+  "durationMs": 28,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "structured-compaction-sections-evidence",
+      "title": "Digest renders structured sections, machine facts, unique evidence refs and verbatim tail deterministically",
+      "passed": true,
+      "baseline": "raw transcript only; no structured handoff/machine facts/evidence index",
+      "cairnline": "headings=true; facts=true; refs=sha256:aaa,sha256:bbb,sha256:ccc; deterministic=true; tokens=199",
+      "durationMs": 20
+    },
+    {
+      "id": "structured-compaction-token-budget",
+      "title": "maxTokens omits optional narrative sections while mandatory facts, evidence refs and verbatim tail survive",
+      "passed": true,
+      "baseline": "summary grows unbounded or drops evidence/tail when over budget",
+      "cairnline": "tokensAfter=92/140; saved=1585; included=goal,mission,constraints,machineFacts,evidenceRefs,tail; omitted=files,nextSteps; tailKept=true",
+      "durationMs": 2
+    },
+    {
+      "id": "structured-compaction-keep-tail",
+      "title": "keepTail retains only newest whole messages verbatim; keepTail=0 omits tail section",
+      "passed": true,
+      "baseline": "whole history is summarized or tail is truncated arbitrarily",
+      "cairnline": "keep2=\"user: three | assistant: four\"; keep0Tail=0",
+      "durationMs": 1
+    },
+    {
+      "id": "structured-compaction-runtime-state",
+      "title": "buildMissionCompaction gathers runtime tasks/attempts/evaluations/evidence without mutating mission revision",
+      "passed": true,
+      "baseline": "compaction has no view of durable mission state or evidence refs",
+      "cairnline": "completed=true; evidence=sha256:feed; tail=\"user: latest note\"; revisionStable=true",
+      "durationMs": 5
+    }
+  ]
+}

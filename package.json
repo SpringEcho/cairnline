@@ -60,7 +60,10 @@
     "eval:supervisor": "node scripts/eval.mjs --suite evals/suites/m2-supervisor.mjs",
     "eval:workflow-auth": "node scripts/eval.mjs --suite evals/suites/m2-workflow-auth.mjs",
     "eval:evaluator-isolation": "node scripts/eval.mjs --suite evals/suites/m2-evaluator-isolation.mjs",
-    "eval:artifact-pins": "node scripts/eval.mjs --suite evals/suites/m2-artifact-pins.mjs"
+    "eval:artifact-pins": "node scripts/eval.mjs --suite evals/suites/m2-artifact-pins.mjs",
+    "eval:structured-compaction": "node scripts/eval.mjs --suite evals/suites/m2-structured-compaction.mjs",
+    "eval:dashboard": "node scripts/eval.mjs --suite evals/suites/m2-dashboard.mjs",
+    "dashboard": "node scripts/dashboard.mjs"
   },
   "keywords": [
     "deepseek-harness",

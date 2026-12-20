@@ -32,6 +32,8 @@
 | [0026](0026-workflow-authorization.md) | cairnline_workflow 工具授权策略（角色化 action ACL，opt-in） | Accepted |
 | [0027](0027-evaluator-readonly-tool-isolation.md) | 评估器只读工具隔离（role-based deny set + 动态刷新） | Accepted |
 | [0028](0028-artifact-pinning.md) | ArtifactStore 引用钉住与 pin-aware GC | Accepted |
+| [0029](0029-structured-compaction-digest.md) | 结构化 Compaction 摘要后端（确定性、预算受限） | Accepted |
+| [0030](0030-basic-dashboard.md) | 基础看板（只读本地 Dashboard + CLI） | Accepted |
 
 ## 新增 ADR
 

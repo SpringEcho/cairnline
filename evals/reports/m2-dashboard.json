@@ -1,0 +1,45 @@
+{
+  "suite": "m2-dashboard",
+  "version": "0.1.0",
+  "startedAt": 1797745698972,
+  "durationMs": 113,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "dashboard-state-projection",
+      "title": "buildDashboardState projects missions/tasks/attempts/evaluations and budget account usage",
+      "passed": true,
+      "baseline": "no UI/state projection; operators must read raw JSONL/events",
+      "cairnline": "missions=1; counts={\"missions\":1,\"running\":0,\"blocked\":0,\"completed\":1,\"failed\":0}; accounts=1",
+      "durationMs": 7
+    },
+    {
+      "id": "dashboard-role-bindings",
+      "title": "Dashboard state includes session role bindings from the mission budget coordinator",
+      "passed": true,
+      "baseline": "role bindings only visible inside missions.json/ledger",
+      "cairnline": "bindings=m1:eval-s:evaluation, m1:exec-s:execution; accounts=5",
+      "durationMs": 4
+    },
+    {
+      "id": "dashboard-html-escaping",
+      "title": "Rendered HTML escapes mission goals/ids and contains no executable script tags or external assets",
+      "passed": true,
+      "baseline": "template injection or external script dependency in dashboard HTML",
+      "cairnline": "escaped=true; noScriptTags=true; htmlBytes=2310",
+      "durationMs": 1
+    },
+    {
+      "id": "dashboard-http-readonly",
+      "title": "Dashboard server serves HTML/JSON on localhost, rejects POST/unknown paths, and handles empty state",
+      "passed": true,
+      "baseline": "no live read-only view of missions/budget/evidence",
+      "cairnline": "api=200; html=200; unknown=404; POST=405; emptyMissions=0",
+      "durationMs": 101
+    }
+  ]
+}

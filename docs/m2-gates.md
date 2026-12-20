@@ -121,3 +121,15 @@
 - `delete` 对活跃 pin 返回 false（`force:true` 才删并清 pin）；`gc` 清理过期 pin、跳过活跃 pinned 工件（`skippedPinned`），年龄与字节配额只淘汰未 pinned 工件；字节配额统计包含 pinned 字节，pinned 超配额也不会被删；dry-run 正确计算含 pinned 的剩余字节。
 - 证据：`tests/artifact-pins.test.js` 4/4；`evals/suites/m2-artifact-pins.mjs` 4/4 → `evals/reports/m2-artifact-pins.{json,md}`；全仓库测试 97/97。
 - **注意**：尚未自动根据 MissionRuntime 活跃 checkpoint/evidence 设置或释放 pin，也未实现插件级自动定时 GC；结构化 compaction 后端、基础看板、真实 DSH 宿主 + 实 provider 强杀恢复端到端仍是 M2 收口缺口（详见 ADR-0028）。
+
+## M2 主体第十四片：结构化 Compaction 摘要后端（ADR-0029）
+
+- `src/mission/structured-compactor.js`：`buildStructuredCompaction` 生成确定性、预算受限摘要：结构化段落（Goal/Mission state/Constraints/Completed/Pending/Decisions/Files/Machine facts/Evidence refs/Next steps/Pitfalls/Recent tail）+ 机器派生事实 + 证据去重 + 最后 keepTail 条完整消息逐字保留；用 cjkAwareCount 计 token，超 maxTokens 时整段省略可选段落、保留强制事实/证据/尾部（`overBudget` 诚实报告）；`stablePrefix`/`volatileSuffix` 供缓存；`buildMissionCompaction(runtime,id,opts)` 从 MissionRuntime 收集状态且不改 mission。
+- 证据：`tests/structured-compactor.test.js` 4/4；`evals/suites/m2-structured-compaction.mjs` 4/4 → `evals/reports/m2-structured-compaction.{json,md}`。
+- **范围**：摘要生成器/后端核心，尚未注册为 DSH `CompactionEngine` 替换 `compaction-basic`；无 LLM 自由摘要；未接会话 seq 查询取回原文。
+
+## M2 主体第十五片：基础看板（ADR-0030）
+
+- `src/ui/dashboard.js`：`buildDashboardState`（missions/tasks/attempts/evaluations、ledger accounts、role bindings、counts）、`renderDashboardHtml`（服务端 HTML、5s meta refresh、无外部资源、escapeHtml 防注入）、`createDashboardServer`（localhost 只读 GET/HEAD：`/` HTML、`/api/state` JSON、404/405、no-store、close）；`scripts/dashboard.mjs --data-dir <dir> [--host] [--port]` 从 mission/ledger JSONL 重建并打印地址。
+- 证据：`tests/mission-dashboard.test.js` 3/3；`evals/suites/m2-dashboard.mjs` 4/4 → `evals/reports/m2-dashboard.{json,md}`；全仓库测试 104/104。
+- **范围**：独立本地只读服务/CLI，尚未嵌入 DSH Web client slot；无认证/写操作/事件推送；artifact 元数据/原始事件时间线未展示；真实 DSH 宿主 + 实 provider 强杀恢复端到端仍待做。
