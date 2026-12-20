@@ -200,3 +200,10 @@
 - `LlamaCliModelAdapter`（src/mission/local-model.js）：调用随运行目录交付的 llama.cpp b13547 Win CPU 二进制 + TinyStories-260K GGUF，无网络/无 API key；status blocked 显式 `LOCAL_MODEL_UNAVAILABLE`；异步 chat 构造 llama-cli 参数、解析生成内容、超时/失败/空输出结构化错误；可注入 spawnImpl 单测。
 - `scripts/provision-local-model.mjs` SHA-256 固定下载并解压 llama.cpp 二进制与模型到运行目录（本机 D:/dsh/cairnline-runtime/local-model，资产不提交 git）；`scripts/m3-local-model-smoke.mjs` 真实推理 `Once upon a time` 24 tokens，输出非空且 greedy 两次一致，**PASS 5/5 checks**，报告 `evals/reports/m3-local-model.{json,md}`；单测 `tests/local-model.test.js` 3/3。
 - 说明：TinyStories-260K 是真实本地 GGUF 小模型，用于离线推理 smoke，不是指令跟随助手模型；外部 API 路径已有 ModelRouter/HttpModelAdapter 本地 HTTP 测试，真实外部 provider key 未配置。
+
+### 冲突 mission 真实驱动完成 + HITL 通知（ADR-0062）
+
+- `MergeQueue.driveConflictMission({runtime,itemId,worker,evaluator})`：锁内 reload/自动 arm+start draft mission → 真实 `MissionDriver.runUntilIdle` → 按 MissionRuntime 最终状态回写 conflictMission（state/completed/authority）→ 发 `conflict_mission.completed` 通知；不自动 resolve escalation（保持 resolver/人工权威）。
+- `JsonlOutbox`/`HttpNotifier`/`CompositeNotifier` + MergeQueue notifier：escalation.open 与 conflict_mission.completed 可落 JSONL outbox 或 JSON POST webhook（Bearer/超时/失败结构）；通知失败不破坏任务/队列。
+- 证据：`tests/conflict-mission-drive.test.js` 2/2；文档 ADR-0062。
+- 仍未完成：通用任务板/账本跨进程实例锁与正式租约协议、另一台全新无缓存无网络干净机器从 release zip 安装验收、M3 重启续跑综合验收、M3 验收报告与 0.3.0-beta 发布。

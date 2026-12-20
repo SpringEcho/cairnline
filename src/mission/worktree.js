@@ -7,6 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { MissionDriver } from './driver.js'
 
 const safeName = (value) => String(value ?? '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'x'
 const git = (cwd, args, { allowFail = false } = {}) => {
@@ -129,6 +130,8 @@ export class MergeQueue {
     this.lockStaleMs = Number.isFinite(options.lockStaleMs) ? options.lockStaleMs : 60000
     this.lockPath = this.queueFile ? `${this.queueFile}.lock` : null
     this.onEscalation = typeof options.onEscalation === 'function' ? options.onEscalation : null
+    this.notifier = options.notifier ?? null
+    this.onConflictMissionCompleted = typeof options.onConflictMissionCompleted === 'function' ? options.onConflictMissionCompleted : null
     if (this.queueFile && fs.existsSync(this.queueFile)) {
       try {
         const saved = JSON.parse(fs.readFileSync(this.queueFile, 'utf8'))
@@ -250,6 +253,7 @@ export class MergeQueue {
     const entry = { id: `esc:${item.id}`, itemId: item.id, ref: item.ref, taskId: item.taskId ?? null, attemptId: item.attemptId ?? null, conflicts: [...conflicts], status: 'open', createdAt: Date.now(), resolvedBy: null, note: '', resolvedAt: null }
     this.escalations.push(entry)
     if (this.onEscalation) { try { this.onEscalation({ ...entry }) } catch { /* notifier failures must not corrupt the queue */ } }
+    if (this.notifier?.notify) { try { Promise.resolve(this.notifier.notify({ type: 'escalation.open', ...entry })).catch(() => {}) } catch { /* notifier failures must not corrupt the queue */ } }
     return entry
   }
 
@@ -302,6 +306,39 @@ export class MergeQueue {
   }
 
   conflictMissionFor(itemId) { const entry = this.conflictMissions[String(itemId)]; return entry ? { ...entry } : null }
+
+  /**
+   * ADR-0062: actually drive a dispatched conflict mission to completion via
+   * MissionDriver (worker/evaluator), updating conflictMissions state from the
+   * authoritative MissionRuntime status and notifying HITL listeners.
+   */
+  async driveConflictMission({ runtime, itemId, worker, evaluator, maxSteps = 200 } = {}) {
+    if (!runtime || typeof runtime.getMission !== 'function') throw new TypeError('driveConflictMission requires runtime')
+    if (!worker || typeof worker.run !== 'function') throw new TypeError('driveConflictMission requires worker.run')
+    if (!evaluator || typeof evaluator.evaluate !== 'function') throw new TypeError('driveConflictMission requires evaluator.evaluate')
+    const missionId = this._withSyncLock(() => {
+      const entry = this.conflictMissions[String(itemId)]; if (!entry) return null
+      const mission = runtime.getMission(entry.missionId); if (!mission) return null
+      if (mission.status === 'draft') { runtime.armMission(entry.missionId, { expectedRevision: mission.revision }); runtime.startMission(entry.missionId, { expectedRevision: runtime.getMission(entry.missionId).revision }); entry.state = 'running'; this._save() }
+      else if (mission.status === 'running') { entry.state = 'running'; this._save() }
+      return entry.missionId
+    })
+    if (!missionId) return null
+    const result = await new MissionDriver({ runtime }).runUntilIdle(missionId, { worker, evaluator, maxSteps })
+    const finalMission = runtime.getMission(missionId)
+    const conflictMission = this._withSyncLock(() => {
+      const entry = this.conflictMissions[String(itemId)]; if (!entry) return null
+      entry.state = finalMission.status; entry.missionUpdatedAt = Date.now(); entry.completionAuthority = 'mission-runtime'
+      if (finalMission.status === 'completed') { entry.missionCompleted = true; entry.missionCompletedAt = Date.now() }
+      this._save(); return { ...entry }
+    })
+    if (finalMission.status === 'completed' && conflictMission) {
+      const event = { type: 'conflict_mission.completed', itemId: String(itemId), missionId, taskId: conflictMission.taskId ?? null, state: finalMission.status }
+      if (this.notifier?.notify) { try { await this.notifier.notify(event) } catch { /* notification failure must not break mission completion */ } }
+      if (this.onConflictMissionCompleted) { try { this.onConflictMissionCompleted(event) } catch { /* listener failure is isolated */ } }
+    }
+    return { missionId, status: finalMission.status, result, conflictMission }
+  }
 
   /**
    * Try to merge the head of the queue into target. On conflict, calls

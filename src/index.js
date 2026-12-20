@@ -51,6 +51,7 @@ export { ContainerBackend, probeContainerRuntime, CONTAINER_BLOCKED_CODE } from 
 export { ContainerWorkerAdapter } from './mission/container-worker.js'
 export { QemuContainerBackend, QemuContainerWorkerAdapter, QemuWorktreeWorkerAdapter, minirootfsToCpio, QEMU_BLOCKED_CODE, verifyQemuBundle, collectWorktreeFiles, applyWorktreeFiles } from './mission/qemu-container.js'
 export { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE } from './mission/local-model.js'
+export { JsonlOutbox, HttpNotifier, CompositeNotifier } from './mission/notifier.js'
 export { ModelRouter, MODEL_UNAVAILABLE_CODE } from './mission/model-router.js'
 export { HttpModelAdapter } from './mission/model-client.js'
 export { authorizeWorkflowAction, assertWorkflowAuthorized, workflowCallerRole, DEFAULT_WORKFLOW_ACTION_ROLES, deniedToolsForAgent, DEFAULT_EVALUATOR_DENIED_TOOLS } from './mission/workflow-authorization.js'
