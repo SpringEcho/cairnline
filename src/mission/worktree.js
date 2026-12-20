@@ -85,10 +85,16 @@ export class WorktreeManager {
    */
   pruneStale({ activeIds = [], now = Date.now(), maxAgeMs = 0, deleteBranches = true } = {}) {
     const active = new Set(activeIds.map(String))
-    const rootPrefix = this.worktreeDir + path.sep
-    const integrationPath = path.join(this.worktreeDir, 'integration')
+    let rootReal = path.resolve(this.worktreeDir)
+    try { rootReal = fs.realpathSync.native(rootReal) } catch { /* directory may not exist yet */ }
+    const rootPrefix = rootReal + path.sep
+    const integrationPath = path.join(rootReal, 'integration')
     const removed = []; const kept = []
-    const entries = this.list().map((w) => ({ ...w, path: path.resolve(w.path) })).filter((w) => w.path.startsWith(rootPrefix) && w.path !== integrationPath)
+    const entries = this.list().map((w) => {
+      let resolved = path.resolve(w.path)
+      try { resolved = fs.realpathSync.native(resolved) } catch { /* worktree may have vanished */ }
+      return { ...w, path: resolved }
+    }).filter((w) => w.path.startsWith(rootPrefix) && w.path !== integrationPath)
     for (const entry of entries) {
       const attemptId = path.basename(entry.path)
       if (active.has(attemptId)) { kept.push({ attemptId, reason: 'active' }); continue }
