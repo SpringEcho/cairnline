@@ -1,0 +1,45 @@
+{
+  "suite": "m2-dsh-adapters",
+  "version": "0.1.0",
+  "startedAt": 1797742038959,
+  "durationMs": 41,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "dsh-worker-structured-result",
+      "title": "DshSubagentWorkerAdapter starts caller-delivery activation with task+handoff prompt and parses structured result",
+      "passed": true,
+      "baseline": "no real worker adapter; manual prompt and result handling",
+      "cairnline": "activation delivery=caller; promptChars=365; output files=a.js; checkpoint.sessionSeq=4; disposed=1",
+      "durationMs": 2
+    },
+    {
+      "id": "dsh-worker-text-fallback-and-failure-dispose",
+      "title": "DshSubagentWorkerAdapter joins text blocks, maps failure stopReason to SUBAGENT_FAILED, and always disposes",
+      "passed": true,
+      "baseline": "failed activation leaks resources or hides stopReason",
+      "cairnline": "textJoined=true; failureCode=SUBAGENT_FAILED; disposed=2",
+      "durationMs": 0
+    },
+    {
+      "id": "dsh-evaluator-json-and-evidence",
+      "title": "DshSubagentEvaluator parses structured and fenced JSON, synthesizes artifact evidence for passes, rejects invalid verdicts, disposes each activation",
+      "passed": true,
+      "baseline": "evaluator must supply its own evidence; invalid judge output accepted",
+      "cairnline": "passEvidence=sha256:3c146113f63f… stored=true; failReason=lint errors; invalidCode=INVALID_EVALUATION; disposed=3",
+      "durationMs": 18
+    },
+    {
+      "id": "dsh-adapters-driver-retry-e2e",
+      "title": "MissionDriver with DSH subagent adapters retries a failed evaluation, feeds structured handoff to retry worker, completes with artifact-backed evidence",
+      "passed": true,
+      "baseline": "manual orchestration only; no real activation lifecycle",
+      "cairnline": "status=completed; steps=2; retries=1; workerActivations=2; evaluatorActivations=2; handoffDelivered=true; evidenceVerified=true",
+      "durationMs": 21
+    }
+  ]
+}

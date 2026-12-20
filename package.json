@@ -50,7 +50,8 @@
     "eval:g3-security": "node scripts/eval.mjs --suite evals/suites/g3-security.mjs",
     "eval:mission": "node scripts/eval.mjs --suite evals/suites/m2-mission.mjs",
     "eval:effects": "node scripts/eval.mjs --suite evals/suites/m2-effects-driver.mjs",
-    "eval:handoff": "node scripts/eval.mjs --suite evals/suites/m2-handoff-artifacts.mjs"
+    "eval:handoff": "node scripts/eval.mjs --suite evals/suites/m2-handoff-artifacts.mjs",
+    "eval:dsh-adapters": "node scripts/eval.mjs --suite evals/suites/m2-dsh-adapters.mjs"
   },
   "keywords": [
     "deepseek-harness",

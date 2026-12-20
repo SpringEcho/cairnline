@@ -22,6 +22,7 @@
 | [0016](0016-mission-runtime-first-slice.md) | M2 Mission Runtime 第一片：持久任务状态机、评估与恢复 | Accepted |
 | [0017](0017-effect-ledger-and-mission-driver.md) | Effect Ledger 与 MissionDriver（可插拔 worker/evaluator 节点） | Accepted |
 | [0018](0018-artifacts-and-structured-handoff.md) | 内容寻址工件库与结构化 Handoff | Accepted |
+| [0019](0019-dsh-subagent-adapters.md) | DSH Subagent Worker/Evaluator 适配器 | Accepted |
 
 ## 新增 ADR
 

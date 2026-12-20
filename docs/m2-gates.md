@@ -48,3 +48,10 @@
 - `src/mission/handoff.js`：`buildHandoff` 从上一 Attempt 输出/checkpoint/handoff 字段与 evaluation 历史生成 schemaVersion 1 简报（done/remaining/decisions/nextSteps/pitfalls/failure/evidenceRefs/output/checkpoint）；`formatHandoff` 渲染紧凑 Markdown；`MissionRuntime.buildHandoffForTask` 只读查询；`MissionDriver` 在 claim **之前**取 handoff 并传给 retry worker（首次为 null）。
 - 证据：`tests/handoff-artifacts.test.js` 4/4；`evals/suites/m2-handoff-artifacts.mjs` 4/4 → `evals/reports/m2-handoff-artifacts.{json,md}`；全仓库测试 64/64。
 - **仍未实现**：workspaceCommit 的真实 git 可达性校验；真实 DSH/ACP/CLI worker/evaluator 适配器；自动工具调用→EffectLedger 拦截；独立评估子账户预算保护；工件配额/保留期/加密/GC；后台自动调度、合并队列/容器/HITL（详见 ADR-0018）。
+
+## M2 主体第四片：DSH Subagent 适配器（ADR-0019）
+
+- `src/mission/dsh-subagent-adapter.js`：`DshSubagentWorkerAdapter` / `DshSubagentEvaluator` 基于 DSH `ctx.subagents.startActivation`（服务与 parent agent 注入，无 `@deepseek-ai/*` 运行时导入依赖）。Worker 默认 prompt 带 task+handoff，调用 `{provider:'spawn', delivery:'caller', label, prompt, parent}`，解析 `{output,structured?,diagnostic?,stopReason}`，结构化 output/checkpoint/handoff 归一化，文本块拼接回退，非 completed 抛 `SUBAGENT_FAILED`，`finally` 始终 dispose。Evaluator 要求 JSON verdict，优先 structured、其次解析 fenced/文本 JSON；pass 无 evidence 时用 ArtifactStore 存真实 artifact（或合成 sha256 evidence）；invalid verdict 抛 `INVALID_EVALUATION`；同样 dispose。
+- 与 MissionDriver/MissionRuntime：可直接传入两个适配器运行；重试 worker prompt 收到上一 attempt 的结构化 handoff；evaluator 合成 evidence 通过 ArtifactStore 校验。
+- 证据：`tests/dsh-subagent-adapter.test.js` 4/4；`evals/suites/m2-dsh-adapters.mjs` 4/4 → `evals/reports/m2-dsh-adapters.{json,md}`；全仓库测试 68/68。
+- **测试范围**：使用 `FakeSubagents` 模拟 DSH 文档化 activation 形状；尚未在真实 DSH 宿主用实 `ctx.subagents` 集成运行；child session 尚未自动绑定 mission 预算信封；ACP/CLI/容器 adapter、自动工具→effect、评估预算保护、git 校验、配额/GC、后台调度、合并队列/HITL 未实现（详见 ADR-0019）。
