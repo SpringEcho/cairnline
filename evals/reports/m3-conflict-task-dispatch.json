@@ -1,0 +1,29 @@
+{
+  "suite": "m3-conflict-task-dispatch",
+  "version": "0.1.0",
+  "startedAt": 1797756488026,
+  "durationMs": 10877,
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0
+  },
+  "fixtures": [
+    {
+      "id": "dispatch-conflict-task-idempotent",
+      "title": "dispatchConflictTask creates one draft mission with bounded pending task, idempotent per item, null for missing",
+      "passed": true,
+      "baseline": "conflict task descriptor never reaches durable mission state",
+      "cairnline": "mission=conflict-two; created=true; repeatCreated=false; status=draft; task=conflict-task:two:pending; missing=null",
+      "durationMs": 4817
+    },
+    {
+      "id": "dispatch-conflict-task-cleared-after-resolve",
+      "title": "After resolver merges, conflictTaskFor and dispatchConflictTask return null and no mission is created",
+      "passed": true,
+      "baseline": "resolved conflict still spawns duplicate draft missions",
+      "cairnline": "taskFor=null; dispatch=null; missions=0",
+      "durationMs": 6060
+    }
+  ]
+}

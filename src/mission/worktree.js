@@ -250,6 +250,24 @@ export class MergeQueue {
   }
 
   /**
+   * ADR-0044: materialize an open conflict escalation as a separate draft
+   * MissionRuntime mission containing one bounded conflict-resolution task.
+   * Idempotent per item id; does not arm/start it (a human/operator must
+   * approve start). Returns null when no open escalation exists.
+   * @param {{runtime: any, itemId: string, missionIdPrefix?: string}} options
+   */
+  dispatchConflictTask({ runtime, itemId, missionIdPrefix = 'conflict' } = {}) {
+    if (!runtime || typeof runtime.createMission !== 'function' || typeof runtime.getMission !== 'function') throw new TypeError('dispatchConflictTask requires runtime')
+    const descriptor = this.conflictTaskFor(itemId)
+    if (!descriptor) return null
+    const missionId = `${missionIdPrefix}-${String(itemId)}`
+    if (runtime.getMission(missionId)) return { missionId, taskId: descriptor.id, descriptor, created: false }
+    runtime.createMission({ id: missionId, goal: descriptor.goal, createdBy: 'merge-queue' })
+    runtime.acceptPlan(missionId, { tasks: [{ id: descriptor.id, goal: descriptor.goal, maxAttempts: descriptor.maxAttempts }] })
+    return { missionId, taskId: descriptor.id, descriptor, created: true }
+  }
+
+  /**
    * Try to merge the head of the queue into target. On conflict, calls
    * `resolve({ item, conflicts, worktreePath, repoDir, git })`; if it resolves
    * (returns anything other than false) the queue stages all changes and

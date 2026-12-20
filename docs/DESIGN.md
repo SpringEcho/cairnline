@@ -793,6 +793,7 @@ cairnline:
 32. **HTTP 模型客户端（ADR-0041，M3 第十片）**：HttpModelAdapter 调 OpenAI 兼容 chat completions（可选 Bearer apiKey 不落日志），解析 content/usage/model，结构化 MODEL_HTTP_ERROR/MODEL_INVALID_RESPONSE/MODEL_TIMEOUT（AbortController），可注入 fetchImpl。证据：`tests/model-client.test.js` 4/4、`evals/suites/m3-model-client.mjs` 4/4；总测试 142。未实现本地小模型随包嵌入/运行时/流式工具调用/成本/健康检查/凭据存储、自包含容器后端、冲突任务/HITL、插件 timer/锁。
 33. **MergeQueue 冲突升级/HITL 记录（ADR-0042，M3 第十一片）**：未解决冲突创建/复用持久化 escalations（id/itemId/ref/taskId/conflicts/status open/createdAt），随 status().escalations/escalationsList() 暴露；resolver 成功自动 resolved；resolveEscalation 人工标记 resolvedBy/note/resolvedAt。证据：`tests/merge-escalation.test.js` 3/3、`evals/suites/m3-merge-escalation.mjs` 3/3；总测试 145。未实现自动冲突任务/HITL UI/通知、自包含容器后端、本地小模型、插件 timer/多实例锁、任务板锁。
 34. **冲突解决任务描述符 + escalation 通知回调（ADR-0043，M3 第十二片）**：onEscalation 新建 open escalation 通知一次（复用不重复、异常隔离）；conflictTaskFor 返回受限描述符（conflict-task:<id>/kind/goal/conflicts/ref/taskId/attemptId/maxAttempts2/allowedActions read,edit,test/escalationId），无 open 或解决后 null。证据：`tests/escalation-task.test.js` 2/2、`evals/suites/m3-escalation-task.mjs` 2/2；总测试 147。未自动提交 MissionRuntime/调度/HITL UI/审批；容器后端/本地小模型/插件 timer/任务板锁仍缺。
+35. **冲突 escalation 物化为 draft Mission（ADR-0044，M3 第十三片）**：dispatchConflictTask 把 open escalation 描述符物化为独立 draft mission（createMission+acceptPlan 单 pending 任务），幂等，无 open 返回 null，不自动 arm/start。证据：`tests/conflict-task-dispatch.test.js` 2/2、`evals/suites/m3-conflict-task-dispatch.mjs` 2/2；总测试 149。未实现自动启动/调度、HITL UI/审批通知、resolver 回写 mission、容器后端/本地小模型/插件 timer/任务板锁。
 
 ---
 

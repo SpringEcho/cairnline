@@ -92,3 +92,9 @@
 - MergeQueue `onEscalation` 新建 open escalation 时通知一次（复用不重复；回调异常隔离）；`conflictTaskFor(itemId)` 返回 `{id:conflict-task:<id>,kind:conflict-resolution,goal,conflicts,ref,taskId,attemptId,maxAttempts:2,allowedActions:[read,edit,test],escalationId}`，无 open escalation 或解决后返回 null。
 - 证据：`tests/escalation-task.test.js` 2/2；`evals/suites/m3-escalation-task.mjs` 2/2 → `evals/reports/m3-escalation-task.{json,md}`；全仓库测试 147/147。
 - 未实现：描述符尚未自动提交 MissionRuntime/调度/HITL UI/审批；通知仅本地回调；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板跨进程锁、完整并行修复端到端验收。
+
+### 第十三片：冲突 escalation 物化为 draft Mission（ADR-0044）
+
+- `MergeQueue.dispatchConflictTask({runtime,itemId,missionIdPrefix})`：把 open escalation 的冲突任务描述符物化为独立 draft mission（createMission createdBy=merge-queue + acceptPlan 单任务 pending），幂等（已存在 created:false），无 open escalation 返回 null；不自动 arm/start。
+- 证据：`tests/conflict-task-dispatch.test.js` 2/2；`evals/suites/m3-conflict-task-dispatch.mjs` 2/2 → `evals/reports/m3-conflict-task-dispatch.{json,md}`；全仓库测试 149/149。
+- 未实现：自动启动/调度该 conflict mission、自动 HITL UI/审批通知、resolver 完成回写 mission 完成；自包含容器后端/实际执行/adapter、本地小模型随包嵌入、插件自动 timer/多实例锁、任务板跨进程锁、完整并行修复端到端验收。

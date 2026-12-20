@@ -76,7 +76,8 @@
     "eval:model-router": "node scripts/eval.mjs --suite evals/suites/m3-model-router.mjs",
     "eval:model-client": "node scripts/eval.mjs --suite evals/suites/m3-model-client.mjs",
     "eval:merge-escalation": "node scripts/eval.mjs --suite evals/suites/m3-merge-escalation.mjs",
-    "eval:escalation-task": "node scripts/eval.mjs --suite evals/suites/m3-escalation-task.mjs"
+    "eval:escalation-task": "node scripts/eval.mjs --suite evals/suites/m3-escalation-task.mjs",
+    "eval:conflict-task-dispatch": "node scripts/eval.mjs --suite evals/suites/m3-conflict-task-dispatch.mjs"
   },
   "keywords": [
     "deepseek-harness",
