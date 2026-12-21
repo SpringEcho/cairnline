@@ -1,0 +1,182 @@
+{
+  "generatedAt": "2026-12-21T11:26:04.020Z",
+  "kind": "m4-stage2-summary-v1",
+  "categories": [
+    {
+      "id": "code-repair",
+      "type": "real-provider real-DSH A/B (3 repeats/variant)",
+      "status": "no-gap",
+      "vanilla": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 23283,
+        "totalTokensIn": 3610,
+        "totalTokensOut": 1124
+      },
+      "cairnline": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 11688,
+        "totalTokensIn": 4053,
+        "totalTokensOut": 893
+      },
+      "note": "Both 3/3; scaffold does not raise model capability ceiling; small sample, no stable speed claim."
+    },
+    {
+      "id": "cross-session-memory",
+      "type": "real-provider real-DSH A/B (3 repeats/variant, clean transcript isolation)",
+      "status": "gap",
+      "vanilla": {
+        "runs": 3,
+        "passed": 0,
+        "successRate": 0,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 11536,
+        "totalTokensIn": 3550,
+        "totalTokensOut": 551
+      },
+      "cairnline": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 22224,
+        "totalTokensIn": 4125,
+        "totalTokensOut": 732
+      },
+      "note": "Cairnline 3/3 via memory tool; vanilla 0/3 and honestly replied UNAVAILABLE; Cairnline memory task ~2x slower (22224ms vs 11536ms)."
+    },
+    {
+      "id": "parallel-conflict",
+      "type": "deterministic component acceptance (QEMU microVM workers + worktrees + MergeQueue)",
+      "status": "cairnline-only",
+      "cairnline": {
+        "pass": true,
+        "checks": {
+          "qemuRuntimeAvailable": true,
+          "fourMicroVmWorkersCompleted": true,
+          "boundedParallelismObserved": true,
+          "fourIndependentCommitsAndBranches": true,
+          "autoMergeQueueIntegratedFour": true,
+          "conflictResolved": true,
+          "mergedFilesPresent": true,
+          "primaryWorktreeUntouched": true
+        },
+        "tasks": 4,
+        "maxConcurrent": 2,
+        "integrated": 4
+      },
+      "vanilla": {
+        "status": "not-supported",
+        "note": "vanilla DSH has no mission worktree/merge-queue/parallel-worker equivalent; not a head-to-head win"
+      }
+    },
+    {
+      "id": "restart-resume",
+      "type": "deterministic component acceptance + real DSH host SIGKILL loopback smoke",
+      "status": "cairnline-only",
+      "cairnline": {
+        "deterministicPass": true,
+        "checks": {
+          "eventsPersistedBeforeRestart": true,
+          "restartReplayedActiveAttempt": true,
+          "expiredAttemptRecoveredOrphan": true,
+          "staleTaskRetriedWithNewEpoch": true,
+          "bothTasksDoneAfterResume": true,
+          "mergeQueuePersistedAcrossProcesses": true,
+          "reopenedRuntimeCompleted": true,
+          "allBranchesMerged": true,
+          "filesInIntegration": true,
+          "primaryWorktreeUntouched": true
+        },
+        "realHostKillPass": true,
+        "hostChecks": {
+          "host1Killed": true,
+          "preRestartActive": true,
+          "host2Completed": true,
+          "orphanRecovered": true,
+          "secondEpochClaimed": true,
+          "missionCompleted": true,
+          "taskDone": true,
+          "evaluationPassedWithEvidence": true,
+          "realWorkflowCalls": true
+        }
+      },
+      "vanilla": {
+        "status": "not-supported",
+        "note": "vanilla DSH lacks mission epoch/orphan-recovery workflow; real host kill smoke uses scripted loopback provider, not real API"
+      }
+    },
+    {
+      "id": "long-context/compaction",
+      "type": "real DSH headless mock A/B tool-surface + deterministic compactor tests",
+      "status": "context-efficiency-evidence",
+      "vanilla": {
+        "schemaTokens": 5318,
+        "skillCatalogTokens": 1150
+      },
+      "cairnline": {
+        "schemaTokens": 5456,
+        "skillCatalogTokens": 396,
+        "skillCatalogDelta": -754,
+        "skillCatalogReductionPct": 65.6
+      },
+      "note": "Skill catalog tokens 1150→396 (-65.6%) in seeded headless mock; schema tokens +138 due added tools (+2.6%). Real long-context task A/B not yet run."
+    },
+    {
+      "id": "security-policy",
+      "type": "deterministic eval suite (g3-security)",
+      "status": "cairnline-only",
+      "cairnline": {
+        "summary": {
+          "total": 4,
+          "passed": 4,
+          "failed": 0
+        }
+      },
+      "vanilla": {
+        "status": "not-measured",
+        "note": "policy/SSRF/secret denials are Cairnline-level fixtures; vanilla comparison requires real DSH policy scenarios not yet built"
+      }
+    },
+    {
+      "id": "memory-embedding",
+      "type": "local neural embedding smoke",
+      "status": "capability-evidence",
+      "cairnline": {
+        "pass": true,
+        "similarities": {
+          "relevant": 0.8516,
+          "unrelated": 0.7352
+        },
+        "top": "QEMU microVM uses Alpine Linux and TCG acceleration for container isolation"
+      },
+      "vanilla": {
+        "status": "not-supported",
+        "note": "vanilla DSH has no bundled memory embedding service"
+      }
+    }
+  ],
+  "verdict": {
+    "gaps": [
+      "cross-session-memory"
+    ],
+    "noGaps": [
+      "code-repair"
+    ],
+    "cairnlineOnly": [
+      "parallel-conflict",
+      "restart-resume",
+      "security-policy"
+    ],
+    "others": [
+      "long-context/compaction",
+      "memory-embedding"
+    ]
+  },
+  "caveat": "Stage-2 complete pilot across selected categories. Head-to-head real-provider A/B only covers code-repair and cross-session-memory (3 repeats each). Other categories are deterministic/component or mock evidence because vanilla DSH has no equivalent mechanism or real-provider tests are not yet built; they are not head-to-head superiority claims."
+}

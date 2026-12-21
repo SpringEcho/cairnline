@@ -99,7 +99,8 @@
     "eval:regression": "node scripts/regression-gate.mjs",
     "benchmark:m4": "node scripts/ab-smoke.mjs --out evals/reports/ab-mock.json && node scripts/m4-benchmark-report.mjs",
     "benchmark:m4-real": "node scripts/m4-real-task-ab.mjs --out evals/reports/m4-real-task-ab.json",
-    "benchmark:m4-stage2": "node scripts/m4-stage2-ab.mjs --out evals/reports/m4-stage2-ab.json"
+    "benchmark:m4-stage2": "node scripts/m4-stage2-ab.mjs --out evals/reports/m4-stage2-ab.json",
+    "benchmark:m4-stage2-report": "node scripts/m4-stage2-report.mjs"
   },
   "keywords": [
     "deepseek-harness",
