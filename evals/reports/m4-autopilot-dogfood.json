@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T13:50:23.589Z",
+  "generatedAt": "2026-12-21T14:10:45.841Z",
   "kind": "m4-autopilot-l2-dogfood-v1",
   "pass": true,
   "missionId": "dogfood-l2-3",
@@ -131,5 +131,183 @@
       "missionId": "dogfood-l2-2",
       "failure": "worktree created but prompt sent as raw string produced per-character content blocks -> child DeepSeek UNSUPPORTED_CONTENT"
     }
-  ]
+  ],
+  "fullL1L2": {
+    "pass": true,
+    "missionId": "auto-20261221135251-9fc286",
+    "trigger": "workflow auto (AutoPilot.observe) -> Assist plan -> workflow confirm (confirmation) -> AutoPilotRunner",
+    "status": "completed",
+    "tasks": [
+      "analyze",
+      "implement",
+      "verify"
+    ],
+    "attempts": 3,
+    "workerRuns": 3,
+    "evaluations": 3,
+    "retries": 0,
+    "workerErrors": 0,
+    "evaluatorErrors": 0,
+    "startedAt": "2026-12-21T13:52:53.593Z",
+    "finishedAt": "2026-12-21T13:59:51.349Z",
+    "worktrees": [
+      {
+        "at": "2026-12-21T13:52:55.082Z",
+        "pid": 20988,
+        "type": "worktree.created",
+        "missionId": "auto-20261221135251-9fc286",
+        "taskId": "analyze",
+        "attemptId": "att_40f3855c29da4d4e87ba",
+        "path": "C:\\Users\\Fancy\\.dsh\\cairnline\\autopilot\\worktrees\\att_40f3855c29da4d4e87ba",
+        "branch": "cairnline/wt-att_40f3855c29da4d4e87ba",
+        "baseRef": "db8182960be297b2f8dc2da496feaf6a410286c6"
+      },
+      {
+        "at": "2026-12-21T13:54:14.234Z",
+        "pid": 20988,
+        "type": "worktree.committed",
+        "missionId": "auto-20261221135251-9fc286",
+        "taskId": "analyze",
+        "attemptId": "att_40f3855c29da4d4e87ba",
+        "branch": "cairnline/wt-att_40f3855c29da4d4e87ba",
+        "commit": null,
+        "changed": false
+      },
+      {
+        "at": "2026-12-21T13:55:26.458Z",
+        "pid": 20988,
+        "type": "worktree.created",
+        "missionId": "auto-20261221135251-9fc286",
+        "taskId": "implement",
+        "attemptId": "att_e3f926bc4d084eefab89",
+        "path": "C:\\Users\\Fancy\\.dsh\\cairnline\\autopilot\\worktrees\\att_e3f926bc4d084eefab89",
+        "branch": "cairnline/wt-att_e3f926bc4d084eefab89",
+        "baseRef": "db8182960be297b2f8dc2da496feaf6a410286c6"
+      },
+      {
+        "at": "2026-12-21T13:56:24.561Z",
+        "pid": 20988,
+        "type": "worktree.committed",
+        "missionId": "auto-20261221135251-9fc286",
+        "taskId": "implement",
+        "attemptId": "att_e3f926bc4d084eefab89",
+        "branch": "cairnline/wt-att_e3f926bc4d084eefab89",
+        "commit": "b2691896d6ed6bc6e2fe55816427bdb82bd5ff05",
+        "changed": true
+      },
+      {
+        "at": "2026-12-21T13:57:09.259Z",
+        "pid": 20988,
+        "type": "worktree.created",
+        "missionId": "auto-20261221135251-9fc286",
+        "taskId": "verify",
+        "attemptId": "att_7d1d8f3a42cb479a88bb",
+        "path": "C:\\Users\\Fancy\\.dsh\\cairnline\\autopilot\\worktrees\\att_7d1d8f3a42cb479a88bb",
+        "branch": "cairnline/wt-att_7d1d8f3a42cb479a88bb",
+        "baseRef": "b2691896d6ed6bc6e2fe55816427bdb82bd5ff05"
+      },
+      {
+        "at": "2026-12-21T13:58:26.378Z",
+        "pid": 20988,
+        "type": "worktree.committed",
+        "missionId": "auto-20261221135251-9fc286",
+        "taskId": "verify",
+        "attemptId": "att_7d1d8f3a42cb479a88bb",
+        "branch": "cairnline/wt-att_7d1d8f3a42cb479a88bb",
+        "commit": null,
+        "changed": false
+      }
+    ],
+    "mergeResults": [
+      {
+        "status": "merged",
+        "id": "analyze:att_40f3855c29da4d4e87ba",
+        "mergeCommit": "f866aee868f82fb49fb60c86c1b3f725c650f5f7",
+        "item": {
+          "id": "analyze:att_40f3855c29da4d4e87ba",
+          "ref": "cairnline/wt-att_40f3855c29da4d4e87ba",
+          "taskId": "analyze",
+          "attemptId": "att_40f3855c29da4d4e87ba",
+          "status": "merged",
+          "enqueuedAt": 1797861590224,
+          "mergeCommit": "f866aee868f82fb49fb60c86c1b3f725c650f5f7",
+          "mergedAt": 1797861590683
+        }
+      },
+      {
+        "status": "merged",
+        "id": "implement:att_e3f926bc4d084eefab89",
+        "mergeCommit": "036de847de6e08faef1a1358f7852e3567cc873a",
+        "item": {
+          "id": "implement:att_e3f926bc4d084eefab89",
+          "ref": "cairnline/wt-att_e3f926bc4d084eefab89",
+          "taskId": "implement",
+          "attemptId": "att_e3f926bc4d084eefab89",
+          "status": "merged",
+          "enqueuedAt": 1797861590237,
+          "mergeCommit": "036de847de6e08faef1a1358f7852e3567cc873a",
+          "mergedAt": 1797861591127
+        }
+      },
+      {
+        "status": "merged",
+        "id": "verify:att_7d1d8f3a42cb479a88bb",
+        "mergeCommit": "036de847de6e08faef1a1358f7852e3567cc873a",
+        "item": {
+          "id": "verify:att_7d1d8f3a42cb479a88bb",
+          "ref": "cairnline/wt-att_7d1d8f3a42cb479a88bb",
+          "taskId": "verify",
+          "attemptId": "att_7d1d8f3a42cb479a88bb",
+          "status": "merged",
+          "enqueuedAt": 1797861590250,
+          "mergeCommit": "036de847de6e08faef1a1358f7852e3567cc873a",
+          "mergedAt": 1797861591336
+        }
+      }
+    ],
+    "evaluationsDetail": [
+      {
+        "taskId": "analyze",
+        "attemptId": "att_40f3855c29da4d4e87ba",
+        "verdict": "pass",
+        "evaluatorId": "cairnline-autopilot-evaluator",
+        "evidenceCount": 5,
+        "reason": "分析任务完成质量合格：工作树保持干净且未越权实现；计划精确到文件内容、字节与哈希，并给出了清晰步骤、验收标准和基线实测结果。独立运行 check 与 AutoPilot 测试全部通过，worker 陈述的关键仓库事实和哈希均获验证；关于避免 npm run verify 写入 evals/reports、由 runner 自动提交等说明也与源码及 eval.mjs 行为一致。"
+      },
+      {
+        "taskId": "implement",
+        "attemptId": "att_e3f926bc4d084eefab89",
+        "verdict": "pass",
+        "evaluatorId": "cairnline-autopilot-evaluator",
+        "evidenceCount": 4,
+        "reason": "Deliverable and verification satisfy the task: the required document exists with exact title and body, repository check passes, and all 6 autopilot tests pass in the worker worktree. Note: the worker text said the file was uncommitted, but harness auto-commit b269189 actually contains it; this does not affect task completion."
+      },
+      {
+        "taskId": "verify",
+        "attemptId": "att_7d1d8f3a42cb479a88bb",
+        "verdict": "pass",
+        "evaluatorId": "cairnline-autopilot-evaluator",
+        "evidenceCount": 3,
+        "reason": "通过。目标文档已按精确标题和指定正文创建，并作为唯一改动提交在独立 worktree 分支中，工作树干净；相关仓库检查 `node scripts/check.mjs` 通过。完整测试的唯一失败项经核实为缺少已声明外部依赖导致的预存在环境问题，不影响本次文档交付的验收。"
+      }
+    ],
+    "integration": {
+      "branch": "cairnline/autopilot",
+      "file": "docs/AUTOPILOT_L1_DOGFOOD.md",
+      "content": "# Auto-Pilot L1-L2 Dogfood\n\nL1 auto plan confirmed and L2 worktree execution verified.",
+      "mainCheckoutFileAbsent": true,
+      "mainWorkingTreeClean": true
+    },
+    "incident": {
+      "strayMission": "auto-20261221135416-2790a9",
+      "status": "cancelled",
+      "cause": "AutoPilot.isUserPrompt accepted subagent agent-message as user prompt; injected notice missed role/id",
+      "fixCommit": "ac53b83",
+      "repairedSession": "session-916cc06c-4fd7-40c6-8b70-7fd91acb5a88"
+    },
+    "notes": [
+      "verify worker full node --test in isolated worktree had 1 environment failure (node_modules absent in worktree; neural-embedding tokenizers missing) while task-specific check.mjs passed; evaluator accepted docs deliverable",
+      "worker worktrees are isolated; main checkout untouched; leaf branch integrated by MergeQueue"
+    ]
+  }
 }
