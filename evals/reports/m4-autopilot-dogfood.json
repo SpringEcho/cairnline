@@ -1,0 +1,135 @@
+{
+  "generatedAt": "2026-12-21T13:50:23.589Z",
+  "kind": "m4-autopilot-l2-dogfood-v1",
+  "pass": true,
+  "missionId": "dogfood-l2-3",
+  "goal": "Create docs/AUTOPILOT_DOGFOOD.md in isolated worktree",
+  "timeline": {
+    "createdAt": 1797860969674,
+    "startedAt": 1797860974846,
+    "completedAt": 1797861010395
+  },
+  "attempts": 1,
+  "workerRuns": 1,
+  "evaluations": [
+    {
+      "verdict": "pass",
+      "evaluatorId": "cairnline-autopilot-evaluator",
+      "evidence": [
+        {
+          "hash": "f624cf27bde170f5bc784c35ebcea88427cce499",
+          "note": "HEAD of worktree branch cairnline/wt-att_2aab7c1baddd49baba27; parent 3f0e3167ff820df07d855343b70c106003cb2c10; git diff-tree --name-status shows only 'A docs/AUTOPILOT_DOGFOOD.md'."
+        },
+        {
+          "hash": "825bcc0f44915d569fa18a955cf76f7ef28b25f1",
+          "note": "git blob hash of docs/AUTOPILOT_DOGFOOD.md at HEAD, identical to git hash-object of working file; git show HEAD:docs/AUTOPILOT_DOGFOOD.md is 3 lines '# Auto-Pilot Dogfood', blank, 'L2 worktree isolation verified.'"
+        },
+        {
+          "hash": "08C32660F204D0F365578AF1D7EFE94FA7B7E0B2890BAE8ED05965BFA851B610",
+          "note": "SHA-256 of working file on disk; 54 bytes, pure LF ending 0a, hex confirms exact required text."
+        }
+      ]
+    }
+  ],
+  "worktree": [
+    {
+      "at": "2026-12-21T13:49:36.656Z",
+      "pid": 20988,
+      "type": "worktree.enabled",
+      "missionId": "dogfood-l2-3",
+      "repoDir": "D:\\dsh\\dsh3",
+      "targetBranch": "cairnline/autopilot"
+    },
+    {
+      "at": "2026-12-21T13:49:38.103Z",
+      "pid": 20988,
+      "type": "worktree.created",
+      "missionId": "dogfood-l2-3",
+      "taskId": "doc",
+      "attemptId": "att_2aab7c1baddd49baba27",
+      "path": "C:\\Users\\Fancy\\.dsh\\cairnline\\autopilot\\worktrees\\att_2aab7c1baddd49baba27",
+      "branch": "cairnline/wt-att_2aab7c1baddd49baba27",
+      "baseRef": "3f0e3167ff820df07d855343b70c106003cb2c10"
+    },
+    {
+      "at": "2026-12-21T13:49:54.737Z",
+      "pid": 20988,
+      "type": "worktree.committed",
+      "missionId": "dogfood-l2-3",
+      "taskId": "doc",
+      "attemptId": "att_2aab7c1baddd49baba27",
+      "branch": "cairnline/wt-att_2aab7c1baddd49baba27",
+      "commit": "f624cf27bde170f5bc784c35ebcea88427cce499",
+      "changed": true
+    }
+  ],
+  "runFinished": [
+    {
+      "at": "2026-12-21T13:50:12.304Z",
+      "pid": 20988,
+      "type": "run.finished",
+      "missionId": "dogfood-l2-3",
+      "status": "completed",
+      "steps": 1,
+      "workerRuns": 1,
+      "evaluations": 1,
+      "retries": 0,
+      "workerErrors": 0,
+      "evaluatorErrors": 0,
+      "maxConcurrent": 1,
+      "mergeResults": [
+        {
+          "status": "merged",
+          "id": "doc:att_2aab7c1baddd49baba27",
+          "mergeCommit": "ad63bd89f7f0255604fb39fa6315029b9720d24a",
+          "item": {
+            "id": "doc:att_2aab7c1baddd49baba27",
+            "ref": "cairnline/wt-att_2aab7c1baddd49baba27",
+            "taskId": "doc",
+            "attemptId": "att_2aab7c1baddd49baba27",
+            "status": "merged",
+            "enqueuedAt": 1797861010402,
+            "mergeCommit": "ad63bd89f7f0255604fb39fa6315029b9720d24a",
+            "mergedAt": 1797861012295
+          }
+        }
+      ],
+      "mergePending": 0
+    }
+  ],
+  "merge": [
+    {
+      "status": "merged",
+      "id": "doc:att_2aab7c1baddd49baba27",
+      "mergeCommit": "ad63bd89f7f0255604fb39fa6315029b9720d24a",
+      "item": {
+        "id": "doc:att_2aab7c1baddd49baba27",
+        "ref": "cairnline/wt-att_2aab7c1baddd49baba27",
+        "taskId": "doc",
+        "attemptId": "att_2aab7c1baddd49baba27",
+        "status": "merged",
+        "enqueuedAt": 1797861010402,
+        "mergeCommit": "ad63bd89f7f0255604fb39fa6315029b9720d24a",
+        "mergedAt": 1797861012295
+      }
+    }
+  ],
+  "isolation": {
+    "mainWorkingTreeClean": true,
+    "fileAbsentFromMainCheckout": true,
+    "integrationBranch": "cairnline/autopilot",
+    "integrationCommit": "ad63bd89f7f0255604fb39fa6315029b9720d24a",
+    "workerBranch": "cairnline/wt-att_2aab7c1baddd49baba27",
+    "workerCommit": "f624cf27bde170f5bc784c35ebcea88427cce499"
+  },
+  "priorFailedDogfood": [
+    {
+      "missionId": "dogfood-l2-1",
+      "failure": "subagents-service-unavailable; repoDir defaulted to D:\\dsh (not git); missing AbortSignal in activationRequest"
+    },
+    {
+      "missionId": "dogfood-l2-2",
+      "failure": "worktree created but prompt sent as raw string produced per-character content blocks -> child DeepSeek UNSUPPORTED_CONTENT"
+    }
+  ]
+}
