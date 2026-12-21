@@ -1,3 +1,5 @@
+> [中文](PULL_REQUEST_TEMPLATE.zh.md) | English
+
 ## What & why
 
 <!-- What does this PR change, and which problem does it solve? Link the issue. -->

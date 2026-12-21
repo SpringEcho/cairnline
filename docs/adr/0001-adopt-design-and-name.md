@@ -1,5 +1,7 @@
 # ADR-0001：采纳本设计并定名 Cairnline
 
+> [English](0001-adopt-design-and-name.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-19
 - 里程碑：M0

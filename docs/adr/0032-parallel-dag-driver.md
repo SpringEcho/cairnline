@@ -1,5 +1,7 @@
 # ADR-0032：并行 DAG MissionDriver（M3 第一片）
 
+> [English](0032-parallel-dag-driver.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M3 进行中（`0.3.0-alpha.0`；M2 已在 `0.2.0-alpha.0` 按声明范围收口）

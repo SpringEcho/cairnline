@@ -1,5 +1,7 @@
 # ADR-0027：评估器只读工具隔离（role-based deny set + 动态刷新）
 
+> [English](0027-evaluator-readonly-tool-isolation.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第十二片（承接 ADR-0026）

@@ -1,5 +1,7 @@
 # ADR-0034：MergeQueue 持久化 + 并行 Driver 自动入队（M3 第三片）
 
+> [English](0034-durable-merge-queue-auto-wiring.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

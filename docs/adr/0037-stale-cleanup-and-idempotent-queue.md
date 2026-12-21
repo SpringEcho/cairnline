@@ -1,5 +1,7 @@
 # ADR-0037：过期 worktree/分支清理 + MergeQueue 幂等入队（M3 第六片）
 
+> [English](0037-stale-cleanup-and-idempotent-queue.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

@@ -1,5 +1,7 @@
 # ADR-0018：内容寻址工件库与结构化 Handoff（重试上下文重建）
 
+> [English](0018-artifacts-and-structured-handoff.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第三片（承接 ADR-0016/0017）

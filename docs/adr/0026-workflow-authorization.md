@@ -1,5 +1,7 @@
 # ADR-0026：cairnline_workflow 工具授权策略（角色化 action ACL，opt-in）
 
+> [English](0026-workflow-authorization.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第十一片（承接 ADR-0022/0023）

@@ -1,5 +1,7 @@
 # ADR-0053：Dashboard HITL 冲突升级视图 + 人工解决表单/端点（M3 第二十一片）
 
+> [English](0053-dashboard-hitl-escalations.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现（`src/ui/dashboard.js`）

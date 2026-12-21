@@ -1,5 +1,7 @@
 # ADR-0048：MissionSupervisor 多实例单写者锁（M3 第十七片）
 
+> [English](0048-supervisor-single-writer-lock.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

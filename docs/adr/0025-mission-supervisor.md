@@ -1,5 +1,7 @@
 # ADR-0025：MissionSupervisor 调度 tick（orphan 恢复、预算恢复自动 resume、可选驱动）
 
+> [English](0025-mission-supervisor.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第十片（承接 ADR-0021/0024）

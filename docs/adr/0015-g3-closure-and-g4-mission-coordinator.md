@@ -1,5 +1,7 @@
 # ADR-0015：G3 残余指标补齐（恢复率/安全拒绝）与 G4 mission 父账户接入
 
+> [English](0015-g3-closure-and-g4-mission-coordinator.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2（ADR-0010 门禁 G3、G4 收口）

@@ -1,5 +1,7 @@
 # ADR-0012：按路由+用途的自适应 token 估算校准（G2 证据）
 
+> [English](0012-token-calibration.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2（ADR-0010 门禁 G2）

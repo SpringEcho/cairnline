@@ -1,5 +1,7 @@
 # M2 验收报告（0.2.0-alpha.0）
 
+> [English](m2-acceptance.en.md) | 中文
+
 - 日期：2026-12-20
 - 结论：**M2 按声明范围收口**。ADR-0010 四项门禁 G1–G4 通过（ADR-0013/0014/0015）；Mission Runtime 切片 ADR-0016–0031 交付；真实 DSH headless 宿主强杀恢复验收 **PASS（9/9 checks）**，falseCompletionRate=0；全仓库测试 **106/106**、19 个 eval 套件通过。
 

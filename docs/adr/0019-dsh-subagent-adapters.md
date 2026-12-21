@@ -1,5 +1,7 @@
 # ADR-0019：DSH Subagent Worker/Evaluator 适配器
 
+> [English](0019-dsh-subagent-adapters.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第四片（承接 ADR-0017/0018）

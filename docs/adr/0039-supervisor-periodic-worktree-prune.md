@@ -1,5 +1,7 @@
 # ADR-0039：MissionSupervisor tick 集成周期 worktree 清理（M3 第八片）
 
+> [English](0039-supervisor-periodic-worktree-prune.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

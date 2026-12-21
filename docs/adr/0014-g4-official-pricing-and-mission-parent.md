@@ -1,5 +1,7 @@
 # ADR-0014：G4 官方价目表、G3 正式成本报告与 mission 父账户
 
+> [English](0014-g4-official-pricing-and-mission-parent.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2（ADR-0010 门禁 G3 成本项 / G4）

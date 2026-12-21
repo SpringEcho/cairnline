@@ -1,5 +1,7 @@
 # ADR-0002：本地存储——JSON 事件日志为真源 + SQLite 派生投影
 
+> [English](0002-local-storage.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-19
 - 里程碑：M0（M1 实现）

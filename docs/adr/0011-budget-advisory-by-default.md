@@ -1,5 +1,7 @@
 # ADR-0011：预算默认改为 advisory（只记账不硬拦），硬上限 opt-in
 
+> [English](0011-budget-advisory-by-default.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 修订范围：修订 ADR-0009 第 3 条的默认执行方式（默认不再在 `llm/stream` 硬拦截）。ADR-0009 的父子账户上卷、历史 `:aux` 推断、人工恢复与默认限额数值仍保留；在 `budget.mode: enforce` 下完整生效。

@@ -1,5 +1,7 @@
 # ADR-0024：预算耗尽自动阻塞 Mission（evaluator-budget-exhausted / budget-exhausted）
 
+> [English](0024-budget-exhaustion-blocks-mission.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第九片（补齐 ADR-0005/ADR-0023 的预算耗尽运行时动作）

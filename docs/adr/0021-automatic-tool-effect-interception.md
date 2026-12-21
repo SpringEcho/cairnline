@@ -1,5 +1,7 @@
 # ADR-0021：自动工具→EffectLedger 拦截与 attempt 会话绑定
 
+> [English](0021-automatic-tool-effect-interception.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第六片（承接 ADR-0017/0019）

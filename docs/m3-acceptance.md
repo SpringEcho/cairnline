@@ -1,5 +1,7 @@
 # M3 验收报告（`0.3.0-beta`）
 
+> [English](m3-acceptance.en.md) | 中文
+
 日期：2026-12-20
 
 ## 结论

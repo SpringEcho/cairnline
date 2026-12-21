@@ -1,10 +1,12 @@
 # Cairnline
 
+> [English](README.md) | 中文
+
 **DeepSeek Harness（DSH）的持久任务运行时——以及更多。**
 
 当前版本：`0.4.0-alpha.0`（M4 进行中）。M2 已于 `0.2.0-alpha.0` 收口；M3 已于 `0.3.0-beta` 收口。见 [docs/m2-acceptance.md](docs/m2-acceptance.md)、[docs/m3-acceptance.md](docs/m3-acceptance.md)、[docs/m4-gates.md](docs/m4-gates.md)。
 
-[English README](README.md) · [设计文档](docs/DESIGN.md) · [ADRs](docs/adr/README.md) · [路线图](ROADMAP.md) · [实现细节](docs/DETAIL.md)
+[English README](README.md) · [设计文档](docs/DESIGN.md) · [ADRs](docs/adr/README.md) · [路线图](ROADMAP.zh.md) · [实现细节](docs/DETAIL.zh.md)
 
 ---
 
@@ -84,7 +86,7 @@ npm run provision:local-model
 
 QEMU runtime 缺失或 manifest 校验失败时，容器隔离返回显式 blocked 状态（`QEMU_RUNTIME_UNAVAILABLE` / `QEMU_BUNDLE_INVALID`），不会静默降级到 worktree。
 
-配置默认值位于 [`src/config.js`](src/config.js)；在 profile patch 的 `cairnline` 行覆盖（见 [`docs/DETAIL.md`](docs/DETAIL.md) 和 [`cordis.patch.yml`](cordis.patch.yml)）。
+配置默认值位于 [`src/config.js`](src/config.js)；在 profile patch 的 `cairnline` 行覆盖（见 [`docs/DETAIL.md`](docs/DETAIL.zh.md) 和 [`cordis.patch.yml`](cordis.patch.yml)）。
 
 ## 当前能力
 
@@ -157,7 +159,7 @@ npm run smoke:neural-embedding
 
 ## 贡献
 
-欢迎贡献。请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)、[GOVERNANCE.md](GOVERNANCE.md) 和 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。提交需 DCO 签署（`git commit -s`）。安全问题仅通过 [SECURITY.md](SECURITY.md) 报告，不要公开 issue。
+欢迎贡献。请阅读 [CONTRIBUTING.md](CONTRIBUTING.zh.md)、[GOVERNANCE.md](GOVERNANCE.zh.md) 和 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.zh.md)。提交需 DCO 签署（`git commit -s`）。安全问题仅通过 [SECURITY.md](SECURITY.zh.md) 报告，不要公开 issue。
 
 ## 许可与致谢
 

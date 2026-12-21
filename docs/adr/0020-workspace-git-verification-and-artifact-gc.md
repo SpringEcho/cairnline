@@ -1,5 +1,7 @@
 # ADR-0020：workspaceCommit Git 校验与 ArtifactStore 保留策略/GC
 
+> [English](0020-workspace-git-verification-and-artifact-gc.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第五片（承接 ADR-0018/0019）

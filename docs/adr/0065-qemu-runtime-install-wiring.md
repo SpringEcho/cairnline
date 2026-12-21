@@ -1,5 +1,7 @@
 # ADR-0065：QEMU runtime 安装接入插件默认隔离路径 + 离线安装器
 
+> [English](0065-qemu-runtime-install-wiring.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-beta`
 
 ## 实现

@@ -1,5 +1,7 @@
 # ADR-0035：CliWorkerAdapter 非 DSH 外部 CLI worker（M3 第四片）
 
+> [English](0035-cli-worker-adapter.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现（`src/mission/cli-adapter.js`，自 `src/index.js` 导出）

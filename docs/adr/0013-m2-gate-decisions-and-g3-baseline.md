@@ -1,5 +1,7 @@
 # ADR-0013：M2 门禁口径确认（G1/G2 按 A）与 G3 真实 A/B 基线
 
+> [English](0013-m2-gate-decisions-and-g3-baseline.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 决策人：项目所有者（本轮对话确认）

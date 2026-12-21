@@ -1,5 +1,7 @@
 # Contributor Covenant Code of Conduct
 
+> [中文](CODE_OF_CONDUCT.zh.md) | English
+
 This project adopts the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). The full canonical text is available at that link; the summary below is a convenience, not a replacement.
 
 ## Our Pledge

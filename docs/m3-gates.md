@@ -1,5 +1,7 @@
 # M3 进度与验收（0.3.0-beta，已条件收口 — 历史切片记录）
 
+> [English](m3-gates.en.md) | 中文
+
 - M2 已于 `0.2.0-alpha.0` 按声明范围收口，见 [m2-acceptance.md](m2-acceptance.md)。
 - **当前总状态（2026-12-21）**：M3 已以 `0.3.0-beta` 条件收口；最终验收见 [m3-acceptance.md](m3-acceptance.md)。下方 ADR-0032–0064 是各切片的历史记录；其中“尚未完成/待做”是当时状态，已由后续 ADR-0065–0067（默认隔离接入/离线安装器/clean-room/外部 provider）与 M4 ADR-0068–0076 覆盖更新。独立物理机安装验证与 3 个外部贡献者合入尚未完成。
 

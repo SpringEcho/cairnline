@@ -1,5 +1,7 @@
 # ADR-0040：本地/外部模型路由基础（M3 第九片）
 
+> [English](0040-model-router.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现（`src/mission/model-router.js`）

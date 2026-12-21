@@ -1,5 +1,7 @@
 # ADR-0052：容器 worker adapter + 严格 blocked 执行路径（M3 第二十片）
 
+> [English](0052-container-worker-adapter.en.md) | 中文
+
 - 状态：Accepted（适配器实现；自包含运行时交付仍是 M3 硬阻塞）；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 ## 实现（`src/mission/container-worker.js`，自 `src/index.js` 导出）

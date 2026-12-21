@@ -1,5 +1,7 @@
 # ADR-0069：M4 失败→提案流水线（人工评审，不自动生效）
 
+> [English](0069-failure-proposal-pipeline.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M4 `0.4.0-alpha.0`
 
 ## 实现 `src/learning/proposals.js`

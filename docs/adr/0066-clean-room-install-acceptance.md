@@ -1,5 +1,7 @@
 # ADR-0066：干净环境离线安装验收（release zip → 默认 runtime 目录 → 真实 QEMU smoke）
 
+> [English](0066-clean-room-install-acceptance.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-beta`
 
 ## 验收脚本 `scripts/m3-clean-room-install-smoke.mjs`

@@ -1,5 +1,7 @@
 # ADR-0036：容器后端能力探测与显式 blocked 语义（M3 第五片）
 
+> [English](0036-container-backend-probe.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 背景

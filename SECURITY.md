@@ -1,5 +1,7 @@
 # Security Policy
 
+> [中文](SECURITY.zh.md) | English
+
 ## Reporting a vulnerability
 
 **Do not open a public issue, discussion or pull request for security problems.**
@@ -39,4 +41,4 @@ Out of scope for this repository:
 
 ## Design intent
 
-Cairnline's threat model and known limitations live in [docs/DESIGN.md](docs/DESIGN.md) §9.7 and §16. In particular: Cairnline is not a kernel-level sandbox by itself; the container backend (mandatory from M3, shipped with the installation) is the intended strong-isolation boundary, and Windows file policies remain partial. Reports that show a documented boundary can be bypassed are in scope.
+Cairnline's threat model and known limitations live in [docs/DESIGN.md](docs/DESIGN.en.md) §9.7 and §16. In particular: Cairnline is not a kernel-level sandbox by itself; the container backend (mandatory from M3, shipped with the installation) is the intended strong-isolation boundary, and Windows file policies remain partial. Reports that show a documented boundary can be bypassed are in scope.

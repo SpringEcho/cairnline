@@ -1,5 +1,7 @@
 # ADR-0008：能力清单与委派衰减
 
+> [English](0008-capability-manifest.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-19
 - 里程碑：M0 决定；M1 最小落地，M2 形式化

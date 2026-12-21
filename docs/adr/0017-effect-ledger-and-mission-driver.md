@@ -1,5 +1,7 @@
 # ADR-0017：Effect Ledger 与 MissionDriver（可插拔 worker/evaluator 节点）
 
+> [English](0017-effect-ledger-and-mission-driver.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第二片（承接 ADR-0016 MissionRuntime）

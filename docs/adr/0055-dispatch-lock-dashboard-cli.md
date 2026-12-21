@@ -1,5 +1,7 @@
 # ADR-0055：冲突任务派发纳入队列锁 + Dashboard CLI 挂载 MergeQueue（M3 P1 一致性续修）
 
+> [English](0055-dispatch-lock-dashboard-cli.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

@@ -1,5 +1,7 @@
 # ADR-0060：QEMU microVM 容器版并行修复端到端验收（M3 退出标准）
 
+> [English](0060-container-parallel-repair-acceptance.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 ## 实现

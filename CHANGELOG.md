@@ -1,5 +1,7 @@
 # Changelog
 
+> [中文](CHANGELOG.zh.md) | English
+
 ## 0.4.0-alpha.0 — M4 start
 
 > Current state (2026-12-21): M3 conditionally closed at `0.3.0-beta`; M4 in progress at `0.4.0-alpha.0` (not yet 1.0.0). Delivered: MemoryService, bundled multilingual-e5-small INT8 ONNX neural embeddings, SQLite FTS5 hybrid index, failure→proposal pipeline + MissionDriver capture, regression gate/CLI/CI baseline self-check, TieredModelRouter, memcore read-only export/recall bridge, memory/proposal tools, real DeepSeek chat + Aliyun Bailian embedding smoke. Still open: full target-metric baselines, review UI/accepted-proposal PR automation, complete policy/compat/security docs, 3 external contributors not yet met. Historical entries below are slices at their time and may say “pending” for items later completed.
@@ -89,7 +91,7 @@ M2 exit criteria met within declared scope: ADR-0010 G1–G4 gates passed (decla
 ### Changed
 - **Budget enforcement is now opt-in (ADR-0011)**: default `budget.mode: advisory` records/settles every LLM call and reports limits/pressure, but never blocks the stream. `budget.mode: enforce` restores hard caps with the ADR-0009 parent+aux rollup. `BudgetLedger.reserve(..., { enforce: false })` skips limit checks while still writing `budget.reserved`; `cairnline_budget` prints the active mode and marks advisory limits as informational. Session 916cc06c (58.8% of old 100M) is no longer at risk of budget lockout after the plugin adopts this code; ledger history and stored limits are not rewritten. Tests: 40/40 (advisory over-limit reservation allowed, enforce-mode denial retained).
 
-- **M1 scope closed (docs/governance only; no runtime change)**: [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.md) closes M1 as **M1.1 usable (`0.1.1-alpha.0`) — partial scope** and formally moves the unmet original M1 exit items (skill-catalog wiring, exact tokenizer/≤3% error acceptance, real vanilla-DSH A/B baseline incl. ≥400k-token auto-review session, cost ledger + mission-total parent) to **M2 mandatory gates**. DESIGN §14/§19, README/README.zh, ROADMAP and DETAIL now say "closed as M1.1 usable" while keeping G1–G8 unclaimed; M2 cannot close until ADR-0010 gates have reproducible evidence. Version unchanged (`0.1.1-alpha.0`); no plugin code, profile or process touched.
+- **M1 scope closed (docs/governance only; no runtime change)**: [ADR-0010](docs/adr/0010-m1-closure-and-m2-gates.en.md) closes M1 as **M1.1 usable (`0.1.1-alpha.0`) — partial scope** and formally moves the unmet original M1 exit items (skill-catalog wiring, exact tokenizer/≤3% error acceptance, real vanilla-DSH A/B baseline incl. ≥400k-token auto-review session, cost ledger + mission-total parent) to **M2 mandatory gates**. DESIGN §14/§19, README/README.zh, ROADMAP and DETAIL now say "closed as M1.1 usable" while keeping G1–G8 unclaimed; M2 cannot close until ADR-0010 gates have reproducible evidence. Version unchanged (`0.1.1-alpha.0`); no plugin code, profile or process touched.
 
 ## [0.1.1-alpha.0] - 2026-12-20
 

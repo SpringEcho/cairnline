@@ -1,5 +1,7 @@
 # ADR-0033：worktree 工人隔离 + MergeQueue 串行集成（M3 第二片）
 
+> [English](0033-worktree-merge-queue.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M3 进行中（`0.3.0-alpha.0`）

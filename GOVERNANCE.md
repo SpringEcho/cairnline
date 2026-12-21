@@ -1,5 +1,7 @@
 # Governance
 
+> [中文](GOVERNANCE.zh.md) | English
+
 ## Model
 
 Cairnline is a **maintainer-led** open source project. The current maintainer is [@SpringEcho](https://github.com/SpringEcho).

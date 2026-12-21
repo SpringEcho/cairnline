@@ -1,5 +1,7 @@
 # ADR-0009：M1.1 预算应急限额、aux 子账户上卷与口径校正
 
+> [English](0009-m11-budget-rollup-and-emergency-limits.en.md) | 中文
+
 - 状态：Accepted（默认执行方式由 ADR-0011 修订：默认 `budget.mode: advisory` 只记账不硬拦；`enforce` 时本 ADR 的硬上限与上卷完整生效）
 - 日期：2026-12-20
 - 里程碑：M1.1（`0.1.1-alpha.0`），约束 M2 的 Mission 预算实现

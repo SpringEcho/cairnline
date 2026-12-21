@@ -1,5 +1,7 @@
 # ADR-0047：插件 opt-in supervisor 自动定时器 + 生命周期释放（M3 第十六片）
 
+> [English](0047-plugin-supervisor-autostart.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

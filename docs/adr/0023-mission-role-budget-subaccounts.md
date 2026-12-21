@@ -1,5 +1,7 @@
 # ADR-0023：Mission 执行/评估角色子账户预算保护（opt-in）
 
+> [English](0023-mission-role-budget-subaccounts.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第八片（补齐 ADR-0005 的评估预算分离）

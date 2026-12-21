@@ -1,5 +1,7 @@
 # ADR-0038：MergeQueue 跨进程单写者锁 + 锁内重载（M3 第七片）
 
+> [English](0038-merge-queue-file-lock.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现（`MergeQueue`，`src/mission/worktree.js`）

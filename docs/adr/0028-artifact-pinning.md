@@ -1,5 +1,7 @@
 # ADR-0028：ArtifactStore 引用钉住与 pin-aware GC
 
+> [English](0028-artifact-pinning.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第十三片（补齐 ADR-0018/0020 的引用保护）

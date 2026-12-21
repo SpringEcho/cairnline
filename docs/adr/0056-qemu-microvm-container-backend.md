@@ -1,5 +1,7 @@
 # ADR-0056：自包含 QEMU microVM 容器后端（M3 第二十二片）
 
+> [English](0056-qemu-microvm-container-backend.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`（真实容器执行路径；离线安装包打包仍需收口）
 
 ## 背景与阻塞解除

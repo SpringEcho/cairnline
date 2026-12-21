@@ -1,5 +1,7 @@
 # ADR-0030：基础看板（只读本地 Dashboard + CLI）
 
+> [English](0030-basic-dashboard.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第十五片（M2 交付项：基础看板）

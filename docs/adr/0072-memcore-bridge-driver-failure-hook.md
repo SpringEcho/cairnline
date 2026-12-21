@@ -1,5 +1,7 @@
 # ADR-0072：memcore 只读导出桥 + MissionDriver 自动失败捕获 hook
 
+> [English](0072-memcore-bridge-driver-failure-hook.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M4 `0.4.0-alpha.0`
 
 ## 实现

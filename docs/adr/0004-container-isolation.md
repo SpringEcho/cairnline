@@ -1,5 +1,7 @@
 # ADR-0004：隔离——M3 容器后端必选，强隔离随安装目录自包含交付
 
+> [English](0004-container-isolation.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-19
 - 里程碑：M0 决定；M3 必须交付

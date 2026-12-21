@@ -1,5 +1,7 @@
 # ADR-0003：向量检索——内置本地小模型 + 外部 API 适配器
 
+> [English](0003-embeddings.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-19
 - 里程碑：M0 决定；M3 交付（M1 可先以 FTS 过渡）

@@ -1,5 +1,7 @@
 # ADR-0067：外部 API 适配路径验收（真实 HTTP loopback，非 fetch mock）+ 诚实边界
 
+> [English](0067-external-api-adapter-acceptance.en.md) | 中文
+
 - 状态：Accepted（adapter 路径）；真实第三方 provider 调用未验证（环境无 key）；日期：2026-12-20；里程碑：M3 `0.3.0-beta`
 
 ## 实现/验收 `scripts/m3-external-api-smoke.mjs`

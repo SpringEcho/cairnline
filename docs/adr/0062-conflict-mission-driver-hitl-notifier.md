@@ -1,5 +1,7 @@
 # ADR-0062：冲突 mission 真实驱动完成 + HITL 通知 outbox/webhook（M3 第二十六片）
 
+> [English](0062-conflict-mission-driver-hitl-notifier.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 ## 实现

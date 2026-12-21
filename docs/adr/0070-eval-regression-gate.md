@@ -1,5 +1,7 @@
 # ADR-0070：M4 评测回归门禁（基线对比 + 阈值 fail-closed）
 
+> [English](0070-eval-regression-gate.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M4 `0.4.0-alpha.0`
 
 ## 实现 `src/eval/regression-gate.js`

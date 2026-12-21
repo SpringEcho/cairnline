@@ -1,5 +1,7 @@
 # ADR-0061：本地小模型运行时适配 + 真实 CPU 推理（M3 本地模型）
 
+> [English](0061-local-small-model-runtime.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 ## 实现

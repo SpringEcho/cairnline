@@ -1,5 +1,7 @@
 # ADR-0057：QEMU 离线运行时 bundle（M3 容器交付收口第一步）
 
+> [English](0057-qemu-offline-runtime-bundle.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 ## 实现

@@ -1,5 +1,7 @@
 # ADR-0044：将冲突 escalation 物化为 draft Mission（M3 第十三片）
 
+> [English](0044-conflict-task-dispatch.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现（`MergeQueue.dispatchConflictTask({runtime, itemId, missionIdPrefix='conflict'})`）

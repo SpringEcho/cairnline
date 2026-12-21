@@ -1,5 +1,7 @@
 # ADR-0071：M4 模型分层路由与预算感知降级
 
+> [English](0071-tiered-model-routing-degradation.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M4 `0.4.0-alpha.0`
 
 ## 实现 `src/mission/model-tiers.js`

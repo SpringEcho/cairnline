@@ -1,5 +1,7 @@
 # ADR-0041：HTTP 模型客户端（本地/外部 OpenAI 兼容路由，M3 第十片）
 
+> [English](0041-http-model-client.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现（`src/mission/model-client.js`，自 `src/index.js` 导出）

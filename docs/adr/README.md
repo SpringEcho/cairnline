@@ -1,5 +1,7 @@
 # 架构决策记录（ADR）
 
+> [English](README.en.md) | 中文
+
 本目录记录 Cairnline 已定案的架构决策。设计真源见 [`../DESIGN.md`](../DESIGN.md)；ADR 记录"为什么这样定"以及被否决的选项。
 
 | 编号 | 标题 | 状态 |

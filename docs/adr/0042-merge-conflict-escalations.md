@@ -1,5 +1,7 @@
 # ADR-0042：MergeQueue 冲突升级/HITL 记录（M3 第十一片）
 
+> [English](0042-merge-conflict-escalations.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

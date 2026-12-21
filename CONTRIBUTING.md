@@ -1,13 +1,15 @@
 # Contributing to Cairnline
 
+> [中文](CONTRIBUTING.zh.md) | English
+
 Thanks for your interest. Cairnline is in **M0** (design frozen, no implementation code yet). This guide describes how we will work from M1 onward.
 
 ## Ground rules
 
 - Be respectful — see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 - Security issues never go in public issues or pull requests — see [SECURITY.md](SECURITY.md).
-- Big changes start as an issue / RFC and, when they change architecture or defaults, an [ADR](docs/adr/README.md).
-- Read [docs/DESIGN.md](docs/DESIGN.md) before proposing changes to behavior it defines. If your change contradicts it, say so explicitly and propose an ADR amendment.
+- Big changes start as an issue / RFC and, when they change architecture or defaults, an [ADR](docs/adr/README.en.md).
+- Read [docs/DESIGN.md](docs/DESIGN.en.md) before proposing changes to behavior it defines. If your change contradicts it, say so explicitly and propose an ADR amendment.
 
 ## Sign-off (DCO)
 

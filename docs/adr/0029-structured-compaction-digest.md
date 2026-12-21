@@ -1,5 +1,7 @@
 # ADR-0029：结构化 Compaction 摘要后端（确定性、预算受限）
 
+> [English](0029-structured-compaction-digest.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第十四片（M2 交付项：结构化 compaction 后端）

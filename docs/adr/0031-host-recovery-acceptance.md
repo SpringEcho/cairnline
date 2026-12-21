@@ -1,5 +1,7 @@
 # ADR-0031：真实 DSH 宿主强杀恢复验收与 M2 收口
 
+> [English](0031-host-recovery-acceptance.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 收口（G1–G4 之后补齐真实 Host 强杀恢复退出验收）

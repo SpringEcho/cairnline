@@ -1,5 +1,7 @@
 # ADR-0063：dataDir 通用单写者实例锁 + 租约/fencing（M3 一致性收口）
 
+> [English](0063-general-instance-lock.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-beta`
 
 ## 实现

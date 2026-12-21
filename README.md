@@ -1,10 +1,12 @@
 # Cairnline
 
+> [中文](README.zh.md) | English
+
 **A durable mission runtime for DeepSeek Harness (DSH) — and beyond.**
 
-Current release: `0.4.0-alpha.0` (M4 in progress). M2 is closed at `0.2.0-alpha.0`; M3 is closed at `0.3.0-beta`. See [docs/m2-acceptance.md](docs/m2-acceptance.md), [docs/m3-acceptance.md](docs/m3-acceptance.md), [docs/m4-gates.md](docs/m4-gates.md).
+Current release: `0.4.0-alpha.0` (M4 in progress). M2 is closed at `0.2.0-alpha.0`; M3 is closed at `0.3.0-beta`. See [docs/m2-acceptance.md](docs/m2-acceptance.en.md), [docs/m3-acceptance.md](docs/m3-acceptance.en.md), [docs/m4-gates.md](docs/m4-gates.en.md).
 
-[中文 README](README.zh.md) · [Design document](docs/DESIGN.md) · [ADRs](docs/adr/README.md) · [Roadmap](ROADMAP.md) · [Detailed implementation notes](docs/DETAIL.md)
+[中文 README](README.zh.md) · [Design document](docs/DESIGN.en.md) · [ADRs](docs/adr/README.en.md) · [Roadmap](ROADMAP.md) · [Detailed implementation notes](docs/DETAIL.md)
 
 ---
 
@@ -135,13 +137,13 @@ Acceptance reports are under `evals/reports/`; M3/M4 status and evidence are tra
 
 | Topic | Decision | Record |
 |---|---|---|
-| Name | Cairnline (`cairn` waypoint + `line` route) | [ADR-0001](docs/adr/0001-adopt-design-and-name.md) |
-| Local storage | JSONL event log as source of truth + SQLite derived projection | [ADR-0002](docs/adr/0002-local-storage.md) |
-| Vector retrieval | Bundled offline multilingual embedding model + external adapter | [ADR-0003](docs/adr/0003-embeddings.md), [ADR-0073](docs/adr/0073-neural-local-embedding.md) |
-| Isolation | Container backend mandatory at M3; self-contained QEMU microVM runtime shipped via offline bundle/installer | [ADR-0004](docs/adr/0004-container-isolation.md), [ADR-0056](docs/adr/0056-qemu-microvm-container-backend.md) |
-| Evaluator & budgets | Evaluator separate by default; execution/evaluation sub-accounts inside mission budget | [ADR-0005](docs/adr/0005-evaluator-and-budget.md) |
-| Workers | First-class non-DSH backends via `WorkerAdapter` (CLI, container) | [ADR-0006](docs/adr/0006-heterogeneous-workers.md), [ADR-0035](docs/adr/0035-cli-worker-adapter.md), [ADR-0056](docs/adr/0056-qemu-microvm-container-backend.md) |
-| Learning | Failure → classified proposal → human review; never auto-applied | [ADR-0069](docs/adr/0069-failure-proposal-pipeline.md) |
+| Name | Cairnline (`cairn` waypoint + `line` route) | [ADR-0001](docs/adr/0001-adopt-design-and-name.en.md) |
+| Local storage | JSONL event log as source of truth + SQLite derived projection | [ADR-0002](docs/adr/0002-local-storage.en.md) |
+| Vector retrieval | Bundled offline multilingual embedding model + external adapter | [ADR-0003](docs/adr/0003-embeddings.en.md), [ADR-0073](docs/adr/0073-neural-local-embedding.en.md) |
+| Isolation | Container backend mandatory at M3; self-contained QEMU microVM runtime shipped via offline bundle/installer | [ADR-0004](docs/adr/0004-container-isolation.en.md), [ADR-0056](docs/adr/0056-qemu-microvm-container-backend.en.md) |
+| Evaluator & budgets | Evaluator separate by default; execution/evaluation sub-accounts inside mission budget | [ADR-0005](docs/adr/0005-evaluator-and-budget.en.md) |
+| Workers | First-class non-DSH backends via `WorkerAdapter` (CLI, container) | [ADR-0006](docs/adr/0006-heterogeneous-workers.en.md), [ADR-0035](docs/adr/0035-cli-worker-adapter.en.md), [ADR-0056](docs/adr/0056-qemu-microvm-container-backend.en.md) |
+| Learning | Failure → classified proposal → human review; never auto-applied | [ADR-0069](docs/adr/0069-failure-proposal-pipeline.en.md) |
 
 ## Roadmap
 
@@ -149,11 +151,11 @@ Acceptance reports are under `evals/reports/`; M3/M4 status and evidence are tra
 |---|---|---|
 | **M0** | Design freeze, naming, governance, public repo | Done |
 | **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | Budget ledger, estimator/calibration, progressive disclosure, grants, SSRF guard, deterministic fixtures | Closed (M1.1 usable, partial scope; ADR-0010) |
-| **M2** `0.2.0-alpha.0` | Mission Runtime, evaluator, crash recovery, structured compaction, real DSH headless kill-recovery smoke | Closed — [docs/m2-acceptance.md](docs/m2-acceptance.md) |
-| **M3** `0.3.0-beta` | Durable workflows, worktrees, QEMU microVM container isolation, merge queue, conflict/HITL, local models, instance lock | Closed — [docs/m3-acceptance.md](docs/m3-acceptance.md) |
-| **M4** `1.0.0` | Memory service, neural embeddings + FTS5, failure→proposal, regression gate, tiered routing, memcore bridge, docs/governance | 🚧 In progress (`0.4.0-alpha.0`) — [docs/m4-gates.md](docs/m4-gates.md) |
+| **M2** `0.2.0-alpha.0` | Mission Runtime, evaluator, crash recovery, structured compaction, real DSH headless kill-recovery smoke | Closed — [docs/m2-acceptance.md](docs/m2-acceptance.en.md) |
+| **M3** `0.3.0-beta` | Durable workflows, worktrees, QEMU microVM container isolation, merge queue, conflict/HITL, local models, instance lock | Closed — [docs/m3-acceptance.md](docs/m3-acceptance.en.md) |
+| **M4** `1.0.0` | Memory service, neural embeddings + FTS5, failure→proposal, regression gate, tiered routing, memcore bridge, docs/governance | 🚧 In progress (`0.4.0-alpha.0`) — [docs/m4-gates.md](docs/m4-gates.en.md) |
 
-See [docs/DESIGN.md](docs/DESIGN.md) for architecture, data model, flows, threat model and exit criteria.
+See [docs/DESIGN.md](docs/DESIGN.en.md) for architecture, data model, flows, threat model and exit criteria.
 
 ## Contributing
 

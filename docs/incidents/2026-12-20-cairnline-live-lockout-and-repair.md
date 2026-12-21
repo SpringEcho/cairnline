@@ -1,5 +1,7 @@
 # 事故与修复记录：Cairnline M1 在 live web profile 自锁（2026-12-20）
 
+> [English](2026-12-20-cairnline-live-lockout-and-repair.en.md) | 中文
+
 > 独立事故日志，不并入 CHANGELOG。时间均为当前验证环境时间（Asia/Shanghai，UTC+8）。
 > 受影响会话：`session-916cc06c-4fd7-40c6-8b70-7fd91acb5a88`（旧长会话）、`session-62a8c583-1d99-4886-b4e4-c84a8c85962c`（修复会话）。
 

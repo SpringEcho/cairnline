@@ -1,5 +1,7 @@
 # ADR-0051：M3 并行修复端到端验收夹具（worktree + MergeQueue + 冲突解决 + 过期工人拒绝）
 
+> [English](0051-parallel-repair-acceptance.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`（验收项推进；`0.3.0-beta` 仍需自包含容器后端）
 
 ## 验收仪器：`scripts/m3-parallel-repair-smoke.mjs`

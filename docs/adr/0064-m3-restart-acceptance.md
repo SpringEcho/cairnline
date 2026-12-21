@@ -1,5 +1,7 @@
 # ADR-0064：M3 重启续跑综合验收 + M3 收口
 
+> [English](0064-m3-restart-acceptance.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-beta`
 
 ## 重启续跑验收 `scripts/m3-restart-smoke.mjs`

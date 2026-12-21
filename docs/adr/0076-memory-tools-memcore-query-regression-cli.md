@@ -1,5 +1,7 @@
 # ADR-0076：M4 工具注册、memcore 反向查询与回归门禁 CI 接入
 
+> [English](0076-memory-tools-memcore-query-regression-cli.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-21；里程碑：M4 `0.4.0-alpha.0`
 
 ## 实现

@@ -1,5 +1,7 @@
 # ADR-0043：冲突解决任务描述符 + escalation 通知回调（M3 第十二片）
 
+> [English](0043-merge-conflict-task-descriptor.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现

@@ -1,5 +1,7 @@
 # ADR-0016：M2 Mission Runtime 第一片——持久任务状态机、评估记录与崩溃恢复
 
+> [English](0016-mission-runtime-first-slice.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体（G1–G4 门禁之后的 Mission Runtime）

@@ -1,5 +1,7 @@
 # ADR-0059：QEMU microVM worktree 快照输入 + guest 文件回传（M3 容器工作区闭环）
 
+> [English](0059-qemu-worktree-roundtrip.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 ## 实现（`src/mission/qemu-container.js`）

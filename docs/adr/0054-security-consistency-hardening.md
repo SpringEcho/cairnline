@@ -1,5 +1,7 @@
 # ADR-0054：M3 P0 安全与一致性止血批次
 
+> [English](0054-security-consistency-hardening.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 本批针对风险复盘中的 P0 项做窄范围修复，不扩新功能：

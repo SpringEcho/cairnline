@@ -1,5 +1,7 @@
 # ADR-0046：冲突 escalation ↔ conflict mission 关联持久化与解决回写（M3 第十五片）
 
+> [English](0046-conflict-mission-linkage.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0` 进行中
 
 ## 实现（MergeQueue）

@@ -1,5 +1,7 @@
 # ADR-0068：M4 Memory Service seam + 本地混合召回 + 敏感拒绝/审计
 
+> [English](0068-memory-service-local.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M4 `0.4.0-alpha.0`
 
 ## 实现

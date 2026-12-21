@@ -1,5 +1,7 @@
 # Cairnline 设计文档
 
+> [English](DESIGN.en.md) | 中文
+
 > **面向 DeepSeek Harness 的持久任务运行时（Durable Mission Runtime）**
 > 项目名：**Cairnline**（M0 查重后定名，见 4.2）
 

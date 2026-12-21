@@ -1,5 +1,7 @@
 # ADR-0074：真实外部 provider smoke（DeepSeek chat + 阿里云百炼 embedding）
 
+> [English](0074-real-external-provider-smoke.en.md) | 中文
+
 - 状态：Accepted（真实调用 PASS）；日期：2026-12-21；里程碑：M4 `0.4.0-alpha.0`
 
 ## 实现 `scripts/m4-external-provider-smoke.mjs`

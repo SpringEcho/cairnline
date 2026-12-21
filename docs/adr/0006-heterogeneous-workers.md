@@ -1,5 +1,7 @@
 # ADR-0006：异构工人——一等支持非 DSH agent 后端
 
+> [English](0006-heterogeneous-workers.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-19
 - 里程碑：M0 决定；M3 交付首批适配器

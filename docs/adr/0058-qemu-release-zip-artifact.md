@@ -1,5 +1,7 @@
 # ADR-0058：QEMU 运行时离线发布 zip 产物 + 解压后 smoke（M3 容器交付收口）
 
+> [English](0058-qemu-release-zip-artifact.en.md) | 中文
+
 - 状态：Accepted；日期：2026-12-20；里程碑：M3 `0.3.0-alpha.0`
 
 ## 实现

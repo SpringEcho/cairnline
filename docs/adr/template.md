@@ -1,5 +1,7 @@
 # ADR-NNNN：标题
 
+> [English](template.en.md) | 中文
+
 - 状态：Proposed | Accepted | Superseded by ADR-NNNN | Deprecated
 - 日期：YYYY-MM-DD
 - 里程碑：M0 / M1 / M2 / M3 / M4

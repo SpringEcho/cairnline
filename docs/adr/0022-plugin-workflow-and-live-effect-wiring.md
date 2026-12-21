@@ -1,5 +1,7 @@
 # ADR-0022：插件级 MissionRuntime 接线、cairnline_workflow 工具与 live tools/execute 拦截
 
+> [English](0022-plugin-workflow-and-live-effect-wiring.en.md) | 中文
+
 - 状态：Accepted
 - 日期：2026-12-20
 - 里程碑：M2 主体第七片（承接 ADR-0016–0021）
