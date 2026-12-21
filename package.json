@@ -102,7 +102,9 @@
     "benchmark:m4-stage2": "node scripts/m4-stage2-ab.mjs --out evals/reports/m4-stage2-ab.json",
     "benchmark:m4-stage2-report": "node scripts/m4-stage2-report.mjs",
     "benchmark:freeze-baseline": "node scripts/m4-freeze-baseline.mjs",
-    "benchmark:m4-gate": "node scripts/m4-benchmark-gate.mjs --record-trend evals/benchmarks/m4/trend.json"
+    "benchmark:m4-gate": "node scripts/m4-benchmark-gate.mjs --record-trend evals/benchmarks/m4/trend.json",
+    "onboard": "node bin/cairnline.mjs onboard",
+    "doctor": "node bin/cairnline.mjs doctor"
   },
   "keywords": [
     "deepseek-harness",
@@ -127,5 +129,8 @@
   "dependencies": {
     "@huggingface/tokenizers": "^0.2.0",
     "onnxruntime-node": "^1.31.1"
+  },
+  "bin": {
+    "cairnline": "bin/cairnline.mjs"
   }
 }

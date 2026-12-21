@@ -6,7 +6,7 @@
 
 当前版本：`0.4.0-alpha.0`（M4 进行中）。M2 已于 `0.2.0-alpha.0` 收口；M3 已于 `0.3.0-beta` 收口。见 [docs/m2-acceptance.md](docs/m2-acceptance.md)、[docs/m3-acceptance.md](docs/m3-acceptance.md)、[docs/m4-gates.md](docs/m4-gates.md)。
 
-[English README](README.md) · [设计文档](docs/DESIGN.md) · [ADRs](docs/adr/README.md) · [路线图](ROADMAP.zh.md) · [实现细节](docs/DETAIL.zh.md)
+[English README](README.md) · [快速开始](docs/QUICKSTART.zh.md) · [设计文档](docs/DESIGN.md) · [ADRs](docs/adr/README.md) · [路线图](ROADMAP.zh.md) · [实现细节](docs/DETAIL.zh.md)
 
 ---
 

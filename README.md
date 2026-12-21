@@ -6,7 +6,7 @@
 
 Current release: `0.4.0-alpha.0` (M4 in progress). M2 is closed at `0.2.0-alpha.0`; M3 is closed at `0.3.0-beta`. See [docs/m2-acceptance.md](docs/m2-acceptance.en.md), [docs/m3-acceptance.md](docs/m3-acceptance.en.md), [docs/m4-gates.md](docs/m4-gates.en.md).
 
-[中文 README](README.zh.md) · [Design document](docs/DESIGN.en.md) · [ADRs](docs/adr/README.en.md) · [Roadmap](ROADMAP.md) · [Detailed implementation notes](docs/DETAIL.md)
+[中文 README](README.zh.md) · [Quickstart](docs/QUICKSTART.md) · [Design document](docs/DESIGN.en.md) · [ADRs](docs/adr/README.en.md) · [Roadmap](ROADMAP.md) · [Detailed implementation notes](docs/DETAIL.md)
 
 ---
 

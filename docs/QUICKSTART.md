@@ -1,0 +1,75 @@
+# Quickstart
+
+> [English](QUICKSTART.md) | [中文](QUICKSTART.zh.md)
+
+## One-command install and enable
+
+```powershell
+git clone https://github.com/SpringEcho/cairnline.git
+cd cairnline
+npm run onboard
+```
+
+`npm run onboard` performs the complete setup for the default `web` profile:
+
+1. checks Node (`>=24.22.3`) and installs npm dependencies (`onnxruntime-node`, `@huggingface/tokenizers`) if missing;
+2. finds DSH or installs pinned `@deepseek-ai/dsh@0.3.0-rc.2` when missing;
+3. initializes the profile and adds the local Cairnline bundle (`dsh plugin --profile web add .`);
+4. provisions runtime assets into `$DSH_HOME/cairnline/runtime/` when missing:
+   - QEMU microVM runtime (QEMU + Alpine minirootfs, SHA-256 pinned)
+   - multilingual-e5-small INT8 ONNX embedding model
+   - optional local TinyStories generation model
+5. runs `doctor` and prints any missing requirement explicitly.
+
+Non-default profile or partial provisioning:
+
+```powershell
+npm run onboard -- --profile work
+npm run onboard -- --skip-qemu        # container isolation reports blocked until provisioned
+npm run onboard -- --skip-embedding   # memory embedding reports EMBEDDING_MODEL_UNAVAILABLE
+```
+
+If Cairnline is installed as a package, the same commands are available as `cairnline onboard` / `cairnline doctor`.
+
+## Check health
+
+```powershell
+npm run doctor
+npm run doctor -- --json
+```
+
+`doctor` verifies: Node version, DSH installation, npm dependencies, profile, linked Cairnline bundle, QEMU runtime manifest/files, embedding model files and optional local model.
+
+## First run
+
+After onboarding, the Cairnline tools are available in the profile:
+
+- `cairnline_workflow` — mission create/plan/arm/start/claim/submit/evaluate/status
+- `cairnline_memory` — remember/recall/forget/consolidate/review/status
+- `cairnline_proposals` — failure → proposal review
+- `cairnline_compact` — structured mission compaction digest
+- `cairnline_dashboard` — dashboard state JSON
+- `cairnline_isolation` — container isolation policy/status
+
+Example memory session:
+
+```text
+Remember in project memory: the release code is BLUE-42.
+```
+
+Then in a new session:
+
+```text
+Recall the release code from project memory.
+```
+
+## Defaults after onboarding
+
+- data directory: `$DSH_HOME/cairnline/` (default `~/.dsh/cairnline`)
+- QEMU runtime: `$DSH_HOME/cairnline/runtime/qemu-container`
+- embedding model: `$DSH_HOME/cairnline/runtime/embedding-model/e5-small`
+- local generation model: `$DSH_HOME/cairnline/runtime/local-model`
+- default isolation: `mission.isolation.mode = container`, explicit blocked when runtime is absent/invalid
+- default local embedding: `memory.embedding.provider = neural-local`
+
+See [README](../README.md), [m3-acceptance.md](m3-acceptance.md), [m4-gates.md](m4-gates.md) and [m4 benchmark stage-3](adr/0081-benchmark-stage3-gate-baseline.md) for details.
