@@ -95,7 +95,8 @@
     "smoke:external-api": "node scripts/m3-external-api-smoke.mjs",
     "provision:embedding-model": "node scripts/provision-embedding-model.mjs",
     "smoke:neural-embedding": "node scripts/m4-neural-embedding-smoke.mjs --out evals/reports/m4-neural-embedding.json",
-    "smoke:external-provider": "node scripts/m4-external-provider-smoke.mjs --out evals/reports/m4-external-provider.json"
+    "smoke:external-provider": "node scripts/m4-external-provider-smoke.mjs --out evals/reports/m4-external-provider.json",
+    "eval:regression": "node scripts/regression-gate.mjs"
   },
   "keywords": [
     "deepseek-harness",

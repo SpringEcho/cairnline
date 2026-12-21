@@ -2,6 +2,8 @@
 
 ## 0.4.0-alpha.0 — M4 start
 
+- **M4 tools, memcore read-only query, regression CLI/CI (ADR-0076)**: cairnline_memory + cairnline_proposals tools; MemcoreBridge.recall read-only external CLI query (explicit unavailable/failed, no memcore modification); scripts/regression-gate.mjs + CI baseline self-check + partial evals/baselines/m4-baseline.json (unmeasured metrics listed honestly). Tests 14/14 targeted.
+
 - **M4 SQLite FTS5 memory index (ADR-0075)**: SqliteMemoryIndex (node:sqlite WAL + FTS5, transaction sync, BM25 + scope filter) integrated into MemoryService hybrid recall (components.fts), plugin creates memory.sqlite; tests 2/2. sqlite-vec disk vectors and memcore reverse query still pending.
 
 - **M4 default neural embedding + real external providers (ADR-0073/0074)**: NeuralLocalEmbedding multilingual-e5-small MIT INT8 ONNX (384d, onnxruntime-node + tokenizer, e5 query/passage prefixes, blocked when missing) wired as default MemoryService embedder; provision script pinned SHA-256; real CPU smoke PASS 6/6 (Chinese query semantic recall). Real DeepSeek chat + Aliyun Bailian text-embedding-v3 smoke PASS 2/2 with env-only credentials (no secrets in reports); CI installs deps via npm ci.

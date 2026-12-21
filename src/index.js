@@ -111,7 +111,7 @@ function accountForCall(sessionId, purpose, config) {
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
 function toolDefinitions(ctx, deps) {
-  const { ledger, exposure, config, missionCoordinator, missionRuntime } = deps
+  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals } = deps
 
   const toolSearch = {
     name: 'cairnline_tool_search',
@@ -347,7 +347,21 @@ function toolDefinitions(ctx, deps) {
     },
   }
 
-  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool, workflowTool]) ctx.tools.register(tool)
+  const memoryTool = {
+    name: 'cairnline_memory', description: 'Cairnline M4 memory seam: remember/recall/forget/consolidate/review/status. Secrets are rejected; global remembers require review.',
+    host: 'independent',
+    parameters: { type: 'object', additionalProperties: false, properties: { action: { type: 'string', enum: ['remember', 'recall', 'forget', 'consolidate', 'review', 'status'] }, scope: { type: 'string', enum: ['mission', 'project', 'global'] }, kind: { type: 'string', enum: ['episodic', 'semantic', 'procedural', 'preference'] }, content: { type: 'string' }, summary: { type: 'string' }, refs: { type: 'array', items: { type: 'string' } }, source: { type: 'string' }, topic: { type: 'string' }, importance: { type: 'number' }, query: { type: 'string' }, id: { type: 'string' }, approved: { type: 'boolean' }, maxItems: { type: 'number' }, reason: { type: 'string' } }, required: ['action'] },
+    output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
+    async execute(args = {}) { if (!memory) throw new Error('cairnline memory disabled'); const a = args.action; if (a === 'remember') { const r = await memory.remember({ scope: a.scope ?? args.scope ?? 'mission', kind: args.kind ?? 'semantic', content: args.content, summary: args.summary, refs: args.refs, source: args.source ?? 'tool', topic: args.topic, importance: args.importance, approved: args.approved }); return { summary: JSON.stringify({ id: r.record.id, status: r.record.status, duplicate: r.duplicate, conflictsWith: r.record.conflictsWith }) } } if (a === 'recall') { const r = await memory.recall(String(args.query ?? ''), { scope: args.scope ?? null, maxItems: Number.isFinite(args.maxItems) ? args.maxItems : undefined }); return { summary: JSON.stringify(r.map((x) => ({ id: x.id, scope: x.scope, content: x.content, source: x.source, refs: x.refs, score: x.score }))) } } if (a === 'forget') { const r = memory.forget({ id: args.id ?? null, scope: args.scope ?? null, reason: args.reason ?? 'tool' }); return { summary: JSON.stringify(r) } } if (a === 'consolidate') { const r = await memory.consolidate({ scope: args.scope ?? null }); return { summary: JSON.stringify(r) } } if (a === 'review') { const r = memory.review(String(args.id ?? ''), { approved: args.approved !== false }); return { summary: JSON.stringify(r ? { id: r.id, status: r.status } : { error: 'not found' }) } } if (a === 'status') return { summary: JSON.stringify(memory.status()) }; throw new Error(`cairnline_memory: unknown action ${a}`) },
+  }
+  const proposalsTool = {
+    name: 'cairnline_proposals', description: 'Cairnline M4 failure -> proposal pipeline: record/list/get/review/status. Proposals are draft pending_review and never auto-applied.',
+    host: 'independent',
+    parameters: { type: 'object', additionalProperties: false, properties: { action: { type: 'string', enum: ['record', 'list', 'get', 'review', 'status'] }, reason: { type: 'string' }, source: { type: 'string' }, evidence: { type: 'array', items: { type: 'string' } }, targetVersion: { type: 'string' }, category: { type: 'string' }, id: { type: 'string' }, decision: { type: 'string', enum: ['accept', 'reject'] }, reviewer: { type: 'string' }, note: { type: 'string' }, status: { type: 'string' } }, required: ['action'] },
+    output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
+    execute(args = {}) { if (!proposals) throw new Error('cairnline proposals unavailable'); const a = args.action; if (a === 'record') { const r = proposals.recordFailure({ reason: args.reason ?? 'unspecified failure', source: args.source ?? 'tool', evidence: args.evidence ?? [], targetVersion: args.targetVersion ?? null, category: args.category }); return { summary: JSON.stringify({ failureId: r.failure.id, proposalId: r.proposal.id, category: r.proposal.category, kind: r.proposal.kind, status: r.proposal.status, applied: r.proposal.applied }) } } if (a === 'list') return { summary: JSON.stringify(proposals.list({ status: args.status ?? null })) }; if (a === 'get') return { summary: JSON.stringify(proposals.get(String(args.id ?? ''))) }; if (a === 'review') { const r = proposals.review(String(args.id ?? ''), { decision: args.decision, reviewer: args.reviewer ?? 'human', note: args.note ?? '' }); return { summary: JSON.stringify(r ? { id: r.id, status: r.status, applied: r.applied } : { error: 'not found' }) } }; if (a === 'status') return { summary: JSON.stringify(proposals.status()) }; throw new Error(`cairnline_proposals: unknown action ${a}`) },
+  }
+  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool, workflowTool, memoryTool, proposalsTool]) ctx.tools.register(tool)
 }
 
 /**
@@ -450,7 +464,7 @@ export function apply(ctx, rawConfig = {}) {
   missionCoordinator.onChange = () => { try { exposure.refreshAll() } catch { /* exposure refresh is best-effort */ } }
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
-  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime })
+  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals })
   // ADR-0022: automatic tool→EffectLedger interception for sessions bound to
   // an active mission attempt. Pass-through when no active attempt matches.
   ctx.on('tools/execute', createToolEffectInterceptor({ runtime: missionRuntime }))

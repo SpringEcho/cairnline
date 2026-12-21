@@ -65,3 +65,11 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 - `src/memory/sqlite-memory-index.js`：SqliteMemoryIndex（node:sqlite WAL + FTS5 memory_fts）；sync 事务重建、bm25 排序、scope 过滤；MemoryService 可选 index：_save 同步，recall 混合分数加入 fts（0.50 vector + 0.15 lexical + 0.10 fts + 0.15 importance + 0.10 recency），components.fts；插件 apply 创建 `<dataDir>/memory/memory.sqlite` 并注入。
 - 证据：`tests/sqlite-memory-index.test.js` 2/2；memory-service 5/5、neural-embedding 3/3 保持通过。
 - 尚未完成：sqlite-vec 磁盘向量表（当前向量在内存重算）、memcore 反向 query、memory 工具/UI。
+
+### 第九片：memory/proposals 工具、memcore 只读反向查询、回归门禁 CLI/CI（ADR-0076）
+
+- `cairnline_memory`（remember/recall/forget/consolidate/review/status）与 `cairnline_proposals`（record/list/get/review/status）注册为独立 host 工具；所有策略仍走 MemoryService/ProposalPipeline（secret 拒绝、global pending_review、提案不自动应用）。
+- `MemcoreBridge.recall` 只读调用外部 memcore CLI（需 MEMCORE_CLI；未配置明确 MEMCORE_UNAVAILABLE；失败 MEMCORE_QUERY_FAILED；不修改 memcore 仓库/数据）。
+- `scripts/regression-gate.mjs --baseline --current [--thresholds] [--min-samples]` + CI baseline self-check step；`evals/baselines/m4-baseline.json` 为部分基线（M3 真实 smoke 汇总 + unmeasured 清单，不宣称全指标已有对比）。
+- 证据：memory-service 6/6、neural-embedding 3/3、sqlite-memory-index 2/2、regression-gate 3/3 合计 14/14；live 重载成功。
+- 仍未完成：完整 M4 全指标基线（真实 provider cost/latency/retry/human interventions/vanilla A/B）、审核 UI、accepted proposal → PR/eval suite/skill 版本化自动合入、完整政策/兼容矩阵/安全公告文档、3 外部贡献者暂缓。

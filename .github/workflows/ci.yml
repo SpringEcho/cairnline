@@ -32,6 +32,8 @@ jobs:
         run: node --test
       - name: Deterministic eval suite
         run: node scripts/eval.mjs
+      - name: Regression gate smoke (baseline self-check)
+        run: node scripts/regression-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/baselines/m4-baseline.json
       - name: Upload eval reports
         if: always()
         uses: actions/upload-artifact@v5

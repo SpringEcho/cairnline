@@ -5,6 +5,7 @@
 // rejects them; defense in depth re-scans here).
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { containsSensitive, MEMORY_SENSITIVE_CODE } from './memory-service.js'
 
 export class MemcoreBridge {
@@ -15,5 +16,12 @@ export class MemcoreBridge {
     const lines = records.map((r) => JSON.stringify({ type: 'cairnline.memory.export.v1', record: r, readOnly: true })).join('\n') + (records.length ? '\n' : '')
     if (file) { const target = path.resolve(file); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, lines, 'utf8') }
     return { count: records.length, bytes: Buffer.byteLength(lines, 'utf8'), file: file ? path.resolve(file) : null, records }
+  }
+  /** Read-only reverse query via an external memcore CLI (never writes memcore). */
+  recall(query, { k = 5, cliPath = process.env.MEMCORE_CLI ?? null, execImpl = spawnSync, timeoutMs = 15000 } = {}) {
+    const q = String(query ?? '').trim(); if (!q) throw new TypeError('memcore recall requires query'); if (!cliPath) return { ok: false, code: 'MEMCORE_UNAVAILABLE', reason: 'MEMCORE_CLI not configured; bridge remains read-only export only' }
+    const r = execImpl(process.execPath, [path.resolve(cliPath), 'search', q, '--k', String(Math.max(1, Math.min(50, k)))], { encoding: 'utf8', timeout: timeoutMs, windowsHide: true })
+    if (!r || r.status !== 0) return { ok: false, code: 'MEMCORE_QUERY_FAILED', status: r?.status ?? null, error: String(r?.stderr ?? r?.error?.message ?? 'memcore search failed').slice(0, 300) }
+    return { ok: true, query: q, k, output: String(r.stdout ?? '').trim(), readOnly: true }
   }
 }

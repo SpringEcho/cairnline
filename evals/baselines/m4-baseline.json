@@ -1,0 +1,27 @@
+{
+  "kind": "cairnline-m4-baseline-partial",
+  "generatedAt": "2026-12-21",
+  "samples": 1,
+  "metrics": {
+    "samples": 1,
+    "taskSuccessRate": 1,
+    "falseCompletionRate": 0,
+    "crashRecoveryRate": 1,
+    "meanToolErrors": 0,
+    "securityLeaks": 0
+  },
+  "sources": [
+    "evals/reports/m3-qemu-parallel-repair.json (4/4 tasks completed, conflict resolved)",
+    "evals/reports/m3-restart-resume.json (10/10 checks, orphan recovered, resumed completed)",
+    "evals/reports/m3-clean-room-install.json (6/6 checks, security/release isolation)"
+  ],
+  "unmeasured": [
+    "costPerTask (deterministic workers have no provider cost; real provider cost baseline not yet measured at scale)",
+    "meanRetries",
+    "p95LatencyMs",
+    "meanPromptTokens",
+    "meanHumanInterventions",
+    "vanilla DSH vs Cairnline full A/B target metrics"
+  ],
+  "note": "Partial M2/M3 deterministic acceptance-derived baseline for regression-gate wiring; not a claim that all M4 target metrics have full baseline comparison."
+}
