@@ -118,7 +118,7 @@ function accountForCall(sessionId, purpose, config) {
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
 function toolDefinitions(ctx, deps) {
-  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation } = deps
+  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner = null } = deps
 
   const toolSearch = {
     name: 'cairnline_tool_search',
@@ -228,7 +228,7 @@ function toolDefinitions(ctx, deps) {
     parameters: {
       type: 'object', additionalProperties: false,
       properties: {
-        action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'resume', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list'] },
+        action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'resume', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list', 'drive'] },
         missionId: { type: 'string' }, goal: { type: 'string' }, limits: { type: 'object', additionalProperties: { type: 'number' } },
         tasks: { type: 'array', items: { type: 'object', additionalProperties: true } },
         expectedRevision: { type: 'number' }, taskId: { type: 'string' }, attemptId: { type: 'string' },
@@ -308,6 +308,11 @@ function toolDefinitions(ctx, deps) {
       }
       if (action === 'status') {
         return { ok: true, summary: summary(missionRuntime.getState(missionId)) }
+      }
+      if (action === 'drive') {
+        if (!autoPilotRunner) throw new Error('cairnline_workflow drive: AutoPilotRunner unavailable')
+        const result = await autoPilotRunner.run(missionId, { parent: exec.agent })
+        return { ok: true, summary: `auto-pilot drive mission=${missionId} status=${result.status} workerRuns=${result.workerRuns ?? 0} evaluations=${result.evaluations ?? 0} retries=${result.retries ?? 0} reason=${result.reason ?? '-'}` }
       }
       throw new Error(`cairnline_workflow: unknown action ${action}`)
     },
@@ -495,7 +500,7 @@ export function apply(ctx, rawConfig = {}) {
   missionCoordinator.onChange = () => { try { exposure.refreshAll() } catch { /* exposure refresh is best-effort */ } }
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
-  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation })
+  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner })
   // L1 Auto-Pilot: detect long prompts, auto-create a durable mission plan and
   // inject one model-facing notice. Assist mode waits for one explicit confirm;
   // auto mode arms/starts immediately. Detection itself is local and free.
