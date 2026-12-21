@@ -33,5 +33,5 @@
 
 ## 证据
 
-- 测试：memory-service 6/6、neural-embedding 3/3、sqlite-memory-index 2/2、regression-gate 3/3 合计 14/14 通过；`scripts/regression-gate.mjs` baseline self-check 通过；`scripts/check.mjs` 通过；live 插件热重载成功。
-- 仍未完成：完整 M4 全指标基线（真实 provider 成本/延迟/重试/人工干预/vanilla A/B）、审核 UI（当前只有工具/API）、accepted proposal → PR/eval suite/skill 版本化自动合入流程、完整政策/兼容矩阵/安全公告文档、3 外部贡献者（按用户决定暂缓）。
+- 测试：memory-service 6/6、neural-embedding 3/3、sqlite-memory-index 2/2、regression-gate 3/3 合计 14/14 通过；`scripts/regression-gate.mjs` baseline self-check 通过；`scripts/check.mjs` 通过；插件热重载验证成功。
+- 仍未完成：完整 M4 全指标基线（真实 provider 成本/延迟/重试/人工干预/vanilla A/B）、审核 UI（当前只有工具/API）、accepted proposal → PR/eval suite/skill 版本化自动合入流程、完整政策/兼容矩阵/安全公告文档、3 外部贡献者尚未达成。

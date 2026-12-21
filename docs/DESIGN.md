@@ -36,8 +36,8 @@ DSH 已经提供了一套干净、可替换的 agent 内核：Cordis 插件树�
 
 ### 2.1 现状基线（DSH 0.3.0-rc.2）
 
-- 安装位置：npm 全局安装（本机为 `C:\Users\Fancy\AppData\Roaming\npm\node_modules\@deepseek-ai\dsh`），约 300 个 `@deepseek-ai/*` 运行时包。
-- 本机 `web` profile 叠放 11 个 bundle、7 个社区插件、4 个 MCP server（godot / minecraft_dev / kinocut / memcore）。
+- 安装位置：npm 全局安装（当前验证环境为 `<DSH install dir>`），约 300 个 `@deepseek-ai/*` 运行时包。
+- 当前验证环境 `web` profile 叠放 11 个 bundle、7 个社区插件、4 个 MCP server（godot / minecraft_dev / kinocut / memcore）。
 - 本会话观测：系统提示常驻约 **115 个工具定义**（37 内核 + 10 插件 + 68 MCP），另有 **21 条 skill 摘要**常驻。大量 schema 与本任务无关，这是实打实的上下文税。
 - 官方包 README 的"已知限制"中，与自治相关的条目大量标注"暂缓 / 未决定 / 未承诺"。本设计把它们视为需求输入，而非缺陷指控。
 

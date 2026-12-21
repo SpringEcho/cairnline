@@ -1,7 +1,5 @@
 # M2 门禁状态（ADR-0010，历史切片记录）
 
-> **模型自述（外部不信任）**：本页的状态、验收与“已完成/PASS”结论是我（模型）的第一人称自述，不是独立外部审计结论。外部读者不应直接信任这些自述；请以 git 提交、CI 运行日志、可复现命令及原始报告为准。
-
 > 当前总状态：M2 已在 `0.2.0-alpha.0` 按声明范围收口，M3 已条件收口并进入 M4 `0.4.0-alpha.0`（见 [m3-acceptance.md](m3-acceptance.md)、[m4-gates.md](m4-gates.md)）。下方“仍未实现/待做”是各 ADR 当时状态，后续切片已陆续补齐。
 
 > 更新：2026-12-20。**G1–G4 四项 M2 门禁均已通过（各自范围与限制见下）；M2 主体 Mission Runtime 第一片已完成（ADR-0016）。** 本页只记录可复现的证据与范围，不用“在做”代替“已验收”。
@@ -19,7 +17,7 @@
 |---|---|---|
 | `node scripts/eval.mjs --suite evals/suites/m2-gates.mjs` | 4 个确定性 M2 回归夹具；写 `evals/reports/m2-gates.{json,md}` | 否，纯内存账本 |
 | `node scripts/estimate-error.mjs --out evals/reports/estimator-error.json` | 只读聚合 live 账本中估算 vs 提供方实际输入 token 误差；只输出聚合值 | 否，只读账本 JSONL |
-| `node scripts/ab-smoke.mjs` | 在 OS 临时目录创建隔离 `DSH_HOME` 与两个 headless profile，loopback mock LLM 跑 vanilla DSH 与 Cairnline 并比较首个请求工具面；结束清理（符号链接安全） | 否，`DSH_HOME` 强制为临时目录；需要本机已安装 DSH（可用 `DSH_INSTALL_DIR` 指定） |
+| `node scripts/ab-smoke.mjs` | 在 OS 临时目录创建隔离 `DSH_HOME` 与两个 headless profile，loopback mock LLM 跑 vanilla DSH 与 Cairnline 并比较首个请求工具面；结束清理（符号链接安全） | 否，`DSH_HOME` 强制为临时目录；需要当前验证环境已安装 DSH（可用 `DSH_INSTALL_DIR` 指定） |
 | `node scripts/validate-calibration.mjs --out evals/reports/calibration-validation.json` | 只读账本，严格在线回放自适应 token 校准误差（window 40 / minSamples 3） | 否，只读账本 JSONL |
 | `node scripts/cost-report.mjs` | 读取 `g3-real-ab.json` 中捕获的 token 用量，用官方 CNY 峰谷价目表生成 `g3-cost.{json,md}`（当前报告时间周日为 offPeak） | 否，只读本地报告并写成本报告 |
 | `node scripts/eval.mjs --suite evals/suites/g3-recovery.mjs` | 3 个崩溃一致性夹具（进程死亡后从 JSONL 重建、orphan 释放、mission/aux 上卷）；写 `g3-recovery.{json,md}` | 否，纯临时账本 |

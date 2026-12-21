@@ -20,6 +20,6 @@
 
 ## 边界
 
-- 真实调用使用用户临时提供的 key，环境变量只在本机进程内使用；报告/仓库未写入 key（已 rg 扫描确认）。
-- 用户表示会销毁这些 key；销毁后真实 smoke 需重新设置环境变量。
+- 真实调用凭据仅从进程环境变量读取；报告与仓库不写入 key。
+- 
 - 外部 embedding 不依赖 DeepSeek（DeepSeek API 无 embeddings endpoint）；默认本地 embedding 由 ADR-0073 提供。

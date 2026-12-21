@@ -43,7 +43,7 @@
 
 ## 仍存在的风险（未在本批解决）
 
-- **自包含容器后端**（M3 必选）仍缺：本机无 docker/podman/WSL distro，container worker 仍只有 fake-spawn 单测；真实容器执行/干净机器验收未完成。
+- **自包含容器后端**（M3 必选）仍缺：当前验证环境无 docker/podman/WSL distro，container worker 仍只有 fake-spawn 单测；真实容器执行/干净机器验收未完成。
 - 通用任务板/账本跨进程锁与正式租约协议未做；Supervisor 锁仍为 mtime 心跳。
 - 本地小模型随包嵌入、真实 conflict mission 驱动/HITL 通知、容器版并行修复端到端未做。
 - Dashboard 仍为独立本地服务（非 DSH Web slot）；无用户账户体系（token/Origin 为本地防护，不替代正式认证）。

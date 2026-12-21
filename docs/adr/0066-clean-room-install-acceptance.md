@@ -28,5 +28,5 @@
 
 ## 范围（如实）
 
-- 这是同一台物理 Windows 主机上的**干净环境验收**（fresh home/cache/temp、离线安装器、无代理、极简 PATH 无 docker/qemu）；不是第二台物理机器安装验收（用户此前暂缓，当前环境没有第二台干净 Windows 机器可测）。
+- 这是同一台物理 Windows 主机上的**干净环境验收**（fresh home/cache/temp、离线安装器、无代理、极简 PATH 无 docker/qemu）；不是第二台物理机器安装验收（独立物理 Windows 机器尚未验证）。
 - 安装器只依赖 Windows 自带 `tar.exe` 与 Node；不联网、不需要管理员；QEMU 运行时来自已构建的 release zip（外部资产不提交 git）。

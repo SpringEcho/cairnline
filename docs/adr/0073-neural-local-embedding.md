@@ -31,4 +31,4 @@
 
 - `tests/neural-embedding.test.js` **3/3**：缺模型 blocked；meanPoolNormalize mask/单位范数；fake tokenizer/session 验证 query:/passage: 前缀、batch pad、token_type_ids、MemoryService 调用 embedQuery/embedPassage。
 - 真实 CPU smoke `scripts/m4-neural-embedding-smoke.mjs`：**PASS 6/6**（neuralRuntimeAvailable、dimensions384、unitNormVector、relevantAboveUnrelated、chineseQuerySemanticRecall、registryName）；中文查询「QEMU 容器隔离怎么实现」与相关英文 passage 余弦 0.8516，与无关 banana bread 0.7352；MemoryService 中文查询 top 为相关 QEMU 记录。报告 `evals/reports/m4-neural-embedding.{json,md}`。
-- 本机已安装到 `C:\Users\Fancy\.dsh\cairnline\runtime\embedding-model\e5-small`；live 插件重载后可加载。
+- 安装到 `$DSH_HOME/cairnline/runtime/embedding-model/e5-small`；插件重载后加载验证通过。

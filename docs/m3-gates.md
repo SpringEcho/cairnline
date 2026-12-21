@@ -1,9 +1,7 @@
 # M3 进度与验收（0.3.0-beta，已条件收口 — 历史切片记录）
 
-> **模型自述（外部不信任）**：本页的状态、验收与“已完成/PASS”结论是我（模型）的第一人称自述，不是独立外部审计结论。外部读者不应直接信任这些自述；请以 git 提交、CI 运行日志、可复现命令及原始报告为准。
-
 - M2 已于 `0.2.0-alpha.0` 按声明范围收口，见 [m2-acceptance.md](m2-acceptance.md)。
-- **当前总状态（2026-12-21）**：M3 已以 `0.3.0-beta` 条件收口；最终验收见 [m3-acceptance.md](m3-acceptance.md)。下方 ADR-0032–0064 是各切片的历史记录；其中“尚未完成/待做”是当时状态，已由后续 ADR-0065–0067（默认隔离接入/离线安装器/clean-room/外部 provider）与 M4 ADR-0068–0076 覆盖更新。第二台物理干净机器与 3 个外部贡献者按用户决定暂缓。
+- **当前总状态（2026-12-21）**：M3 已以 `0.3.0-beta` 条件收口；最终验收见 [m3-acceptance.md](m3-acceptance.md)。下方 ADR-0032–0064 是各切片的历史记录；其中“尚未完成/待做”是当时状态，已由后续 ADR-0065–0067（默认隔离接入/离线安装器/clean-room/外部 provider）与 M4 ADR-0068–0076 覆盖更新。独立物理机安装验证与 3 个外部贡献者合入尚未完成。
 
 ## DESIGN §14 M3 目标 / 退出标准
 
@@ -147,7 +145,7 @@
 
 - `ContainerWorkerAdapter`：run 前必须 backend.requireOrBlock（无 runtime 抛 CONTAINER_RUNTIME_UNAVAILABLE、不 spawn）；buildArgs 生成 hardened 参数（--network none/--read-only/--memory/--cpus/--pids-limit/--security-opt no-new-privileges/--tmpfs/--volume worktree:/workspace/--workdir）；stdin attempt JSON；解析信封/纯文本；非零退出 CONTAINER_EXIT_NONZERO、超时 SIGKILL CONTAINER_TIMEOUT。
 - 证据：`tests/container-worker.test.js` 4/4（fake spawn）；全仓库测试 161/161。
-- **本机实测阻塞**：无 docker/podman/nerdctl/buildah，WSL 未安装发行版；真实 backend 调用将抛 CONTAINER_RUNTIME_UNAVAILABLE，无实际容器执行证据。**自包含运行时/镜像随包交付、无全局 Docker 干净机器验收仍未完成（M3 beta 硬阻塞）**；本地小模型随包嵌入、真实 HITL 驱动等仍待做。
+- **环境探测记录（当时）**：该环境无 docker/podman/nerdctl/buildah，WSL 未安装发行版；该局限已由后续 QEMU microVM 后端（ADR-0056）解决。
 
 ### 第二十一片：Dashboard HITL 冲突升级视图 + 人工解决表单/端点（ADR-0053）
 
@@ -170,13 +168,13 @@
 ### 真实容器执行：QEMU microVM 容器后端（ADR-0056）
 
 - `src/mission/qemu-container.js`：QEMU 11.2 TCG + Alpine 3.25 minirootfs 临时 microVM（-nic none、无盘、256MB、initramfs 内存 rootfs、每 attempt 独立 guest）；`QemuContainerBackend.run` 注入 /init、/worker.sh、/input.json、/workspace，串口 marker 解析；`QemuContainerWorkerAdapter` 接入 MissionDriver；`scripts/provision-qemu-runtime.mjs` 下载并 SHA-256 校验 QEMU/Alpine 资产并静默安装到运行目录。
-- 实测：`scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime` 真实启动 QEMU microVM，Alpine 3.25.0 x86_64，nonLoopbackNics=0，MissionRuntime+MissionDriver 任务 completed、attempt settled、evidence=1 → **PASS 6/6 checks**，报告 `evals/reports/m3-qemu-container.{json,md}`；单测 `tests/qemu-container.test.js` 3/3。
+- 实测：`scripts/m3-qemu-container-smoke.mjs --runtime-dir <runtime-dir>` 真实启动 QEMU microVM，Alpine 3.25.0 x86_64，nonLoopbackNics=0，MissionRuntime+MissionDriver 任务 completed、attempt settled、evidence=1 → **PASS 6/6 checks**，报告 `evals/reports/m3-qemu-container.{json,md}`；单测 `tests/qemu-container.test.js` 3/3。
 - 范围：QEMU microVM 不是 OCI/Docker 镜像；运行时资产不提交 git，由 provisioning 下载到运行目录（离线安装器/随包资产打包仍需收口）；guest worker 为 root（隔离在无盘无网络 VM 内）；容器内并行修复端到端/本地小模型/HITL/通用锁仍待做；0.3.0-beta 未发布。
 
 ### QEMU 离线运行时 bundle（ADR-0057）
 
 - `verifyQemuBundle` + `scripts/build-qemu-offline-bundle.mjs`：从 provisioned runtime 构建独立 bundle 目录（qemu/** + cache/kernel/minirootfs + manifest SHA-256），校验必需资产/路径安全/哈希；构建后立即验证。
-- 实测：`build:qemu-bundle` built & verified；`smoke:qemu-offline` 从 D:/dsh/cairnline-runtime/qemu-offline-bundle 真实启动 QEMU microVM → **PASS 6/6 checks**，报告 `evals/reports/m3-qemu-container-offline.{json,md}`；单测 `tests/qemu-container.test.js` 4/4。
+- 实测：`build:qemu-bundle` built & verified；`smoke:qemu-offline` 从 <runtime-dir>/qemu-offline-bundle 真实启动 QEMU microVM → **PASS 6/6 checks**，报告 `evals/reports/m3-qemu-container-offline.{json,md}`；单测 `tests/qemu-container.test.js` 4/4。
 - 仍未完成：发布安装器/MSI/离线 zip 发行件、全新无缓存无网络干净机器安装验收、容器内 worktree 并行修复闭环、本地小模型随包嵌入、HITL 真实驱动/通知、通用锁、M3 重启续跑验收与 0.3.0-beta。
 
 ### QEMU 运行时离线发布 zip（ADR-0058）
@@ -200,7 +198,7 @@
 ### 本地小模型运行时 + 真实推理（ADR-0061）
 
 - `LlamaCliModelAdapter`（src/mission/local-model.js）：调用随运行目录交付的 llama.cpp b13547 Win CPU 二进制 + TinyStories-260K GGUF，无网络/无 API key；status blocked 显式 `LOCAL_MODEL_UNAVAILABLE`；异步 chat 构造 llama-cli 参数、解析生成内容、超时/失败/空输出结构化错误；可注入 spawnImpl 单测。
-- `scripts/provision-local-model.mjs` SHA-256 固定下载并解压 llama.cpp 二进制与模型到运行目录（本机 D:/dsh/cairnline-runtime/local-model，资产不提交 git）；`scripts/m3-local-model-smoke.mjs` 真实推理 `Once upon a time` 24 tokens，输出非空且 greedy 两次一致，**PASS 5/5 checks**，报告 `evals/reports/m3-local-model.{json,md}`；单测 `tests/local-model.test.js` 3/3。
+- `scripts/provision-local-model.mjs` SHA-256 固定下载并解压 llama.cpp 二进制与模型到运行目录（运行目录由 provisioning 脚本解析，资产不提交 git）；`scripts/m3-local-model-smoke.mjs` 真实推理 `Once upon a time` 24 tokens，输出非空且 greedy 两次一致，**PASS 5/5 checks**，报告 `evals/reports/m3-local-model.{json,md}`；单测 `tests/local-model.test.js` 3/3。
 - 说明：TinyStories-260K 是真实本地 GGUF 小模型，用于离线推理 smoke，不是指令跟随助手模型；外部 API 路径已有 ModelRouter/HttpModelAdapter 本地 HTTP 测试，真实外部 provider key 未配置。
 
 ### 冲突 mission 真实驱动完成 + HITL 通知（ADR-0062）
@@ -219,19 +217,19 @@
 
 - `scripts/m3-restart-smoke.mjs`：真实持久化 MissionRuntime events + worktree/MergeQueue queueFile + 实例锁；模拟进程 A 崩溃遗留 active attempt → 进程 B replay + recoverOrphans + epoch 重试 + runParallel 合并 → 进程 C 重开验证持久完成。
 - 实测：**PASS 10/10 checks**，报告 `evals/reports/m3-restart-resume.{json,md}`。
-- 版本升至 `0.3.0-beta`，验收报告 `docs/m3-acceptance.md`。**按用户指示暂缓**另一台全新无缓存无网络干净机器的安装测试（本机 release zip 全新解压目录真实 QEMU smoke 已 PASS 6/6）。
+- 版本升至 `0.3.0-beta`，验收报告 `docs/m3-acceptance.md`。独立物理干净机器的安装测试尚未进行（同机 release zip 全新解压目录真实 QEMU smoke PASS 6/6）。
 
 ### QEMU 默认隔离接入 + 离线安装（ADR-0065）
 
 - `mission.isolation` 默认 mode=container/runtime=qemu/allowWorktreeFallback=false；`createQemuIsolation` 解析 config→env→`<dataDir>/runtime/qemu-container`，manifest 校验，缺失 QEMU_RUNTIME_UNAVAILABLE、哈希不符 QEMU_BUNDLE_INVALID，不静默降级；`createWorker` 返回 QemuWorktreeWorkerAdapter；`ctx.cairnlineIsolation` 暴露；`mission.localModel` + `createLocalModelRuntime` 默认 `<dataDir>/runtime/local-model`。
-- `scripts/install-qemu-runtime.mjs`：zip SHA-256 校验 + 解压 staging + verifyQemuBundle + 原子替换 + installed.json，纯离线无管理员。本机已安装到 `C:/Users/Fancy/.dsh/cairnline/runtime/qemu-container`，local model 到 `.../runtime/local-model`；live 热重载成功。
+- `scripts/install-qemu-runtime.mjs`：zip SHA-256 校验 + 解压 staging + verifyQemuBundle + 原子替换 + installed.json，纯离线无管理员。已安装到 `$DSH_HOME/cairnline/runtime/qemu-container` 与 `.../runtime/local-model`；live 热重载成功。
 - 测试：`tests/qemu-isolation-wiring.test.js` 2/2；`tests/local-model.test.js` 4/4。
 
 ### 干净环境离线安装验收（ADR-0066）
 
 - `scripts/m3-clean-room-install-smoke.mjs`：全新空临时 home/cache/temp，release zip SHA-256 校验并安装到 fresh `<home>/cairnline/runtime/qemu-container`；sanitized PATH=`C:\\Windows\\System32;C:\\Windows`（无 docker/podman/qemu）、无代理/无 QEMU env hook；验证插件默认 resolver mode=container/blocked=false/bundleOk=true 并真实 QEMU microVM smoke。
 - 实测：**PASS 6/6 checks**，报告 `evals/reports/m3-clean-room-install.{json,md}`。
-- 边界：同物理机 clean-room；第二台物理干净机器仍为用户暂缓项。
+- 边界：同物理机 clean-room；独立物理干净机器的安装验证尚未进行。
 
 ### 外部 API adapter 验收（ADR-0067）
 

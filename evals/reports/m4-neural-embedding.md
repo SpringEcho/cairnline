@@ -12,7 +12,7 @@
 | chineseQuerySemanticRecall | PASS |
 | registryName | PASS |
 
-- model: multilingual-e5-small INT8 ONNX (MIT), 384 dims, runtime=C:\Users\Fancy\.dsh\cairnline\runtime\embedding-model\e5-small
+- model: multilingual-e5-small INT8 ONNX (MIT), 384 dims, runtime=%DSH_HOME%\cairnline\runtime\embedding-model\e5-small
 - query: `QEMU 容器隔离怎么实现`; similarity relevant=0.8516, unrelated=0.7352
 - memory recall top: `QEMU microVM uses Alpine Linux and TCG acceleration for container isolation` score=0.665
 

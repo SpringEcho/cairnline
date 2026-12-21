@@ -13,7 +13,7 @@
 
 ## 实测结果
 
-- `smoke:qemu-parallel-repair --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle`（QEMU TCG microVM，无 Docker/WSL/admin，无盘、`-nic none`）：
+- `smoke:qemu-parallel-repair --runtime-dir <runtime-dir>/qemu-offline-bundle`（QEMU TCG microVM，无 Docker/WSL/admin，无盘、`-nic none`）：
   - **PASS 8/8 checks**：qemuRuntimeAvailable、fourMicroVmWorkersCompleted、boundedParallelismObserved、fourIndependentCommitsAndBranches、autoMergeQueueIntegratedFour、conflictResolved、mergedFilesPresent、primaryWorktreeUntouched；
   - mission `completed`、steps=4、maxConcurrent=2、4 个独立 branch/commit、4 分支全部 integrated、pending=0；
   - resolver 调用 1 次（`d:att_…:shared.txt`），integration `shared.txt=value=resolved-c+d`、`a.txt=from-a`、`b.txt=from-b`；主工作区仍 `shared.txt=value=base`，无 a/b 文件。

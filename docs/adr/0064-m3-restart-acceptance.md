@@ -22,4 +22,4 @@
 
 已完成并提交：M3 并行 DAG driver、worktree/MergeQueue/队列锁、CLI worker、容器探测/OCI adapter、supervisor 锁/自动恢复、ModelRouter/HttpModelAdapter、冲突 escalation/conflict mission/HITL dashboard/通知、QEMU microVM 真实容器后端 + 离线 bundle + release zip + worktree 往返 + 容器版并行修复验收、本地小模型真实推理、冲突 mission 真实驱动/HITL outbox/webhook、dataDir 通用实例锁 + 租约/fencing、重启续跑综合验收。
 
-**按用户指示暂缓：另一台全新无缓存、无网络干净机器的安装验收**（本机已完成 release zip 构建、SHA-256、全新临时目录解压、解压目录真实 QEMU microVM smoke PASS 6/6，但未在第二台机器安装测试）。其余已知边界：QEMU microVM 非 OCI/Docker 镜像；guest worker 仍 root（隔离于无盘/无网络/256MB microVM）；TinyStories-260K 是真实本地 GGUF 小模型但非指令跟随助手模型；真实外部 API key 未配置（OpenAI 兼容客户端有本地 HTTP loopback 测试）；冲突 mission 完成不会自动代解 git 冲突（仍需真实 resolver/人工）；发布 zip 为 301MB 外置产物未提交 git。
+独立物理干净机器的安装验收尚未进行（已完成 release zip 构建、SHA-256、全新临时目录解压、解压目录真实 QEMU microVM smoke PASS 6/6）。其余已知边界：QEMU microVM 非 OCI/Docker 镜像；guest worker 仍 root（隔离于无盘/无网络/256MB microVM）；TinyStories-260K 是真实本地 GGUF 小模型但非指令跟随助手模型；M4 阶段已通过真实 DeepSeek chat + 百炼 embedding smoke（ADR-0074）；冲突 mission 完成不会自动代解 git 冲突（仍需真实 resolver/人工）；发布 zip 为 301MB 外置产物未提交 git。

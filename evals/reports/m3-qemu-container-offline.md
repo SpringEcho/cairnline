@@ -12,7 +12,7 @@
 | noNonLoopbackNetwork | PASS |
 | evidenceRecorded | PASS |
 
-- runtime: qemu-microvm / QEMU 11.2 + Alpine 3.25 minirootfs; dir=D:/dsh/cairnline-runtime/qemu-offline-bundle
+- runtime: qemu-microvm / QEMU 11.2 + Alpine 3.25 minirootfs; dir=<runtime-dir>/qemu-offline-bundle
 - guest: Alpine 3.25.0 x86_64; nonLoopbackNics=0; rootMounts=1
 - mission: completed, steps=1, attempts=1:settled, evidence=1
 

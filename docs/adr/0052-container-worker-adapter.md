@@ -14,8 +14,8 @@
 
 ## 当前机器实测阻塞（必须如实记录）
 
-- 本机 `docker` / `podman` / `nerdctl` / `buildah` 均不存在；`wsl` 存在但未安装 Linux 发行版；DSH 安装目录没有可复用容器运行时。
-- 因此在本机用真实 `ContainerBackend` 调用 `ContainerWorkerAdapter.run` 会在 `requireOrBlock()` 抛 `CONTAINER_RUNTIME_UNAVAILABLE`（这是预期 blocked 行为）；没有实际容器执行证据。
+- 当前验证环境 `docker` / `podman` / `nerdctl` / `buildah` 均不存在；`wsl` 存在但未安装 Linux 发行版；DSH 安装目录没有可复用容器运行时。
+- 因此在当前验证环境用真实 `ContainerBackend` 调用 `ContainerWorkerAdapter.run` 会在 `requireOrBlock()` 抛 `CONTAINER_RUNTIME_UNAVAILABLE`（这是预期 blocked 行为）；没有实际容器执行证据。
 - 要达到 M3 退出标准“运行时/镜像模板随安装目录自包含交付、无全局 Docker 干净机器可用”，仍需提供可合法再分发的便携容器运行时/VM 资产与镜像打包；仅靠代码无法在无 runtime 的 Windows 主机上变出容器隔离。当前 adapter 是该打包资产到位后的真实执行路径。
 
 ## 未实现

@@ -1,6 +1,6 @@
 # 事故与修复记录：Cairnline M1 在 live web profile 自锁（2026-12-20）
 
-> 独立事故日志，不并入 CHANGELOG。时间均为本机时间（Asia/Shanghai，UTC+8）。
+> 独立事故日志，不并入 CHANGELOG。时间均为当前验证环境时间（Asia/Shanghai，UTC+8）。
 > 受影响会话：`session-916cc06c-4fd7-40c6-8b70-7fd91acb5a88`（旧长会话）、`session-62a8c583-1d99-4886-b4e4-c84a8c85962c`（修复会话）。
 
 ## 1. 结论
@@ -17,7 +17,7 @@
 | 时间 | 事件 | 证据 |
 |---|---|---|
 | 00:02:39 | turn 7 开始：用户要求启用 Cairnline、重启 dsh 并设定定时重启 | 会话日志 `turn/start {turn:7}` |
-| 00:06:02–00:06:15 | step 14 通过本地代理执行 `dsh plugin --profile web add D:\dsh\dsh3`，exit 0；@cairnline/bundle 进入 live web profile | `tool/result` step 14：`done in 4.3s`、dependencies/bundles 含 cairnline |
+| 00:06:02–00:06:15 | step 14 通过本地代理执行 `dsh plugin --profile web add <repo>`，exit 0；@cairnline/bundle 进入 live web profile | `tool/result` step 14：`done in 4.3s`、dependencies/bundles 含 cairnline |
 | 00:06:15.952 | 运行中的同一 PID 21408 热加载 Cairnline，账本为 916 会话新建账户（5M/1M/50M micros/5000） | `account.opened`；进程启动时间仍为 12-19 16:12:03 |
 | 00:06:17 | 新 `request/header` 只有 4 个工具（热重载前 115 个） | session.v4.jsonl.zstd 两条 request/header |
 | 00:06:17 | step 15 调 `pwsh` 核对配置失败：`Error: unknown tool "pwsh"` | `tool/result` step 15 |
@@ -29,8 +29,8 @@
 | 00:16:39 | 修复方写入临时安全覆盖：live profile patch 将 `context.progressiveTools=false`、`budget.enabled=false` | `profiles/web/cordis.patch.yml` mtime 16:16:39Z（本地 00:16:39） |
 | 00:17–00:18 | 用户从 live `package.json` 的 `dsh.profile.bundles` 移除 `@cairnline/bundle`，插件卸载；修复会话停在已结算 4,188,798，未被拦死 | PID 仍 21408；bundles 缺 cairnline；dependency 仍在；`cairnline_budget` 已不可用 |
 | 00:18–00:19 | 离线修复：备份快照；改代码；跑测试；`budget-admin.mjs` 为两个账户追加限额调整 | 见下节；ledger 事件 `budget.limit_changed` |
-| 00:19:02 / 00:19:39 | 加固后的 `restart-dsh.ps1` 字节校验通过、DryRun exit 0，正确识别 PID 21408 | `~/.dsh/cairnline/logs/restart.log` |
-| 00:20:16 | 无害探针计划任务 `Cairnline-Repair-Probe-*` 由 Task Scheduler 以 `CHARLENE-027\Fancy` 触发，LastTaskResult=0，随后注销 | `~/.dsh/state/20261220-cairnline-repair/task-probe/result.txt` |
+| 00:19:02 / 00:19:39 | 加固后的 `restart-dsh.ps1` 字节校验通过、DryRun exit 0，正确识别 PID 21408 | `$DSH_HOME/cairnline/logs/restart.log` |
+| 00:20:16 | 无害探针计划任务 `Cairnline-Repair-Probe-*` 由 Task Scheduler 以 `<operator>` 触发，LastTaskResult=0，随后注销 | `$DSH_HOME/state/20261220-cairnline-repair/task-probe/result.txt` |
 | 00:19:47 前后 | 在应急覆盖保护下把 bundle 加回 live profile；热重载后 `cairnline_budget` 重新可调用并读到新限额 100,000,000 | 本会话工具结果；PID 未变 |
 
 ## 3. 账本证据（旧会话 916cc06c）
@@ -61,9 +61,9 @@
 
 ### R3 旧的「重启 + 定时重启」根本未执行（P1）
 
-turn 7 只在最后两步写入 `restart-dsh.ps1` 并做校验；从未调用 taskkill/Start-Process/schtasks 注册真实任务；`~/.dsh/cairnline/logs/restart.log` 不存在。DryRun 报 `Cannot bind argument to parameter 'Path' because it is null`：PTC/cua 子进程没有继承 `USERPROFILE`，脚本 `Join-Path $env:USERPROFILE ...` 得到 null。PID 21408 自 12-19 16:12:03 一直未重启，进一步证实没有发生真实重启。
+turn 7 只在最后两步写入 `restart-dsh.ps1` 并做校验；从未调用 taskkill/Start-Process/schtasks 注册真实任务；`$DSH_HOME/cairnline/logs/restart.log` 不存在。DryRun 报 `Cannot bind argument to parameter 'Path' because it is null`：PTC/cua 子进程没有继承 `USERPROFILE`，脚本 `Join-Path $env:USERPROFILE ...` 得到 null。PID 21408 自 12-19 16:12:03 一直未重启，进一步证实没有发生真实重启。
 
-## 5. 修复内容（仓库 `D:\dsh\dsh3`，未提交 git）
+## 5. 修复内容（仓库 `<repo>`，未提交 git）
 
 | 文件 | 修改 |
 |---|---|
@@ -80,7 +80,7 @@ turn 7 只在最后两步写入 `restart-dsh.ps1` 并做校验；从未调用 ta
 
 ## 6. 离线修复动作与备份
 
-快照 id：`20261220-cairnline-repair` → `C:\Users\Fancy\.dsh\state\20261220-cairnline-repair\`
+快照 id：`20261220-cairnline-repair` → `%DSH_HOME%\state\20261220-cairnline-repair\`
 
 - `files/`：live web profile 的 package.json、cordis.patch.yml、pnpm-lock.yaml、pnpm-workspace.yaml（原 SHA256 在 manifest.json）。
 - `ledger/`：追加限额前复制的 events.jsonl 与 ledger.sqlite（25c32519bbb1… / 89a2318c7645…）。
@@ -124,7 +124,7 @@ turn 7 只在最后两步写入 `restart-dsh.ps1` 并做校验；从未调用 ta
 ## 10. 执行记录（定时重启）
 
 - 重启前最终复验：`node scripts/check.mjs` exit 0；`node --test` exit 0（35/35）。
-- 注册的一次性重启任务：`Cairnline-DshRepair-20261220-002119`，触发时间 **2026-12-20 00:23:50**，以 `CHARLENE-027\Fancy` 交互身份运行；动作是调用加固后的 `restart-dsh.ps1 -Profile web -RestartOnlyIfRunning -SelfDeleteTask <自身> -RemoveProfileOverrideMarker "# cairnline repair 20261220"`。
-- 注册的启动后健康检查任务：`Cairnline-HealthCheck-20261220-002119`，触发时间 **2026-12-20 00:24:37**；脚本 `~/.dsh/state/20261220-cairnline-repair/post-restart-health.ps1` 等待新 dsh PID、检查端口 3080、HTTP 状态、profile bundle/应急标记清除、进程存活，并把结果追加到 `~/.dsh/cairnline/logs/repair-health.log`。
+- 注册的一次性重启任务：`Cairnline-DshRepair-20261220-002119`，触发时间 **2026-12-20 00:23:50**，以 `<operator>` 交互身份运行；动作是调用加固后的 `restart-dsh.ps1 -Profile web -RestartOnlyIfRunning -SelfDeleteTask <自身> -RemoveProfileOverrideMarker "# cairnline repair 20261220"`。
+- 注册的启动后健康检查任务：`Cairnline-HealthCheck-20261220-002119`，触发时间 **2026-12-20 00:24:37**；脚本 `$DSH_HOME/state/20261220-cairnline-repair/post-restart-health.ps1` 等待新 dsh PID、检查端口 3080、HTTP 状态、profile bundle/应急标记清除、进程存活，并把结果追加到 `$DSH_HOME/cairnline/logs/repair-health.log`。
 - 设计行为：任务在 00:23:50 杀掉旧 PID 21408 的进程树 → 在旧进程已退出后由 restart 脚本移除 profile 应急覆盖 → 用 Node v26.15.0 启动加载**新代码**的 `dsh web`；健康检查独立于 dsh 进程运行，因此即使新进程启动失败也会留下日志。
-- 重启完成后的 live 工具面/旧会话恢复情况属于重启后验证：请看 `~/.dsh/cairnline/logs/repair-health.log`、`restart.log`，并在 UI 打开旧会话 `916cc06c…` 发一条消息确认。若健康检查失败，按第 9 节回滚或直接以 `dsh --profile web` 手动查看 stdout/stderr。
+- 重启完成后的 live 工具面/旧会话恢复情况属于重启后验证：请看 `$DSH_HOME/cairnline/logs/repair-health.log`、`restart.log`，并在 UI 打开旧会话 `916cc06c…` 发一条消息确认。若健康检查失败，按第 9 节回滚或直接以 `dsh --profile web` 手动查看 stdout/stderr。

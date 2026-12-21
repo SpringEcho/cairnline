@@ -12,7 +12,7 @@
 | cleanPathHasNoDocker | PASS |
 | realQemuSmokeFromCleanInstall | PASS |
 
-- target: `C:\Users\Fancy\AppData\Local\Temp\cairnline-clean-home-T2vYDI\cairnline\runtime\qemu-container`
+- target: `<temp>\cairnline-clean-home-T2vYDI\cairnline\runtime\qemu-container`
 - plugin resolver: mode=container, blocked=false, bundleOk=true
 - clean-room QEMU smoke: PASS (6/6 checks)
 

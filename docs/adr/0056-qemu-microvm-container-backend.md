@@ -4,13 +4,13 @@
 
 ## 背景与阻塞解除
 
-本机没有 Docker/Podman/nerdctl/buildah、WSL 无发行版、无管理员权限安装 Hyper-V。为不再停留在 probe/fake-spawn，本片实现并实测 **QEMU TCG + Alpine Linux minirootfs 的 ephemeral microVM 容器后端**：不需要 Docker、WSL、WHPX 或管理员权限，使用随运行目录交付的 QEMU Windows x64 与 Alpine kernel/minirootfs。它是比进程沙箱更强隔离的 microVM 容器，而非 OCI/Docker 镜像格式（见范围）。
+当前验证环境没有 Docker/Podman/nerdctl/buildah、WSL 无发行版、无管理员权限安装 Hyper-V。为不再停留在 probe/fake-spawn，本片实现并实测 **QEMU TCG + Alpine Linux minirootfs 的 ephemeral microVM 容器后端**：不需要 Docker、WSL、WHPX 或管理员权限，使用随运行目录交付的 QEMU Windows x64 与 Alpine kernel/minirootfs。它是比进程沙箱更强隔离的 microVM 容器，而非 OCI/Docker 镜像格式（见范围）。
 
 ## 实现
 
 ### 运行时资产与 provisioning
 
-- `scripts/provision-qemu-runtime.mjs --runtime-dir <dir>`（Windows x64）：用内置 curl 下载并 SHA-256 校验 QEMU 11.2 setup、Alpine vmlinuz-virt、Alpine 3.25.0 minirootfs；静默安装 QEMU 到 `<runtimeDir>/qemu`；写 manifest。资产不提交到 git（QEMU ~200MB installer/GPL-LGPL，Alpine MIT）；本地实际运行目录：`D:/dsh/cairnline-runtime`。
+- `scripts/provision-qemu-runtime.mjs --runtime-dir <dir>`（Windows x64）：用内置 curl 下载并 SHA-256 校验 QEMU 11.2 setup、Alpine vmlinuz-virt、Alpine 3.25.0 minirootfs；静默安装 QEMU 到 `<runtimeDir>/qemu`；写 manifest。资产不提交到 git（QEMU ~200MB installer/GPL-LGPL，Alpine MIT）；本地实际运行目录：`<runtime-dir>`。
 - `--runtime-dir` / `CAIRNLINE_QEMU_RUNTIME_DIR` 指定运行目录。
 
 ### `src/mission/qemu-container.js`
@@ -23,9 +23,9 @@
 - `QemuContainerWorkerAdapter({backend, script, id?, permanentOnNonZero?})`：立即实现 `worker.run`，输入 `{missionId,task,attempt,handoff}` 注入 `/input.json`；解析 guest stdout 的 JSON 信封/纯文本；guest 脚本非零退出 → `QEMU_WORKER_NONZERO`（默认 transient，可配 permanent）。
 - 导出：`QemuContainerBackend`、`QemuContainerWorkerAdapter`、`minirootfsToCpio`、`QEMU_BLOCKED_CODE`。
 
-## 实测证据（本机真实执行）
+## 实测证据（当前验证环境真实执行）
 
-- `scripts/m3-qemu-container-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime`：
+- `scripts/m3-qemu-container-smoke.mjs --runtime-dir <runtime-dir>`：
   - 真实启动 QEMU 11.2 TCG microVM（无 Docker/WSL/admin），Alpine 3.25.0 x86_64 guest；
   - MissionRuntime + MissionDriver.runUntilIdle 用 `QemuContainerWorkerAdapter` 执行 worker 脚本；
   - guest 输出：`alpine=3.25.0`、`arch=x86_64`、`nonLoopbackNics=0`、`rootMounts=1`、input 回显；
@@ -37,6 +37,6 @@
 ## 范围与仍未完成
 
 - **非 OCI/Docker 镜像**：这是 QEMU microVM 容器（更强隔离但启动较重 ~8s），不是 Docker/Podman OCI runtime；`ContainerWorkerAdapter`（OCI CLI 路径）保留独立。
-- **运行时资产不随 git 提交**：由 `scripts/provision-qemu-runtime.mjs` 下载到运行目录并 SHA-256 校验；要实现“随安装目录自包含交付/离线安装包”，还需把这些资产打包进发布安装器或离线 bundle（许可证/哈希已固定）。当前本机运行目录已实际安装并验证。
+- **运行时资产不随 git 提交**：由 `scripts/provision-qemu-runtime.mjs` 下载到运行目录并 SHA-256 校验；要实现“随安装目录自包含交付/离线安装包”，还需把这些资产打包进发布安装器或离线 bundle（许可证/哈希已固定）。当前当前验证环境运行目录已实际安装并验证。
 - guest 内 worker 以 root 运行（限制在无盘/无网络 microVM 内）；如需 guest 内非 root 可后续加 setpriv/su。
 - 未做：真实冲突 worker 在容器内跑并行修复端到端（目前 QEMU 验收为单任务）、本地小模型随包嵌入、HITL 自动通知、通用任务板/账本锁、发布安装器打包；`0.3.0-beta` 仍未发布。

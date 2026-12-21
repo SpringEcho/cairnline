@@ -11,7 +11,7 @@
 | modelAndRuntimeReported | PASS |
 | noApiKeyRequired | PASS |
 
-- runtime: llama.cpp b13547 / stories260K.gguf; dir=D:/dsh/cairnline-runtime/local-model
+- runtime: llama.cpp b13547 / stories260K.gguf; dir=<runtime-dir>/local-model
 - prompt: `Once upon a time`; elapsed=665ms; deterministic=true
 - output: `"Here?" Asked Jack.
 They ran arou`

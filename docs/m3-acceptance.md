@@ -1,12 +1,10 @@
 # M3 验收报告（`0.3.0-beta`）
 
-> **模型自述（外部不信任）**：本页的状态、验收与“已完成/PASS”结论是我（模型）的第一人称自述，不是独立外部审计结论。外部读者不应直接信任这些自述；请以 git 提交、CI 运行日志、可复现命令及原始报告为准。
-
 日期：2026-12-20
 
 ## 结论
 
-M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker（CLI/容器）、真实 QEMU microVM 容器后端、本地小模型真实推理、冲突 mission 驱动 + HITL 通知、dataDir 通用实例锁与重启续跑综合验收均已完成并提交。ADR-0065–0067 已补：QEMU runtime 默认隔离接入/离线安装器、同机 clean-room 离线安装验收 PASS 6/6（fresh home/cache/temp、sanitized PATH 无 docker/qemu、真实 QEMU smoke）、外部 API 真实 HTTP loopback adapter 验收 PASS 5/5。**另一台物理干净机器安装测试仍是用户暂缓项**；真实第三方 provider 无可用 key 未调用（外部依赖）。
+M3 已交付持久工作流、并行 worktree 隔离与合并队列、非 DSH worker（CLI/容器）、QEMU microVM 容器后端、本地小模型真实推理、冲突 mission 驱动 + HITL 通知、dataDir 通用实例锁与重启续跑综合验收。ADR-0065–0067 补齐 QEMU runtime 默认隔离接入/离线安装器、同机 clean-room 离线安装验收 PASS 6/6（fresh home/cache/temp、sanitized PATH 无 docker/qemu、真实 QEMU smoke）、外部 API 真实 HTTP loopback adapter 验收 PASS 5/5。独立物理干净机器的安装验证尚未进行；外部 provider 真实调用已在 M4 阶段用 DeepSeek chat 与百炼 embedding 完成。
 
 ## 主要验收证据
 
@@ -25,9 +23,9 @@ M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker�
 | dataDir 实例锁/租约/fencing | `tests/instance-lock.test.js` | PASS 2/2 |
 | M3 重启续跑综合验收 | `evals/reports/m3-restart-resume.*` | PASS 10/10 |
 
-## 已知边界与暂缓项
+## 已知边界与待验证项
 
-- **暂缓（用户指示）**：另一台全新无缓存、无网络、无 QEMU/Alpine 的干净机器安装验收；本机 release zip 从全新解压目录真实启动已验证。
+- **待验证**：独立物理干净机器（全新无缓存、无网络、无 QEMU/Alpine）安装验收尚未进行；同机 release zip 从全新解压目录真实启动已验证。
 - QEMU microVM 是比进程沙箱更强的隔离容器，但不是 OCI/Docker 镜像；guest worker 仍为 root（无盘、`-nic none`、256MB 隔离 VM 内）。
 - 运行时资产（QEMU 11.2、Alpine 3.25、llama.cpp b13547、TinyStories-260K、M4 起 multilingual-e5-small INT8 ONNX）体积大，按脚本 SHA-256 provisioning 到运行目录，不提交 git。
 - M3 阶段本地小模型为 TinyStories-260K（真实 GGUF 但非指令跟随助手）；**M4 已升级默认神经嵌入为 multilingual-e5-small INT8 ONNX（ADR-0073）**。真实外部 provider 已于 2026-12-21 通过 DeepSeek chat + 阿里云百炼 text-embedding-v3 smoke PASS 2/2（ADR-0074，凭据仅环境变量）。
@@ -36,10 +34,10 @@ M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker�
 
 | QEMU 默认隔离接入 + 离线安装器 | `docs/adr/0065-qemu-runtime-install-wiring.md`、`tests/qemu-isolation-wiring.test.js` 2/2 | PASS |
 | 干净环境离线安装验收 | `evals/reports/m3-clean-room-install.*` | PASS 6/6（同机 clean-room） |
-| 外部 API adapter 验收 | `evals/reports/m3-external-api.*` | PASS 5/5（loopback；真实 provider 无 key） |
+| 外部 API adapter 验收 | `evals/reports/m3-external-api.*`、`evals/reports/m4-external-provider.*` | 本地 HTTP loopback PASS 5/5；真实 DeepSeek chat + 百炼 embedding PASS 2/2 |
 
-## 更新的暂缓/边界
+## 待验证项与运行环境
 
-- 第二台物理干净机器安装测试：用户暂缓；同机 clean-room 已通过，不能冒充第二台机器。
-- 真实第三方 API：2026-12-21 已用临时环境变量 key 实测 DeepSeek chat + 百炼 embedding PASS（ADR-0074）；key 已按要求不写入仓库/报告，用户计划销毁。
-- QEMU runtime 安装到 `C:/Users/Fancy/.dsh/cairnline/runtime/qemu-container`，local model 到 `.../runtime/local-model`，M4 embedding 到 `.../runtime/embedding-model/e5-small`；资产由 release zip/provisioning 外置交付，不提交 git。
+- 第二台物理干净机器安装测试尚未进行；同机 clean-room 已通过。
+- 真实外部 provider：2026-12-21 通过 DeepSeek chat + 百炼 embedding smoke（ADR-0074），凭据仅从环境变量读取，不写入仓库/报告。
+- QEMU runtime 安装到 `$DSH_HOME/cairnline/runtime/qemu-container`，local model 到 `.../runtime/local-model`，M4 embedding 到 `.../runtime/embedding-model/e5-small`；资产由 release zip/provisioning 外置交付，不提交 git。

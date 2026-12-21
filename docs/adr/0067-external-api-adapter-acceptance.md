@@ -16,5 +16,5 @@
 ## 诚实边界
 
 - 环境中 `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` / `ALIYUN_BAILIAN_API_KEY` 均不存在，**没有调用真实第三方 provider**，不声称真实外部 API 已完成；
-- 真实外部 provider smoke 属于需要用户提供凭据/选择 provider 的外部依赖项；adapter/router/鉴权/响应解析路径已通过真实 TCP HTTP 验证。
+- adapter/router/鉴权/响应解析路径已通过真实 TCP HTTP loopback 验证；真实 DeepSeek chat + 百炼 embedding 见 ADR-0074。
 - 本地小模型真实推理由 ADR-0061 覆盖（离线 TinyStories-260K，非指令跟随助手）。

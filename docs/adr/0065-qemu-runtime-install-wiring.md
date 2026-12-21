@@ -16,5 +16,5 @@
   - 若 sibling `.sha256` 存在则校验 zip SHA-256；
   - `tar.exe` 解压到 staging → `verifyQemuBundle`（manifest/路径/哈希）→ 原子替换 target（备份回滚）→ 安装后再次 verify → 写 `installed.json`（zipPath/zipSha256/bundleManifest/target）；
   - 纯离线、无网络、无管理员、无全局 Docker 依赖。
-- 本机已安装 release zip（SHA-256 `614d9103...`）到默认 `C:\Users\Fancy\.dsh\cairnline\runtime\qemu-container`；local model runtime 安装到 `C:\Users\Fancy\.dsh\cairnline\runtime\local-model`；live 插件热重载成功。
+- 已安装 release zip（SHA-256 `614d9103...`）到 `$DSH_HOME/cairnline/runtime/qemu-container`；local model runtime 安装到 `$DSH_HOME/cairnline/runtime/local-model`；插件热重载验证成功。
 - 证据：`tests/qemu-isolation-wiring.test.js` 2/2（默认 container、缺 runtime blocked 不降级、默认路径解析、manifest 哈希校验、篡改→QEMU_BUNDLE_INVALID、显式 worktree fallback）；`tests/local-model.test.js` 4/4（新增默认路径/status）。ADR-0066 的 clean-room 安装验收通过。

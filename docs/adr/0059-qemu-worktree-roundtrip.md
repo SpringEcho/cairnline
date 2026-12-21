@@ -14,7 +14,7 @@
 ## 证据
 
 - `tests/qemu-container.test.js` 6/6：新增 collect/apply（跳过 `.git/node_modules`/二进制、拒绝 traversal/绝对/.git）、adapter 注入快照与 `syncWorktree:true` 回写（默认不写）。
-- 真实 QEMU microVM smoke `scripts/m3-qemu-worktree-smoke.mjs --runtime-dir D:/dsh/cairnline-runtime/qemu-offline-bundle`：
+- 真实 QEMU microVM smoke `scripts/m3-qemu-worktree-smoke.mjs --runtime-dir <runtime-dir>/qemu-offline-bundle`：
   - guest 收到初始 `/workspace/shared.txt=value=base`；guest 内写入 `shared.txt=value=guest` 并在 JSON envelope 返回 `files:{shared.txt,new.txt}`；
   - host 仅在 syncWorktree:true 时回写：`shared.txt=value=guest`、`new.txt=created-in-vm`；`.git` 未注入；
   - 结果 **PASS 4/4 checks**：guestReceivedWorktreeSnapshot、sharedFileSyncedToHost、newFileCreatedInHost、dotGitExcluded；报告 `evals/reports/m3-qemu-worktree.{json,md}`。
