@@ -46,10 +46,18 @@ function textOf(message) {
 function isUserPrompt(message) {
   if (!message) return false
   const kind = message.source?.kind ?? message.data?.source?.kind
-  if (kind === 'skill-catalog' || kind === 'cairnline-autopilot' || kind === 'agent-instructions' || kind === 'system') return false
+  // Only real user prompts may trigger Auto-Pilot. Agent relay messages,
+  // subagent settlements, tool results and plugin notices are not user intent.
+  if (kind && kind !== 'user') return false
   const role = message.role ?? message.data?.role ?? (kind === 'user' ? 'user' : undefined)
   if (role && role !== 'user') return false
   return textOf(message).trim().length > 0
+}
+
+/** Build a schema-complete user message for agent.inject (must include id + role). */
+export function buildAutoPilotInjection(notice, { idFactory } = {}) {
+  const id = typeof idFactory === 'function' ? idFactory() : `autopilot-${crypto.randomUUID()}`
+  return { id: String(id), role: 'user', source: { kind: 'cairnline-autopilot' }, content: [{ type: 'text', text: String(notice ?? '') }] }
 }
 
 export class AutoPilot {

@@ -35,7 +35,7 @@ import { normalizeConfig, DEFAULT_CORE_TOOLS } from './config.js'
 import { DshToolExposure } from './runtime/dsh-tool-exposure.js'
 import { compactSkillCatalogMessages } from './context/skill-catalog.js'
 import { AdaptiveCalibration } from './context/calibration.js'
-import { AutoPilot } from './autopilot/auto-pilot.js'
+import { AutoPilot, buildAutoPilotInjection } from './autopilot/auto-pilot.js'
 import { AutoPilotRunner } from './autopilot/auto-runner.js'
 
 export const name = 'cairnline'
@@ -50,7 +50,7 @@ export { PriceTable } from './budget/pricing.js'
 export { missionAccountId, openMissionAccount, openMissionChild, openSessionUnderMission } from './budget/mission.js'
 export { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 export { MissionRuntime } from './mission/runtime.js'
-export { AutoPilot, detectLongTask, buildAutoPlan } from './autopilot/auto-pilot.js'
+export { AutoPilot, detectLongTask, buildAutoPlan, buildAutoPilotInjection } from './autopilot/auto-pilot.js'
 export { AutoPilotRunner } from './autopilot/auto-runner.js'
 export { EffectLedger, runToolEffect } from './mission/effect-ledger.js'
 export { MissionDriver, FunctionWorkerAdapter, FunctionEvaluator } from './mission/driver.js'
@@ -525,7 +525,7 @@ export function apply(ctx, rawConfig = {}) {
         if (decision && decision.kind !== 'reject' && payload?.agent && typeof payload.agent.inject === 'function') {
           const sessionId = String(payload.agent.session?.id ?? payload.agent.id ?? 'unknown')
           const result = autoPilot.observe(decision.messages ?? payload.messages ?? [], { sessionId })
-          if (result.notice) await Promise.resolve(payload.agent.inject({ content: [{ type: 'text', text: result.notice }], source: { kind: 'cairnline-autopilot' } })).catch(() => {})
+          if (result.notice) await Promise.resolve(payload.agent.inject(buildAutoPilotInjection(result.notice))).catch(() => {})
           // L2: once armed/started (assist-confirmed or auto mode), drive the
           // mission asynchronously through DSH subagent workers/evaluators.
           if ((result.action === 'started' || result.action === 'auto-started') && autoPilotRunner) {

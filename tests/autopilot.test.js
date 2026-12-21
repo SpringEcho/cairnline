@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { MissionRuntime } from '../src/mission/runtime.js'
-import { AutoPilot, detectLongTask, buildAutoPlan } from '../src/autopilot/auto-pilot.js'
+import { AutoPilot, detectLongTask, buildAutoPlan, buildAutoPilotInjection } from '../src/autopilot/auto-pilot.js'
 import { AutoPilotRunner } from '../src/autopilot/auto-runner.js'
 import { spawnSync } from 'node:child_process'
 
@@ -19,6 +19,14 @@ test('detectLongTask separates ordinary short prompts from multi-step work', () 
   const long = detectLongTask('请端到端实现并测试这个阶段的多文件重构：先分析代码，再分批实现，最后运行完整测试并输出验收报告，直到完成。')
   assert.equal(long.detected, true); assert.ok(long.score >= 4)
   assert.equal(detectLongTask('Implement, test, refactor and verify this end-to-end migration until done; run the full checks and report evidence.').detected, true)
+})
+
+test('Auto-Pilot injection message is schema-complete (id + role=user) and ignores agent relay messages', (t) => {
+  const msg = buildAutoPilotInjection('[Cairnline Auto-Pilot] notice', { idFactory: () => 'inject-1' })
+  assert.equal(msg.id, 'inject-1'); assert.equal(msg.role, 'user'); assert.equal(msg.source.kind, 'cairnline-autopilot'); assert.deepEqual(msg.content, [{ type: 'text', text: '[Cairnline Auto-Pilot] notice' }])
+  const dir = tempDir(t); const rt = new MissionRuntime({ file: path.join(dir, 'mission', 'events.jsonl') }); const ap = new AutoPilot({ dataDir: dir, runtime: rt, config: { mode: 'assist' }, idFactory: () => 'auto-should-not-create' })
+  const relay = { id: 'relay-1', role: 'user', source: { kind: 'agent-message' }, content: [{ type: 'text', text: 'Agent agent-5 sent a message: please implement, test, refactor and verify this end-to-end migration until done.' }] }
+  const res = ap.observe([relay], { sessionId: 's-relay' }); assert.equal(res.action, 'none'); assert.equal(rt.listMissions().length, 0)
 })
 
 test('buildAutoPlan produces a dependency-ordered analyze → implement → verify DAG', () => {
