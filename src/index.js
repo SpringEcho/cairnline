@@ -38,7 +38,7 @@ import { AutoPilot } from './autopilot/auto-pilot.js'
 import { AutoPilotRunner } from './autopilot/auto-runner.js'
 
 export const name = 'cairnline'
-export const inject = ['tools']
+export const inject = ['tools', 'subagents']
 
 export { normalizeConfig, defaultConfig, DEFAULT_CORE_TOOLS } from './config.js'
 export { JsonlLog, parseJsonlEvents } from './core/jsonl-log.js'
