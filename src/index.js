@@ -20,6 +20,7 @@ import { MemoryService } from './memory/memory-service.js'
 import { ProposalPipeline } from './learning/proposals.js'
 import { NeuralLocalEmbedding } from './memory/neural-embedding.js'
 import { LocalHashEmbedding, ExternalEmbeddingAdapter } from './memory/embeddings.js'
+import { SqliteMemoryIndex } from './memory/sqlite-memory-index.js'
 import { MissionSupervisor } from './mission/supervisor.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
 import { assertWorkflowAuthorized, deniedToolsForAgent } from './mission/workflow-authorization.js'
@@ -62,6 +63,7 @@ export { MemoryService, MEMORY_SENSITIVE_CODE, containsSensitive } from './memor
 export { LocalHashEmbedding, ExternalEmbeddingAdapter, cosineSimilarity, tokenize, createEmbeddingService } from './memory/embeddings.js'
 export { MemcoreBridge } from './memory/memcore-bridge.js'
 export { NeuralLocalEmbedding, EMBEDDING_MODEL_UNAVAILABLE_CODE } from './memory/neural-embedding.js'
+export { SqliteMemoryIndex } from './memory/sqlite-memory-index.js'
 export { ProposalPipeline, classifyFailure, proposalKindFor, FAILURE_CATEGORIES } from './learning/proposals.js'
 export { evaluateRegressionGate, assertRegressionGate, DEFAULT_REGRESSION_THRESHOLDS } from './eval/regression-gate.js'
 export { TieredModelRouter, TIER_ORDER, MODEL_BUDGET_BLOCKED_CODE, MODEL_DEGRADATION_REQUIRED_CODE } from './mission/model-tiers.js'
@@ -368,7 +370,9 @@ export function apply(ctx, rawConfig = {}) {
     else if (provider === 'external' && emb.external?.baseUrl && emb.external?.model) memoryEmbedder = new ExternalEmbeddingAdapter(emb.external)
     else memoryEmbedder = new NeuralLocalEmbedding({ runtimeDir: emb.runtimeDir || undefined, dimensions: emb.dimensions ?? 384 })
   }
-  const memory = config.memory?.enabled === false ? null : new MemoryService({ file: path.join(dataDir, 'memory', 'records.json'), auditFile: path.join(dataDir, 'memory', 'audit.jsonl'), embedder: memoryEmbedder })
+  const memoryIndex = config.memory?.enabled === false ? null : new SqliteMemoryIndex({ dbPath: path.join(dataDir, 'memory', 'memory.sqlite') })
+  if (memoryIndex && typeof ctx.effect === 'function') ctx.effect(() => () => { try { memoryIndex.close() } catch { /* already closed */ } })
+  const memory = config.memory?.enabled === false ? null : new MemoryService({ file: path.join(dataDir, 'memory', 'records.json'), auditFile: path.join(dataDir, 'memory', 'audit.jsonl'), embedder: memoryEmbedder, index: memoryIndex })
   try { ctx.cairnlineMemory = memory } catch { /* read-only ctx host: helper still exported */ }
   const proposals = new ProposalPipeline({ file: path.join(dataDir, 'learning', 'proposals.json') })
   try { ctx.cairnlineProposals = proposals } catch { /* read-only ctx host: helper still exported */ }

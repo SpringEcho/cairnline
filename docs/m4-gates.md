@@ -59,3 +59,9 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 
 - `scripts/m4-external-provider-smoke.mjs`：从环境变量读取凭据（不打印/不落盘/报告不含 key）；DeepSeek `https://api.deepseek.com` `/chat/completions` 真实回复 `pong`（model=deepseek-flash，usage 14 tokens，755ms）；阿里云百炼 embedding `text-embedding-v3` 真实返回 1024 维向量（283ms）。
 - 实测：**PASS 2/2**（deepseekChatSucceeded、bailianEmbeddingSucceeded）；报告 `evals/reports/m4-external-provider.{json,md}`。
+
+### 第八片：SQLite FTS5 记忆索引（ADR-0075）
+
+- `src/memory/sqlite-memory-index.js`：SqliteMemoryIndex（node:sqlite WAL + FTS5 memory_fts）；sync 事务重建、bm25 排序、scope 过滤；MemoryService 可选 index：_save 同步，recall 混合分数加入 fts（0.50 vector + 0.15 lexical + 0.10 fts + 0.15 importance + 0.10 recency），components.fts；插件 apply 创建 `<dataDir>/memory/memory.sqlite` 并注入。
+- 证据：`tests/sqlite-memory-index.test.js` 2/2；memory-service 5/5、neural-embedding 3/3 保持通过。
+- 尚未完成：sqlite-vec 磁盘向量表（当前向量在内存重算）、memcore 反向 query、memory 工具/UI。

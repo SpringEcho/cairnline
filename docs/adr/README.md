@@ -78,6 +78,7 @@
 | [0072](0072-memcore-bridge-driver-failure-hook.md) | memcore 只读导出桥 + MissionDriver 自动失败捕获 hook | Accepted |
 | [0073](0073-neural-local-embedding.md) | M4 默认本地神经嵌入模型（multilingual-e5-small INT8 ONNX） | Accepted |
 | [0074](0074-real-external-provider-smoke.md) | 真实外部 provider smoke：DeepSeek chat + 阿里云百炼 embedding | Accepted（真实调用 PASS） |
+| [0075](0075-sqlite-fts5-memory-index.md) | SQLite FTS5 记忆索引 + 混合召回 | Accepted |
 
 ## 新增 ADR
 
