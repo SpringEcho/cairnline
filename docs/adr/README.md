@@ -76,6 +76,8 @@
 | [0070](0070-eval-regression-gate.md) | M4 评测回归门禁（基线对比 + 阈值 fail-closed） | Accepted |
 | [0071](0071-tiered-model-routing-degradation.md) | M4 模型分层路由与预算感知降级 | Accepted |
 | [0072](0072-memcore-bridge-driver-failure-hook.md) | memcore 只读导出桥 + MissionDriver 自动失败捕获 hook | Accepted |
+| [0073](0073-neural-local-embedding.md) | M4 默认本地神经嵌入模型（multilingual-e5-small INT8 ONNX） | Accepted |
+| [0074](0074-real-external-provider-smoke.md) | 真实外部 provider smoke：DeepSeek chat + 阿里云百炼 embedding | Accepted（真实调用 PASS） |
 
 ## 新增 ADR
 

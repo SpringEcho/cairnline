@@ -18,6 +18,8 @@ import { createQemuIsolation } from './mission/qemu-container.js'
 import { createLocalModelRuntime } from './mission/local-model.js'
 import { MemoryService } from './memory/memory-service.js'
 import { ProposalPipeline } from './learning/proposals.js'
+import { NeuralLocalEmbedding } from './memory/neural-embedding.js'
+import { LocalHashEmbedding, ExternalEmbeddingAdapter } from './memory/embeddings.js'
 import { MissionSupervisor } from './mission/supervisor.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
 import { assertWorkflowAuthorized, deniedToolsForAgent } from './mission/workflow-authorization.js'
@@ -59,6 +61,7 @@ export { LlamaCliModelAdapter, LOCAL_MODEL_BLOCKED_CODE, createLocalModelRuntime
 export { MemoryService, MEMORY_SENSITIVE_CODE, containsSensitive } from './memory/memory-service.js'
 export { LocalHashEmbedding, ExternalEmbeddingAdapter, cosineSimilarity, tokenize, createEmbeddingService } from './memory/embeddings.js'
 export { MemcoreBridge } from './memory/memcore-bridge.js'
+export { NeuralLocalEmbedding, EMBEDDING_MODEL_UNAVAILABLE_CODE } from './memory/neural-embedding.js'
 export { ProposalPipeline, classifyFailure, proposalKindFor, FAILURE_CATEGORIES } from './learning/proposals.js'
 export { evaluateRegressionGate, assertRegressionGate, DEFAULT_REGRESSION_THRESHOLDS } from './eval/regression-gate.js'
 export { TieredModelRouter, TIER_ORDER, MODEL_BUDGET_BLOCKED_CODE, MODEL_DEGRADATION_REQUIRED_CODE } from './mission/model-tiers.js'
@@ -358,7 +361,14 @@ export function apply(ctx, rawConfig = {}) {
   try { ctx.cairnlineIsolation = isolation } catch { /* read-only ctx host: helper still exported */ }
   const localModel = config.mission?.localModel?.enabled === false ? null : createLocalModelRuntime({ dataDir, config: config.mission?.localModel ?? {} })
   try { ctx.cairnlineLocalModel = localModel } catch { /* read-only ctx host: helper still exported */ }
-  const memory = config.memory?.enabled === false ? null : new MemoryService({ file: path.join(dataDir, 'memory', 'records.json'), auditFile: path.join(dataDir, 'memory', 'audit.jsonl') })
+  let memoryEmbedder = null
+  if (config.memory?.enabled !== false) {
+    const emb = config.memory?.embedding ?? {}; const provider = emb.provider ?? 'neural-local'
+    if (provider === 'hash') memoryEmbedder = new LocalHashEmbedding({ dimensions: emb.dimensions ?? 384 })
+    else if (provider === 'external' && emb.external?.baseUrl && emb.external?.model) memoryEmbedder = new ExternalEmbeddingAdapter(emb.external)
+    else memoryEmbedder = new NeuralLocalEmbedding({ runtimeDir: emb.runtimeDir || undefined, dimensions: emb.dimensions ?? 384 })
+  }
+  const memory = config.memory?.enabled === false ? null : new MemoryService({ file: path.join(dataDir, 'memory', 'records.json'), auditFile: path.join(dataDir, 'memory', 'audit.jsonl'), embedder: memoryEmbedder })
   try { ctx.cairnlineMemory = memory } catch { /* read-only ctx host: helper still exported */ }
   const proposals = new ProposalPipeline({ file: path.join(dataDir, 'learning', 'proposals.json') })
   try { ctx.cairnlineProposals = proposals } catch { /* read-only ctx host: helper still exported */ }

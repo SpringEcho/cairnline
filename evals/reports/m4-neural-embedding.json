@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-21T03:18:11.170Z",
+  "kind": "M4 default bundled neural embedding real CPU inference + MemoryService recall",
+  "pass": true,
+  "checks": {
+    "neuralRuntimeAvailable": true,
+    "dimensions384": true,
+    "unitNormVector": true,
+    "relevantAboveUnrelated": true,
+    "chineseQuerySemanticRecall": true,
+    "registryName": true
+  },
+  "model": {
+    "name": "intfloat/multilingual-e5-small",
+    "export": "Xenova/multilingual-e5-small ONNX INT8",
+    "license": "MIT",
+    "runtime": "onnxruntime-node 1.31.1 + @huggingface/tokenizers 0.2.0",
+    "runtimeDir": "C:\\Users\\Fancy\\.dsh\\cairnline\\runtime\\embedding-model\\e5-small",
+    "dimensions": 384
+  },
+  "query": "QEMU 容器隔离怎么实现",
+  "relevantPassage": "QEMU microVM uses Alpine Linux and TCG acceleration for container isolation",
+  "unrelatedPassage": "Banana bread recipe with butter and sugar",
+  "similarities": {
+    "relevant": 0.8516,
+    "unrelated": 0.7352
+  },
+  "memoryRecallTop": {
+    "content": "QEMU microVM uses Alpine Linux and TCG acceleration for container isolation",
+    "score": 0.665,
+    "components": {
+      "vector": 0.8535,
+      "lexical": 0.103,
+      "importance": 0.5,
+      "recency": 1
+    }
+  },
+  "elapsedMs": 2667,
+  "caveat": "Real CPU ONNX inference with bundled pinned e5-small INT8 model; model assets are provisioned outside git via scripts/provision-embedding-model.mjs."
+}

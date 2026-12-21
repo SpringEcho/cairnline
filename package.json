@@ -92,7 +92,10 @@
     "smoke:restart": "node scripts/m3-restart-smoke.mjs --out evals/reports/m3-restart-resume.json",
     "install:qemu-runtime": "node scripts/install-qemu-runtime.mjs",
     "smoke:clean-room-install": "node scripts/m3-clean-room-install-smoke.mjs",
-    "smoke:external-api": "node scripts/m3-external-api-smoke.mjs"
+    "smoke:external-api": "node scripts/m3-external-api-smoke.mjs",
+    "provision:embedding-model": "node scripts/provision-embedding-model.mjs",
+    "smoke:neural-embedding": "node scripts/m4-neural-embedding-smoke.mjs --out evals/reports/m4-neural-embedding.json",
+    "smoke:external-provider": "node scripts/m4-external-provider-smoke.mjs --out evals/reports/m4-external-provider.json"
   },
   "keywords": [
     "deepseek-harness",
@@ -113,5 +116,9 @@
   "homepage": "https://github.com/SpringEcho/cairnline#readme",
   "bugs": {
     "url": "https://github.com/SpringEcho/cairnline/issues"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "^0.2.0",
+    "onnxruntime-node": "^1.31.1"
   }
 }

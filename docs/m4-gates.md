@@ -48,3 +48,14 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 
 - `src/memory/memcore-bridge.js`：MemcoreBridge.exportReadOnly 只读 JSONL 导出（approved 默认、pending 排除、二次敏感扫描、不写 memcore DB）；测试 memory-service 5/5。
 - `src/mission/driver.js`：MissionDriver({proposalPipeline}) 自动捕获 worker/evaluator error 与 verdict fail 为 pending_review 提案（applied=false，evidence/targetVersion/taskGoal）；测试 `tests/driver-proposal-hook.test.js` 2/2。
+
+### 第六片：默认本地神经嵌入模型（ADR-0073）
+
+- `src/memory/neural-embedding.js`：NeuralLocalEmbedding（multilingual-e5-small MIT INT8 ONNX，384维，onnxruntime-node 1.31.1 + @huggingface/tokenizers 0.2.0，离线 CPU）；e5 query:/passage: 前缀，attention mask mean pooling + L2 normalize；缺失返回 EMBEDDING_MODEL_UNAVAILABLE blocked；MemoryService 自动调用 embedQuery/embedPassage；默认配置 memory.embedding.provider=neural-local；LocalHashEmbedding/hash 仍可显式配置为 fallback。
+- 模型资产 provisioning：`scripts/provision-embedding-model.mjs` 固定 SHA-256（model_quantized.onnx f80102d3...、tokenizer 0b44a9d7...、tokenizer_config a1d6bc87...、config cb994552...）；安装到 `$DSH_HOME/cairnline/runtime/embedding-model/e5-small`。
+- 实测真实 CPU 推理：`evals/reports/m4-neural-embedding.{json,md}` PASS 6/6（384维、单位范数、中文查询 QEMU 容器隔离 vs 相关/无关 passage：0.8516 vs 0.7352，MemoryService 中文查询 top=相关 QEMU 记录）；单测 `tests/neural-embedding.test.js` 3/3。
+
+### 第七片：真实外部 provider smoke（ADR-0074）
+
+- `scripts/m4-external-provider-smoke.mjs`：从环境变量读取凭据（不打印/不落盘/报告不含 key）；DeepSeek `https://api.deepseek.com` `/chat/completions` 真实回复 `pong`（model=deepseek-flash，usage 14 tokens，755ms）；阿里云百炼 embedding `text-embedding-v3` 真实返回 1024 维向量（283ms）。
+- 实测：**PASS 2/2**（deepseekChatSucceeded、bailianEmbeddingSucceeded）；报告 `evals/reports/m4-external-provider.{json,md}`。

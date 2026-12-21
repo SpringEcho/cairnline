@@ -124,7 +124,7 @@ export function defaultConfig() {
       rules: [],
     },
     // M4 memory service defaults: local hash n-gram vectors + JSON durable store.
-    memory: { enabled: true, provider: 'local', nearDuplicateThreshold: 0.95 },
+    memory: { enabled: true, provider: 'local', nearDuplicateThreshold: 0.95, embedding: { provider: 'neural-local', runtimeDir: '', dimensions: 384 } },
     context: {
       progressiveTools: true,
       coreTools: [...DEFAULT_CORE_TOOLS],
