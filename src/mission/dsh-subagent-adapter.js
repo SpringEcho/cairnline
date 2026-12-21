@@ -31,11 +31,10 @@ function parseJsonFromText(text) {
 }
 
 function activationRequest(base, prompt, cwd = undefined) {
-  const request = { provider: base.provider, label: base.label, prompt, parent: base.parent, delivery: base.delivery }
+  const request = { provider: base.provider, label: base.label, prompt, parent: base.parent, delivery: base.delivery, signal: base.signal ?? new AbortController().signal }
   if (cwd) request.cwd = cwd
   if (base.name) request.name = base.name
   if (base.agentOptions) request.agentOptions = base.agentOptions
-  if (base.signal) request.signal = base.signal
   return request
 }
 

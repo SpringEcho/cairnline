@@ -6,6 +6,7 @@
 
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { lookup as dnsLookup } from 'node:dns/promises'
 import { JsonlLog } from './core/jsonl-log.js'
 import { SqliteProjection } from './core/sqlite-projection.js'
@@ -39,6 +40,7 @@ import { AutoPilotRunner } from './autopilot/auto-runner.js'
 
 export const name = 'cairnline'
 export const inject = ['tools', 'subagents']
+const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 export { normalizeConfig, defaultConfig, DEFAULT_CORE_TOOLS } from './config.js'
 export { JsonlLog, parseJsonlEvents } from './core/jsonl-log.js'
@@ -444,7 +446,7 @@ export function apply(ctx, rawConfig = {}) {
     budgetCoordinator: missionCoordinator,
   })
   const autoPilot = config.autoPilot?.mode === 'off' ? null : new AutoPilot({ dataDir, runtime: missionRuntime, config: config.autoPilot ?? {} })
-  const autoPilotRunner = autoPilot ? new AutoPilotRunner({ runtime: missionRuntime, dataDir, config: config.autoPilot ?? {}, proposalPipeline: proposals, subagentsProvider: () => { try { return ctx.subagents ?? (typeof ctx.get === 'function' ? ctx.get('subagents') : null) } catch { return null } } }) : null
+  const autoPilotRunner = autoPilot ? new AutoPilotRunner({ runtime: missionRuntime, dataDir, repoDir: config.autoPilot?.repoDir || PLUGIN_ROOT, config: config.autoPilot ?? {}, proposalPipeline: proposals, subagentsProvider: () => { try { return ctx.subagents ?? (typeof ctx.get === 'function' ? ctx.get('subagents') : null) } catch { return null } } }) : null
   // ADR-0031: on host/plugin start, recover expired in-flight attempts left
   // behind by a previous process crash. Unexpired leases are untouched; a
   // recovery failure must never prevent the plugin from loading.
