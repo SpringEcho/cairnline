@@ -8,7 +8,7 @@ import { argsDigest, sha256Hex, stableStringify } from '../core/util.js'
 
 const DEFAULT_READ_ONLY_TOOLS = new Set([
   'read', 'glob', 'grep', 'web_search', 'web_fetch', 'skill', 'todo_write',
-  'cairnline_tool_search', 'cairnline_budget', 'cairnline_mission', 'cairnline_memory', 'cairnline_proposals',
+  'cairnline_tool_search', 'cairnline_budget', 'cairnline_mission', 'cairnline_memory', 'cairnline_proposals', 'cairnline_compact', 'cairnline_dashboard', 'cairnline_isolation',
 ])
 
 /** Conservative default: known read-only tools -> none, everything else non-idempotent. */

@@ -36,3 +36,20 @@ export class TieredModelRouter {
     const e = new Error(`no model tier available (requested ${requested}); tried ${tried.map((t) => `${t.tier}:${t.code ?? t.route ?? 'failed'}`).join(', ')}`); e.code = 'MODEL_UNAVAILABLE'; e.blocked = true; e.requestedTier = requested; e.tried = tried; throw e
   }
 }
+
+/**
+ * Select a DSH provider/model tier for the plugin llm/stream hook.
+ * Tier config shape: { strong:{provider,model}, standard:{provider,model}, cheap:{provider,model} }.
+ */
+export function selectDshModelTier({ tiers = {}, requestedTier = 'standard', allowDegradation = true, budgetPressure = 0, threshold = 0.85 } = {}) {
+  if (!TIER_ORDER.includes(requestedTier)) { const e = new Error(`invalid model tier: ${requestedTier}`); e.code = 'MODEL_TIER_INVALID'; throw e }
+  const available = TIER_ORDER.filter((t) => tiers?.[t]?.provider && tiers[t]?.model); if (!available.length) return null
+  const pressure = Number.isFinite(budgetPressure) ? budgetPressure : 0; let start = TIER_ORDER.indexOf(requestedTier); let degradedForBudget = false
+  // If requested tier isn't configured, start at nearest cheaper configured tier.
+  while (start < TIER_ORDER.length && !available.includes(TIER_ORDER[start])) start++
+  if (pressure >= threshold) { if (!allowDegradation) { const e = new Error(`model budget pressure ${pressure} >= ${threshold}; degradation disabled`); e.code = 'MODEL_DEGRADATION_REQUIRED'; e.blocked = true; throw e } degradedForBudget = true; start = Math.min(start + 1, TIER_ORDER.length - 1); while (start < TIER_ORDER.length && !available.includes(TIER_ORDER[start])) start++ }
+  if (start >= TIER_ORDER.length) { if (!allowDegradation) return null; start = TIER_ORDER.length - 1; while (start >= 0 && !available.includes(TIER_ORDER[start])) start-- }
+  if (start < 0) return null
+  const tier = TIER_ORDER[start]; const cfg = tiers[tier]; const degraded = tier !== requestedTier
+  return { tier, requestedTier, provider: String(cfg.provider), model: String(cfg.model), degraded, degradedForBudget }
+}

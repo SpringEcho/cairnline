@@ -16,6 +16,9 @@ import { MissionRuntime } from './mission/runtime.js'
 import { acquireInstanceLock } from './core/instance-lock.js'
 import { createQemuIsolation } from './mission/qemu-container.js'
 import { createLocalModelRuntime } from './mission/local-model.js'
+import { selectDshModelTier } from './mission/model-tiers.js'
+import { buildMissionCompaction } from './mission/structured-compactor.js'
+import { buildDashboardState } from './ui/dashboard.js'
 import { MemoryService } from './memory/memory-service.js'
 import { ProposalPipeline } from './learning/proposals.js'
 import { NeuralLocalEmbedding } from './memory/neural-embedding.js'
@@ -66,7 +69,7 @@ export { NeuralLocalEmbedding, EMBEDDING_MODEL_UNAVAILABLE_CODE } from './memory
 export { SqliteMemoryIndex } from './memory/sqlite-memory-index.js'
 export { ProposalPipeline, classifyFailure, proposalKindFor, FAILURE_CATEGORIES } from './learning/proposals.js'
 export { evaluateRegressionGate, assertRegressionGate, DEFAULT_REGRESSION_THRESHOLDS } from './eval/regression-gate.js'
-export { TieredModelRouter, TIER_ORDER, MODEL_BUDGET_BLOCKED_CODE, MODEL_DEGRADATION_REQUIRED_CODE } from './mission/model-tiers.js'
+export { TieredModelRouter, TIER_ORDER, MODEL_BUDGET_BLOCKED_CODE, MODEL_DEGRADATION_REQUIRED_CODE, selectDshModelTier } from './mission/model-tiers.js'
 export { JsonlOutbox, HttpNotifier, CompositeNotifier } from './mission/notifier.js'
 export { acquireInstanceLock, readInstanceLock, INSTANCE_LOCKED_CODE } from './core/instance-lock.js'
 export { ModelRouter, MODEL_UNAVAILABLE_CODE } from './mission/model-router.js'
@@ -111,7 +114,7 @@ function accountForCall(sessionId, purpose, config) {
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
 function toolDefinitions(ctx, deps) {
-  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals } = deps
+  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation } = deps
 
   const toolSearch = {
     name: 'cairnline_tool_search',
@@ -361,7 +364,25 @@ function toolDefinitions(ctx, deps) {
     output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
     execute(args = {}) { if (!proposals) throw new Error('cairnline proposals unavailable'); const a = args.action; if (a === 'record') { const r = proposals.recordFailure({ reason: args.reason ?? 'unspecified failure', source: args.source ?? 'tool', evidence: args.evidence ?? [], targetVersion: args.targetVersion ?? null, category: args.category }); return { summary: JSON.stringify({ failureId: r.failure.id, proposalId: r.proposal.id, category: r.proposal.category, kind: r.proposal.kind, status: r.proposal.status, applied: r.proposal.applied }) } } if (a === 'list') return { summary: JSON.stringify(proposals.list({ status: args.status ?? null })) }; if (a === 'get') return { summary: JSON.stringify(proposals.get(String(args.id ?? ''))) }; if (a === 'review') { const r = proposals.review(String(args.id ?? ''), { decision: args.decision, reviewer: args.reviewer ?? 'human', note: args.note ?? '' }); return { summary: JSON.stringify(r ? { id: r.id, status: r.status, applied: r.applied } : { error: 'not found' }) } }; if (a === 'status') return { summary: JSON.stringify(proposals.status()) }; throw new Error(`cairnline_proposals: unknown action ${a}`) },
   }
-  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool, workflowTool, memoryTool, proposalsTool]) ctx.tools.register(tool)
+  const compactTool = {
+    name: 'cairnline_compact', description: 'Build the structured mission compaction digest (deterministic, token-budgeted: goal/state/completed/pending/facts/evidence/verbatim tail) for a mission.',
+    host: 'independent', parameters: { type: 'object', additionalProperties: false, properties: { missionId: { type: 'string' }, maxTokens: { type: 'number' }, keepTail: { type: 'number' } }, required: ['missionId'] },
+    output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
+    async execute(args = {}) { const d = buildMissionCompaction(missionRuntime, String(args.missionId ?? ''), { maxTokens: Number.isFinite(args.maxTokens) ? args.maxTokens : 1200, keepTail: Number.isFinite(args.keepTail) ? args.keepTail : 4 }); return { summary: d.summary } },
+  }
+  const dashboardTool = {
+    name: 'cairnline_dashboard', description: 'Return the current mission dashboard state as JSON (missions/tasks/attempts/evaluations/accounts/escalations) for the built-in local dashboard.',
+    host: 'independent', parameters: { type: 'object', additionalProperties: false, properties: {} },
+    output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
+    async execute() { return { summary: JSON.stringify(buildDashboardState({ runtime: missionRuntime, ledger, coordinator: missionCoordinator, mergeQueue: null })) } },
+  }
+  const isolationTool = {
+    name: 'cairnline_isolation', description: 'Report the active Cairnline worker isolation policy and runtime verification status (container default: QEMU microVM, explicit blocked when missing/invalid).',
+    host: 'independent', parameters: { type: 'object', additionalProperties: false, properties: {} },
+    output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
+    async execute() { return { summary: JSON.stringify(isolation ? { mode: isolation.mode, runtimeDir: isolation.runtimeDir, blocked: isolation.blocked, blockedReason: isolation.blockedReason, worktreeFallbackAllowed: isolation.worktreeFallbackAllowed, status: { available: isolation.status.available, code: isolation.status.code, runtime: isolation.status.runtime, version: isolation.status.version }, bundleOk: isolation.bundle?.ok ?? null } : { mode: 'disabled', blocked: true }) } },
+  }
+  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool, workflowTool, memoryTool, proposalsTool, compactTool, dashboardTool, isolationTool]) ctx.tools.register(tool)
 }
 
 /**
@@ -464,7 +485,7 @@ export function apply(ctx, rawConfig = {}) {
   missionCoordinator.onChange = () => { try { exposure.refreshAll() } catch { /* exposure refresh is best-effort */ } }
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
-  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals })
+  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation })
   // ADR-0022: automatic tool→EffectLedger interception for sessions bound to
   // an active mission attempt. Pass-through when no active attempt matches.
   ctx.on('tools/execute', createToolEffectInterceptor({ runtime: missionRuntime }))
@@ -493,7 +514,7 @@ export function apply(ctx, rawConfig = {}) {
   // 1) Budget reservation/settlement around every routed LLM stream.
   if (config.budget.enabled) {
     ctx.on('llm/stream', (options, next) => {
-      const route = `${options.provider}/${options.model}`
+      let route = `${options.provider}/${options.model}`
       const sessionId = options.sessionId ? String(options.sessionId) : undefined
       const purpose = options.purpose ?? 'conversation'
       const directMissionId = options.missionId ? String(options.missionId) : null
@@ -529,6 +550,16 @@ export function apply(ctx, rawConfig = {}) {
       }
       if (accountId !== baseAccountId && !ledger.hasAccount(accountId)) {
         ledger.openAccount(accountId, { kind: 'auxiliary', limits: config.budget.auxiliaryLimit, parentId: baseAccountId })
+      }
+      // Product-path tiered model routing: apply before reservation/route
+      // estimation so budget and settlement use the actual provider/model.
+      const routing = config.modelRouting
+      if (routing?.enabled && routing.tiers && (!routing.provider || options.provider === routing.provider)) {
+        const accountStatus = ledger.status(accountId)
+        const chosen = selectDshModelTier({ tiers: routing.tiers, requestedTier: routing.defaultTier ?? 'standard', allowDegradation: routing.allowDegradation !== false, budgetPressure: accountStatus?.pressure ?? 0, threshold: routing.budgetPressureThreshold ?? 0.85 })
+        if (chosen && (chosen.provider !== options.provider || chosen.model !== options.model)) {
+          options.provider = chosen.provider; options.model = chosen.model; route = `${options.provider}/${options.model}`
+        }
       }
       const estimate = estimator.estimateRequest(options)
       const promptTokens = calibrationEnabled ? calibration.adjust(route, purpose, estimate.promptTokens) : estimate.promptTokens

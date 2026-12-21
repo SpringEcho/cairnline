@@ -11,7 +11,7 @@ export const DEFAULT_CORE_TOOLS = [
   'cua_run_code',
   'send_message', 'list_agents', 'subagent', 'subagent_fork', 'wait_agent',
   'create_goal', 'get_goal', 'update_goal',
-  'cairnline_tool_search', 'cairnline_tool_activate', 'cairnline_budget', 'cairnline_mission', 'cairnline_workflow', 'cairnline_memory', 'cairnline_proposals',
+  'cairnline_tool_search', 'cairnline_tool_activate', 'cairnline_budget', 'cairnline_mission', 'cairnline_workflow', 'cairnline_memory', 'cairnline_proposals', 'cairnline_compact', 'cairnline_dashboard', 'cairnline_isolation',
 ]
 
 export const DEFAULT_BUDGET_LIMITS = {
@@ -94,6 +94,21 @@ export function defaultConfig() {
       prices: officialPriceRoutes(),
       pricing: officialPricingMeta(),
     },
+    // Product-path tiered model routing on the DSH llm/stream hook. It only
+    // rewrites provider/model when options.provider matches `provider` and a
+    // configured tier is available; pressure comes from the live budget ledger.
+    modelRouting: {
+      enabled: true,
+      provider: 'deepseek-official',
+      defaultTier: 'standard',
+      allowDegradation: true,
+      budgetPressureThreshold: 0.85,
+      tiers: {
+        strong: { provider: 'deepseek-official', model: 'deepseek-v4-pro' },
+        standard: { provider: 'deepseek-official', model: 'deepseek-flash' },
+        cheap: { provider: 'deepseek-official', model: 'deepseek-flash' },
+      },
+    },
     // Opt-in workflow-tool authorization (ADR-0026). Disabled by default to
     // preserve existing single-operator setups.
     mission: {
@@ -125,6 +140,7 @@ export function defaultConfig() {
     },
     // M4 memory service defaults: local hash n-gram vectors + JSON durable store.
     memory: { enabled: true, provider: 'local', nearDuplicateThreshold: 0.95, embedding: { provider: 'neural-local', runtimeDir: '', dimensions: 384 } },
+    dashboard: { autoStart: false, host: '127.0.0.1', port: 4310 },
     context: {
       progressiveTools: true,
       coreTools: [...DEFAULT_CORE_TOOLS],
