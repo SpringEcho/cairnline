@@ -30,8 +30,9 @@ function parseJsonFromText(text) {
   return null
 }
 
-function activationRequest(base, prompt) {
+function activationRequest(base, prompt, cwd = undefined) {
   const request = { provider: base.provider, label: base.label, prompt, parent: base.parent, delivery: base.delivery }
+  if (cwd) request.cwd = cwd
   if (base.name) request.name = base.name
   if (base.agentOptions) request.agentOptions = base.agentOptions
   if (base.signal) request.signal = base.signal
@@ -62,6 +63,8 @@ export class DshSubagentWorkerAdapter {
     this.agentOptions = options.agentOptions
     this.signal = options.signal
     this.promptBuilder = options.promptBuilder
+    this.cwd = options.cwd
+    this.cwdBuilder = options.cwdBuilder
   }
 
   _defaultPrompt({ missionId, task, handoff }) {
@@ -76,8 +79,9 @@ export class DshSubagentWorkerAdapter {
 
   async run(input = {}) {
     if (!input.task) throw new TypeError('DshSubagentWorkerAdapter.run requires task')
-    const prompt = this.promptBuilder ? this.promptBuilder(input) : this._defaultPrompt(input)
-    const activation = await this.subagents.startActivation(activationRequest(this, prompt))
+    const cwd = typeof this.cwdBuilder === 'function' ? await this.cwdBuilder(input) : (this.cwd ?? input.cwd)
+    const prompt = this.promptBuilder ? this.promptBuilder({ ...input, cwd }) : this._defaultPrompt(input)
+    const activation = await this.subagents.startActivation(activationRequest(this, prompt, cwd))
     try {
       // Bind the live child session to the active attempt so automatic tool→
       // EffectLedger interception can resolve mission/task/attempt from it.
@@ -124,6 +128,8 @@ export class DshSubagentEvaluator {
     this.signal = options.signal
     this.artifacts = options.artifacts ?? null
     this.promptBuilder = options.promptBuilder
+    this.cwd = options.cwd
+    this.cwdBuilder = options.cwdBuilder
   }
 
   _defaultPrompt({ missionId, task, attempt }) {
@@ -141,8 +147,9 @@ export class DshSubagentEvaluator {
 
   async evaluate(input = {}) {
     if (!input.task || !input.attempt) throw new TypeError('DshSubagentEvaluator.evaluate requires task and attempt')
-    const prompt = this.promptBuilder ? this.promptBuilder(input) : this._defaultPrompt(input)
-    const activation = await this.subagents.startActivation(activationRequest(this, prompt))
+    const cwd = typeof this.cwdBuilder === 'function' ? await this.cwdBuilder(input) : (this.cwd ?? input.cwd)
+    const prompt = this.promptBuilder ? this.promptBuilder({ ...input, cwd }) : this._defaultPrompt(input)
+    const activation = await this.subagents.startActivation(activationRequest(this, prompt, cwd))
     try {
       if (activation.childId && input.runtime && typeof input.runtime.bindRoleSession === 'function' && input.missionId) {
         input.runtime.bindRoleSession(input.missionId, activation.childId, 'evaluation')

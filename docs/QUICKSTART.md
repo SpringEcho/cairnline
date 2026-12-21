@@ -122,6 +122,11 @@ autoPilot:
   concurrency: 2
   maxSteps: 30
   provider: spawn
+  worktree: true
+  targetBranch: cairnline/autopilot
+  repoDir: ''   # optional, defaults to DSH process cwd
 ```
 
 In `assist` mode, the notice lists the generated `analyze → implement → verify` plan and mission id. Reply `确认执行` to arm/start it; ignore the notice to continue the direct path. `auto` mode arms/starts immediately. Once started, **L2 Auto-Pilot** asynchronously drives the DAG through DSH subagent workers plus an independent evaluator (concurrency/maxSteps above), records attempts/evaluations/retries/proposals and writes run telemetry to `$DSH_HOME/cairnline/autopilot/runs.jsonl`. If the DSH subagents service is unavailable, the runner logs `run.skipped` and leaves the mission for manual handling without blocking the conversation.
+
+With `worktree: true` (default) and a git repository, every task attempt gets its own `cairnline/wt-*` branch/worktree; dependent tasks base on their parent task's commit, evaluators run in the worker worktree and must cite actual command/diff/hash evidence, and passed leaf branches are integrated through `MergeQueue` into `targetBranch` (`cairnline/autopilot` by default, leaving your checked-out branch untouched). Non-git workspaces log `worktree.disabled` and fall back to the shared cwd. Mission budget limits come from `autoPilot.maxTokensIn/maxTokensOut/maxCostMicros` and `maxAttempts`.

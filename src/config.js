@@ -75,6 +75,9 @@ export function defaultConfig() {
       concurrency: 2,
       maxSteps: 30,
       provider: 'spawn',
+      worktree: true,
+      targetBranch: 'cairnline/autopilot',
+      repoDir: '',
     },
     budget: {
       enabled: true,

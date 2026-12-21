@@ -122,6 +122,11 @@ autoPilot:
   concurrency: 2
   maxSteps: 30
   provider: spawn
+  worktree: true
+  targetBranch: cairnline/autopilot
+  repoDir: ''   # 可选，默认 DSH 进程 cwd
 ```
 
 `assist` 模式下，通知会列出自动生成的 `analyze → implement → verify` 计划和 mission id；回复 `确认执行` 即 arm/start，不理会则继续直接路径。`auto` 模式会立即 arm/start。启动后由 **L2 Auto-Pilot** 异步通过 DSH subagent worker + 独立 evaluator 驱动整个 DAG（并发/最大步数见配置），自动记录 attempt/evaluation/retry/proposal，并把运行遥测写入 `$DSH_HOME/cairnline/autopilot/runs.jsonl`。若 DSH subagents 服务不可用，runner 会记录 `run.skipped` 并保留 mission 供手动处理，不阻塞对话。
+
+`worktree: true`（默认）且宿主是 git 仓库时，每个 task attempt 都有独立的 `cairnline/wt-*` 分支/worktree；依赖任务以父任务 commit 为 base；evaluator 在 worker 的 worktree 中运行并必须引用真实测试输出/diff/hash 证据；通过的 leaf 分支经由 `MergeQueue` 集成到 `targetBranch`（默认 `cairnline/autopilot`，不会改动你当前 checkout 的分支）。非 git 工作区会记录 `worktree.disabled` 并退回共享 cwd。mission 预算限制来自 `autoPilot.maxTokensIn/maxTokensOut/maxCostMicros` 与 `maxAttempts`。
