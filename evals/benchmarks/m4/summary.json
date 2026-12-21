@@ -1,0 +1,164 @@
+{
+  "generatedAt": "2026-12-21T04:26:45.950Z",
+  "kind": "m4-benchmark-pilot-v1",
+  "commit": "9e44eb9f419c02ec2e734588fa76f0a7a8c3c42b",
+  "manifest": {
+    "dshVersion": "0.3.0-rc.2",
+    "node": "v26.15.0",
+    "platform": "win32",
+    "externalProviders": {
+      "deepseekChat": true,
+      "bailianEmbedding": true
+    },
+    "model": {
+      "embedding": "intfloat/multilingual-e5-small (MIT) INT8 ONNX 384d",
+      "localGeneration": "llama.cpp b13547 + TinyStories-260K GGUF",
+      "externalChat": "DeepSeek API (response model deepseek-flash)",
+      "externalEmbedding": "Aliyun Bailian text-embedding-v3 (1024d)"
+    }
+  },
+  "realDshMockAB": {
+    "provider": "loopback mock LLM (success)",
+    "task": "Reply with hello.",
+    "vanilla": {
+      "exitCode": 0,
+      "durationMs": 34201,
+      "toolsCount": 24,
+      "schemaTokens": 5318,
+      "skillCatalogTokens": 1150,
+      "sessionEvents": 20,
+      "requestHeaders": 1,
+      "ledger": null
+    },
+    "cairnline": {
+      "exitCode": 0,
+      "durationMs": 6252,
+      "toolsCount": 29,
+      "schemaTokens": 5456,
+      "skillCatalogTokens": 396,
+      "sessionEvents": 20,
+      "requestHeaders": 1,
+      "ledger": {
+        "events": 6,
+        "accountsOpened": 2,
+        "reserved": 2,
+        "settled": 2
+      }
+    },
+    "delta": {
+      "toolsCount": 5,
+      "schemaTokens": 138,
+      "schemaTokensReductionPct": -2.6,
+      "skillCatalogTokens": -754,
+      "skillCatalogTokensReductionPct": 65.6
+    },
+    "caveat": "Short headless mock-provider task: measures tool surface/skill catalog/session plumbing, not real task success."
+  },
+  "deterministicFixtures": {
+    "parallelRepair": {
+      "pass": true,
+      "checks": {
+        "qemuRuntimeAvailable": true,
+        "fourMicroVmWorkersCompleted": true,
+        "boundedParallelismObserved": true,
+        "fourIndependentCommitsAndBranches": true,
+        "autoMergeQueueIntegratedFour": true,
+        "conflictResolved": true,
+        "mergedFilesPresent": true,
+        "primaryWorktreeUntouched": true
+      },
+      "tasks": 4,
+      "maxConcurrent": 2,
+      "integrated": 4
+    },
+    "restartResume": {
+      "pass": true,
+      "checks": {
+        "eventsPersistedBeforeRestart": true,
+        "restartReplayedActiveAttempt": true,
+        "expiredAttemptRecoveredOrphan": true,
+        "staleTaskRetriedWithNewEpoch": true,
+        "bothTasksDoneAfterResume": true,
+        "mergeQueuePersistedAcrossProcesses": true,
+        "reopenedRuntimeCompleted": true,
+        "allBranchesMerged": true,
+        "filesInIntegration": true,
+        "primaryWorktreeUntouched": true
+      },
+      "oldAttempt": {
+        "id": "att_93da44f94a6c43c0aba5",
+        "status": "orphaned",
+        "epoch": 1
+      },
+      "newAttempt": {
+        "id": "att_98170951220e4660a25f",
+        "status": "settled",
+        "epoch": 2
+      },
+      "mergeResults": 2
+    }
+  },
+  "neuralEmbedding": {
+    "pass": true,
+    "checks": {
+      "neuralRuntimeAvailable": true,
+      "dimensions384": true,
+      "unitNormVector": true,
+      "relevantAboveUnrelated": true,
+      "chineseQuerySemanticRecall": true,
+      "registryName": true
+    },
+    "similarities": {
+      "relevant": 0.8516,
+      "unrelated": 0.7352
+    },
+    "memoryRecallTop": "QEMU microVM uses Alpine Linux and TCG acceleration for container isolation",
+    "elapsedMs": 2667
+  },
+  "externalProvider": {
+    "pass": true,
+    "checks": {
+      "deepseekChatSucceeded": true,
+      "bailianEmbeddingSucceeded": true
+    },
+    "deepseek": {
+      "model": "deepseek-flash",
+      "usage": {
+        "prompt_tokens": 12,
+        "completion_tokens": 2,
+        "total_tokens": 14,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 12
+      },
+      "elapsedMs": 755
+    },
+    "bailianEmbedding": {
+      "model": "text-embedding-v3",
+      "dimensions": 1024,
+      "elapsedMs": 283
+    }
+  },
+  "metrics": {
+    "samples": 6,
+    "taskSuccessRate": 1,
+    "falseCompletionRate": 0,
+    "crashRecoveryRate": 1,
+    "meanToolErrors": 0,
+    "securityLeaks": 0
+  },
+  "unmeasured": [
+    "vanilla-DSH-vs-Cairnline real-task success rate (needs real-provider task fixtures)",
+    "false completion rate on real tasks (needs independent task tests)",
+    "costPerTask (multi-task provider usage/cost)",
+    "meanRetries",
+    "p95LatencyMs (task-level)",
+    "meanPromptTokens (task-level)",
+    "meanHumanInterventions",
+    "real provider long-session recovery",
+    "memory recall precision/coverage on labeled corpus"
+  ],
+  "caveat": "Pilot aggregate only. Deterministic fixture pass rate is not a real-task A/B benchmark; real-DSH mock A/B measures tool surface and skill catalog only. Full vanilla-vs-Cairnline task baseline remains to be built."
+}

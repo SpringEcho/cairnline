@@ -1,9 +1,9 @@
 {
-  "kind": "cairnline-m4-baseline-partial",
-  "generatedAt": "2026-12-21",
-  "samples": 1,
+  "kind": "cairnline-m4-baseline-pilot",
+  "generatedAt": "2026-12-21T04:26:45.950Z",
+  "samples": 6,
   "metrics": {
-    "samples": 1,
+    "samples": 6,
     "taskSuccessRate": 1,
     "falseCompletionRate": 0,
     "crashRecoveryRate": 1,
@@ -11,17 +11,23 @@
     "securityLeaks": 0
   },
   "sources": [
-    "evals/reports/m3-qemu-parallel-repair.json (4/4 tasks completed, conflict resolved)",
-    "evals/reports/m3-restart-resume.json (10/10 checks, orphan recovered, resumed completed)",
-    "evals/reports/m3-clean-room-install.json (6/6 checks, security/release isolation)"
+    "evals/benchmarks/m4/summary.json",
+    "evals/reports/ab-mock.json",
+    "evals/reports/m3-qemu-parallel-repair.json",
+    "evals/reports/m3-restart-resume.json",
+    "evals/reports/m4-neural-embedding.json",
+    "evals/reports/m4-external-provider.json"
   ],
   "unmeasured": [
-    "costPerTask (deterministic workers have no provider cost; real provider cost baseline not yet measured at scale)",
+    "vanilla-DSH-vs-Cairnline real-task success rate (needs real-provider task fixtures)",
+    "false completion rate on real tasks (needs independent task tests)",
+    "costPerTask (multi-task provider usage/cost)",
     "meanRetries",
-    "p95LatencyMs",
-    "meanPromptTokens",
+    "p95LatencyMs (task-level)",
+    "meanPromptTokens (task-level)",
     "meanHumanInterventions",
-    "vanilla DSH vs Cairnline full A/B target metrics"
+    "real provider long-session recovery",
+    "memory recall precision/coverage on labeled corpus"
   ],
-  "note": "Partial M2/M3 deterministic acceptance-derived baseline for regression-gate wiring; not a claim that all M4 target metrics have full baseline comparison."
+  "note": "Pilot aggregate only. Deterministic fixture pass rate is not a real-task A/B benchmark; real-DSH mock A/B measures tool surface and skill catalog only. Full vanilla-vs-Cairnline task baseline remains to be built."
 }

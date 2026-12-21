@@ -82,6 +82,7 @@
 | [0074](0074-real-external-provider-smoke.md) | 真实外部 provider smoke：DeepSeek chat + 阿里云百炼 embedding | Accepted（真实调用 PASS） |
 | [0075](0075-sqlite-fts5-memory-index.md) | SQLite FTS5 记忆索引 + 混合召回 | Accepted |
 | [0076](0076-memory-tools-memcore-query-regression-cli.md) | M4 工具注册、memcore 反向查询与回归门禁 CI 接入 | Accepted |
+| [0077](0077-product-path-routing-compaction-dashboard.md) | TieredModelRouter/容器状态/compaction/dashboard 接入产品工具路径 | Accepted |
 
 ## 新增 ADR
 
