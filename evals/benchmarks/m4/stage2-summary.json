@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T11:26:04.020Z",
+  "generatedAt": "2026-12-21T11:28:38.541Z",
   "kind": "m4-stage2-summary-v1",
   "categories": [
     {
@@ -54,6 +54,7 @@
       "id": "parallel-conflict",
       "type": "deterministic component acceptance (QEMU microVM workers + worktrees + MergeQueue)",
       "status": "cairnline-only",
+      "note": "4 real QEMU microVM workers, concurrency 2, conflicting shared.txt resolved, 4 branches integrated; vanilla has no equivalent, not a head-to-head win.",
       "cairnline": {
         "pass": true,
         "checks": {
@@ -79,6 +80,7 @@
       "id": "restart-resume",
       "type": "deterministic component acceptance + real DSH host SIGKILL loopback smoke",
       "status": "cairnline-only",
+      "note": "Restart/orphan recovery and epoch retry pass deterministically; real DSH host SIGKILL smoke passes with scripted loopback provider; vanilla lacks mission recovery workflow.",
       "cairnline": {
         "deterministicPass": true,
         "checks": {
@@ -131,6 +133,7 @@
       "id": "security-policy",
       "type": "deterministic eval suite (g3-security)",
       "status": "cairnline-only",
+      "note": "Deterministic security fixtures pass 4/4; no real head-to-head DSH policy task yet.",
       "cairnline": {
         "summary": {
           "total": 4,
@@ -147,6 +150,7 @@
       "id": "memory-embedding",
       "type": "local neural embedding smoke",
       "status": "capability-evidence",
+      "note": "Real CPU e5-small INT8 ONNX smoke PASS 6/6; Chinese query semantic recall works; vanilla has no bundled embedding service.",
       "cairnline": {
         "pass": true,
         "similarities": {

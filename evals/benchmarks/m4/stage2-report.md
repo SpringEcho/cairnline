@@ -1,17 +1,17 @@
 # M4 Stage-2 benchmark summary
 
-- generated: 2026-12-21T11:26:04.020Z
+- generated: 2026-12-21T11:28:38.541Z
 - verdict: gaps=cross-session-memory; no-gaps=code-repair; capability-only=parallel-conflict, restart-resume, security-policy
 
 | Category | Evidence type | Result | Notes |
 |---|---|---|---|
 | code-repair | real-provider real-DSH A/B (3 repeats/variant) | no-gap | Both 3/3; scaffold does not raise model capability ceiling; small sample, no stable speed claim. |
 | cross-session-memory | real-provider real-DSH A/B (3 repeats/variant, clean transcript isolation) | gap | Cairnline 3/3 via memory tool; vanilla 0/3 and honestly replied UNAVAILABLE; Cairnline memory task ~2x slower (22224ms vs 11536ms). |
-| parallel-conflict | deterministic component acceptance (QEMU microVM workers + worktrees + MergeQueue) | cairnline-only | undefined |
-| restart-resume | deterministic component acceptance + real DSH host SIGKILL loopback smoke | cairnline-only | undefined |
+| parallel-conflict | deterministic component acceptance (QEMU microVM workers + worktrees + MergeQueue) | cairnline-only | 4 real QEMU microVM workers, concurrency 2, conflicting shared.txt resolved, 4 branches integrated; vanilla has no equivalent, not a head-to-head win. |
+| restart-resume | deterministic component acceptance + real DSH host SIGKILL loopback smoke | cairnline-only | Restart/orphan recovery and epoch retry pass deterministically; real DSH host SIGKILL smoke passes with scripted loopback provider; vanilla lacks mission recovery workflow. |
 | long-context/compaction | real DSH headless mock A/B tool-surface + deterministic compactor tests | context-efficiency-evidence | Skill catalog tokens 1150→396 (-65.6%) in seeded headless mock; schema tokens +138 due added tools (+2.6%). Real long-context task A/B not yet run. |
-| security-policy | deterministic eval suite (g3-security) | cairnline-only | undefined |
-| memory-embedding | local neural embedding smoke | capability-evidence | undefined |
+| security-policy | deterministic eval suite (g3-security) | cairnline-only | Deterministic security fixtures pass 4/4; no real head-to-head DSH policy task yet. |
+| memory-embedding | local neural embedding smoke | capability-evidence | Real CPU e5-small INT8 ONNX smoke PASS 6/6; Chinese query semantic recall works; vanilla has no bundled embedding service. |
 
 ## Honest interpretation
 
