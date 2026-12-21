@@ -31,7 +31,8 @@ function parseJsonFromText(text) {
 }
 
 function activationRequest(base, prompt, cwd = undefined) {
-  const request = { provider: base.provider, label: base.label, prompt, parent: base.parent, delivery: base.delivery, signal: base.signal ?? new AbortController().signal }
+  const blocks = Array.isArray(prompt) ? prompt : [{ type: 'text', text: String(prompt ?? '') }]
+  const request = { provider: base.provider, label: base.label, prompt: blocks, parent: base.parent, delivery: base.delivery, signal: base.signal ?? new AbortController().signal }
   if (cwd) request.cwd = cwd
   if (base.name) request.name = base.name
   if (base.agentOptions) request.agentOptions = base.agentOptions

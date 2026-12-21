@@ -10,6 +10,7 @@ import { DshSubagentWorkerAdapter, DshSubagentEvaluator } from '../src/mission/d
 import { ArtifactStore } from '../src/mission/artifacts.js'
 import { MissionRuntime } from '../src/mission/runtime.js'
 import { MissionDriver } from '../src/mission/driver.js'
+const promptText = (p) => Array.isArray(p) ? p.map((b) => b.text ?? '').join('\n') : String(p ?? '')
 
 class FakeSubagents {
   constructor(responder) { this.responder = responder; this.calls = []; this.disposed = 0 }
@@ -42,10 +43,10 @@ test('DshSubagentWorkerAdapter starts a caller-delivery activation, passes task+
   assert.equal(subagents.calls.length, 1)
   const req = subagents.calls[0]
   assert.equal(req.provider, 'spawn'); assert.equal(req.name, 'g3-worker'); assert.equal(req.label, 'cairnline-worker'); assert.equal(req.delivery, 'caller'); assert.equal(req.parent, parent)
-  assert.match(req.prompt, /mission m1, task a/)
-  assert.match(req.prompt, /Task goal: implement/)
-  assert.match(req.prompt, /Done:\n- scaffold/)
-  assert.match(req.prompt, /Previous verification failure: tests red/)
+  assert.match(promptText(req.prompt), /mission m1, task a/)
+  assert.match(promptText(req.prompt), /Task goal: implement/)
+  assert.match(promptText(req.prompt), /Done:\n- scaffold/)
+  assert.match(promptText(req.prompt), /Previous verification failure: tests red/)
   assert.deepEqual(result.output, { files: ['a.js'] })
   assert.deepEqual(result.checkpoint, { sessionSeq: 4, workspaceCommit: 'abc' })
   assert.deepEqual(result.handoff, { done: ['a'], nextSteps: ['test'] })
@@ -90,8 +91,8 @@ test('DshSubagentEvaluator parses structured/text JSON, synthesizes pass evidenc
   await assert.rejects(() => evaluator.evaluate(input), (e) => e.code === 'INVALID_EVALUATION')
   assert.equal(subagents.disposed, 4)
   assert.equal(subagents.calls.length, 4)
-  assert.match(subagents.calls[0].prompt, /independent Cairnline evaluator/)
-  assert.match(subagents.calls[0].prompt, /"files":\["a"\]/)
+  assert.match(promptText(subagents.calls[0].prompt), /independent Cairnline evaluator/)
+  assert.match(promptText(subagents.calls[0].prompt), /"files":\["a"\]/)
 })
 
 test('MissionDriver + DSH subagent adapters complete a retrying mission with structured handoff and artifact-backed evidence', async (t) => {
@@ -124,8 +125,8 @@ test('MissionDriver + DSH subagent adapters complete a retrying mission with str
   assert.equal(workerAgent.disposed, 2)
   assert.equal(evaluatorAgent.disposed, 2)
   // Second worker prompt carries the structured handoff from the failed first attempt.
-  assert.match(workerAgent.calls[1].prompt, /Previous verification failure: unit tests red/)
-  assert.match(workerAgent.calls[1].prompt, /Done:\n- scaffold/)
+  assert.match(promptText(workerAgent.calls[1].prompt), /Previous verification failure: unit tests red/)
+  assert.match(promptText(workerAgent.calls[1].prompt), /Done:\n- scaffold/)
   const state = rt.getState('m1')
   assert.equal(state.attempts.length, 2)
   assert.equal(state.attempts[0].status, 'failed')
