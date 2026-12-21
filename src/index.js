@@ -35,6 +35,7 @@ import { DshToolExposure } from './runtime/dsh-tool-exposure.js'
 import { compactSkillCatalogMessages } from './context/skill-catalog.js'
 import { AdaptiveCalibration } from './context/calibration.js'
 import { AutoPilot } from './autopilot/auto-pilot.js'
+import { AutoPilotRunner } from './autopilot/auto-runner.js'
 
 export const name = 'cairnline'
 export const inject = ['tools']
@@ -48,6 +49,7 @@ export { missionAccountId, openMissionAccount, openMissionChild, openSessionUnde
 export { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 export { MissionRuntime } from './mission/runtime.js'
 export { AutoPilot, detectLongTask, buildAutoPlan } from './autopilot/auto-pilot.js'
+export { AutoPilotRunner } from './autopilot/auto-runner.js'
 export { EffectLedger, runToolEffect } from './mission/effect-ledger.js'
 export { MissionDriver, FunctionWorkerAdapter, FunctionEvaluator } from './mission/driver.js'
 export { ArtifactStore, normalizeArtifactRef } from './mission/artifacts.js'
@@ -437,6 +439,7 @@ export function apply(ctx, rawConfig = {}) {
     budgetCoordinator: missionCoordinator,
   })
   const autoPilot = config.autoPilot?.mode === 'off' ? null : new AutoPilot({ dataDir, runtime: missionRuntime, config: config.autoPilot ?? {} })
+  const autoPilotRunner = autoPilot ? new AutoPilotRunner({ runtime: missionRuntime, dataDir, config: config.autoPilot ?? {}, proposalPipeline: proposals, subagentsProvider: () => { try { return ctx.subagents ?? (typeof ctx.get === 'function' ? ctx.get('subagents') : null) } catch { return null } } }) : null
   // ADR-0031: on host/plugin start, recover expired in-flight attempts left
   // behind by a previous process crash. Unexpired leases are untouched; a
   // recovery failure must never prevent the plugin from loading.
@@ -504,6 +507,11 @@ export function apply(ctx, rawConfig = {}) {
           const sessionId = String(payload.agent.session?.id ?? payload.agent.id ?? 'unknown')
           const result = autoPilot.observe(decision.messages ?? payload.messages ?? [], { sessionId })
           if (result.notice) await Promise.resolve(payload.agent.inject({ content: [{ type: 'text', text: result.notice }], source: { kind: 'cairnline-autopilot' } })).catch(() => {})
+          // L2: once armed/started (assist-confirmed or auto mode), drive the
+          // mission asynchronously through DSH subagent workers/evaluators.
+          if ((result.action === 'started' || result.action === 'auto-started') && autoPilotRunner) {
+            autoPilotRunner.run(result.missionId, { parent: payload.agent }).catch(() => {})
+          }
         }
       } catch { /* auto-pilot must never block the step */ }
       return decision

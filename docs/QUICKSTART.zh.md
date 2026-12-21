@@ -119,6 +119,9 @@ autoPilot:
   mode: assist   # 默认：自动生成计划，只需回复一次“确认执行”
   # mode: auto   # 创建后立即 arm/start
   # mode: off    # 关闭自动检测
+  concurrency: 2
+  maxSteps: 30
+  provider: spawn
 ```
 
-`assist` 模式下，通知会列出自动生成的 `analyze → implement → verify` 计划和 mission id；回复 `确认执行` 即 arm/start，不理会则继续直接路径。`auto` 模式会立即 arm/start。任务实际执行仍需要挂接 execution driver/worker。
+`assist` 模式下，通知会列出自动生成的 `analyze → implement → verify` 计划和 mission id；回复 `确认执行` 即 arm/start，不理会则继续直接路径。`auto` 模式会立即 arm/start。启动后由 **L2 Auto-Pilot** 异步通过 DSH subagent worker + 独立 evaluator 驱动整个 DAG（并发/最大步数见配置），自动记录 attempt/evaluation/retry/proposal，并把运行遥测写入 `$DSH_HOME/cairnline/autopilot/runs.jsonl`。若 DSH subagents 服务不可用，runner 会记录 `run.skipped` 并保留 mission 供手动处理，不阻塞对话。

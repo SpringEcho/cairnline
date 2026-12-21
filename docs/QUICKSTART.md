@@ -119,6 +119,9 @@ autoPilot:
   mode: assist   # default: auto-create plan, ask once for "确认执行"
   # mode: auto   # auto-arm/start immediately
   # mode: off    # disable auto-detection
+  concurrency: 2
+  maxSteps: 30
+  provider: spawn
 ```
 
-In `assist` mode, the notice lists the generated `analyze → implement → verify` plan and mission id. Reply `确认执行` to arm/start it; ignore the notice to continue the direct path. `auto` mode arms/starts immediately. Task execution still requires an execution driver/worker attached to the mission.
+In `assist` mode, the notice lists the generated `analyze → implement → verify` plan and mission id. Reply `确认执行` to arm/start it; ignore the notice to continue the direct path. `auto` mode arms/starts immediately. Once started, **L2 Auto-Pilot** asynchronously drives the DAG through DSH subagent workers plus an independent evaluator (concurrency/maxSteps above), records attempts/evaluations/retries/proposals and writes run telemetry to `$DSH_HOME/cairnline/autopilot/runs.jsonl`. If the DSH subagents service is unavailable, the runner logs `run.skipped` and leaves the mission for manual handling without blocking the conversation.

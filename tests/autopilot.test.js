@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { MissionRuntime } from '../src/mission/runtime.js'
 import { AutoPilot, detectLongTask, buildAutoPlan } from '../src/autopilot/auto-pilot.js'
+import { AutoPilotRunner } from '../src/autopilot/auto-runner.js'
 
 const userMsg = (text, id = 'u1') => ({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] })
 const tempDir = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-autopilot-')); t.after(() => { try { fs.rmSync(d, { recursive: true, force: true }) } catch {} }); return d }
@@ -42,4 +43,15 @@ test('AutoPilot auto mode arms and starts immediately; off mode never creates mi
   assert.equal(r.action, 'auto-started'); assert.equal(rt.getMission('auto-auto-1').status, 'running')
   const rtOff = new MissionRuntime({ file: path.join(dir, 'mission2', 'events.jsonl') }); const off = new AutoPilot({ dataDir: path.join(dir, 'off'), runtime: rtOff, config: { mode: 'off' } })
   assert.equal(off.observe([userMsg('Implement, test and verify this long task until done.')], { sessionId: 's3' }).action, 'none'); assert.equal(rtOff.listMissions().length, 0)
+})
+
+test('AutoPilotRunner L2 drives ready DAG tasks through subagent worker and evaluator', async (t) => {
+  const dir = tempDir(t); const rt = new MissionRuntime({ file: path.join(dir, 'mission', 'events.jsonl') }); const calls = []
+  const subagents = { async startActivation(req) { calls.push(req); const isEvaluator = /independent Cairnline evaluator/.test(req.prompt); return { childId: `child-${calls.length}`, result: Promise.resolve({ stopReason: 'completed', structured: isEvaluator ? { verdict: 'pass', evidence: [{ hash: 'evidence-1' }], reason: 'verified' } : { output: { text: 'implemented' }, handoff: null } }), async dispose() {} } } }
+  rt.createMission({ id: 'l2', goal: 'do the long task' }); rt.acceptPlan('l2', { tasks: [{ id: 'a', goal: 'a', deps: [] }, { id: 'b', goal: 'b', deps: ['a'] }], expectedRevision: rt.getMission('l2').revision }); rt.armMission('l2', { expectedRevision: rt.getMission('l2').revision }); rt.startMission('l2', { expectedRevision: rt.getMission('l2').revision })
+  const runner = new AutoPilotRunner({ runtime: rt, dataDir: dir, config: { concurrency: 2, maxSteps: 10 }, subagentsProvider: () => subagents })
+  const result = await runner.run('l2', { parent: { id: 'lead' } })
+  assert.equal(result.workerRuns, 2); assert.equal(result.evaluations, 2); assert.equal(result.status, 'completed'); assert.equal(rt.listTasks('l2').every((x) => x.status === 'done'), true)
+  assert.equal(calls.filter((c) => /Cairnline worker/.test(c.prompt)).length, 2); assert.equal(calls.filter((c) => /independent Cairnline evaluator/.test(c.prompt)).length, 2)
+  assert.equal(runner.status().running.length, 0); assert.ok(runner.status().runs.some((r) => r.type === 'run.finished' && r.missionId === 'l2'))
 })

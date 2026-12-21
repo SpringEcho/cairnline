@@ -72,6 +72,9 @@ export function defaultConfig() {
       maxTokensIn: 200000,
       maxTokensOut: 40000,
       maxCostMicros: 5000000,
+      concurrency: 2,
+      maxSteps: 30,
+      provider: 'spawn',
     },
     budget: {
       enabled: true,
