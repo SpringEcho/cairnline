@@ -1,7 +1,7 @@
 # M4 benchmark pilot (v1)
 
-- generated: 2026-12-21T04:34:21.040Z
-- commit: 4fe1f21e20abac704e309b558ecfed9d5ca153bf
+- generated: 2026-12-21T04:43:29.321Z
+- commit: 829b2b0cbe32772d3347382dc4175e7b2ea451a2
 - DSH: 0.3.0-rc.2; Node: v26.15.0
 
 ## Real DSH headless A/B (mock provider, tool-surface pilot)
@@ -22,12 +22,12 @@
 
 | Variant | Completed | Passed | Task success rate | False completion rate | Mean duration ms |
 |---|---:|---:|---:|---:|---:|
-| vanilla DSH | 2/2 | 2/2 | 1 | 0 | 8505 |
-| DSH + Cairnline | 2/2 | 2/2 | 1 | 0 | 9368 |
+| vanilla DSH | 15/15 | 15/15 | 1 | 0 | 8899 |
+| DSH + Cairnline | 15/15 | 15/15 | 1 | 0 | 10797 |
 
-Tasks: `create-file` (answer.txt content 42); `edit-file` (value.txt content right)
+Tasks: `create-file` (answer.txt content 42); `edit-file` (value.txt content right); `create-json` (config.json {mode:prod,retries:3}); `append-file` (log.txt lines start then done); `multi-file-create` (src/a.txt=alpha and src/b.txt=beta)
 
-> Pilot with small file tasks, one run per task, real DSH headless + real DeepSeek API. It measures real task success/false-completion for two small tasks; full statistical baseline requires more tasks, repeats, cost extraction and independent grading corpus.
+> Stage-1 pilot: real DSH headless + real DeepSeek API, 5 small file tasks × 3 repeats per variant. Real success/false-completion/latency/token/cost metrics extracted from session logs; larger task corpus and additional categories remain for stage 2.
 
 ## Deterministic Cairnline acceptance fixtures (not a vanilla task A/B)
 
@@ -51,7 +51,7 @@ Tasks: `create-file` (answer.txt content 42); `edit-file` (value.txt content rig
 
 ## Not yet measured (honest gaps)
 
-- multi-run statistical confidence / larger real-task suite (currently 2 small tasks × 1 run per variant)
+- larger task corpus beyond stage-1 pilot (currently 5 small tasks × 3 repeats per variant)
 - costPerTask (multi-task provider usage/cost not yet extracted)
 - meanRetries
 - task-level p95LatencyMs
@@ -60,4 +60,4 @@ Tasks: `create-file` (answer.txt content 42); `edit-file` (value.txt content rig
 - real provider long-session recovery
 - memory recall precision/coverage on labeled corpus
 
-> Pilot aggregate only. Includes a real-provider real-DSH headless A/B pilot (2 small file tasks × 1 run) where both variants passed 2/2; deterministic fixture pass rate is not a full real-task benchmark. Full statistical vanilla-vs-Cairnline task baseline remains to be built.
+> Pilot aggregate only. Includes a stage-1 real-provider real-DSH headless A/B pilot (5 small file tasks × 3 repeats × 2 variants) where both variants passed 15/15; deterministic fixture pass rate is not a full real-task benchmark. Full stage-2 task-corpus baseline remains to be built.

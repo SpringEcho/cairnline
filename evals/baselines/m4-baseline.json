@@ -1,6 +1,6 @@
 {
   "kind": "cairnline-m4-baseline-pilot",
-  "generatedAt": "2026-12-21T04:34:21.040Z",
+  "generatedAt": "2026-12-21T04:43:29.321Z",
   "samples": 6,
   "metrics": {
     "samples": 6,
@@ -19,7 +19,7 @@
     "evals/reports/m4-external-provider.json"
   ],
   "unmeasured": [
-    "multi-run statistical confidence / larger real-task suite (currently 2 small tasks × 1 run per variant)",
+    "larger task corpus beyond stage-1 pilot (currently 5 small tasks × 3 repeats per variant)",
     "costPerTask (multi-task provider usage/cost not yet extracted)",
     "meanRetries",
     "task-level p95LatencyMs",
@@ -28,5 +28,5 @@
     "real provider long-session recovery",
     "memory recall precision/coverage on labeled corpus"
   ],
-  "note": "Pilot aggregate only. Includes a real-provider real-DSH headless A/B pilot (2 small file tasks × 1 run) where both variants passed 2/2; deterministic fixture pass rate is not a full real-task benchmark. Full statistical vanilla-vs-Cairnline task baseline remains to be built."
+  "note": "Pilot aggregate only. Includes a stage-1 real-provider real-DSH headless A/B pilot (5 small file tasks × 3 repeats × 2 variants) where both variants passed 15/15; deterministic fixture pass rate is not a full real-task benchmark. Full stage-2 task-corpus baseline remains to be built."
 }
