@@ -120,7 +120,7 @@ function accountForCall(sessionId, purpose, config) {
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
 function toolDefinitions(ctx, deps) {
-  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner = null } = deps
+  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner = null, autoPilot = null } = deps
 
   const toolSearch = {
     name: 'cairnline_tool_search',
@@ -230,7 +230,7 @@ function toolDefinitions(ctx, deps) {
     parameters: {
       type: 'object', additionalProperties: false,
       properties: {
-        action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'resume', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list', 'drive'] },
+        action: { type: 'string', enum: ['create', 'plan', 'arm', 'start', 'resume', 'claim', 'submit', 'evaluate', 'status', 'cancel', 'recover', 'list', 'drive', 'auto', 'confirm'] },
         missionId: { type: 'string' }, goal: { type: 'string' }, limits: { type: 'object', additionalProperties: { type: 'number' } },
         tasks: { type: 'array', items: { type: 'object', additionalProperties: true } },
         expectedRevision: { type: 'number' }, taskId: { type: 'string' }, attemptId: { type: 'string' },
@@ -315,6 +315,18 @@ function toolDefinitions(ctx, deps) {
         if (!autoPilotRunner) throw new Error('cairnline_workflow drive: AutoPilotRunner unavailable')
         const result = await autoPilotRunner.run(missionId, { parent: exec.agent })
         return { ok: true, summary: `auto-pilot drive mission=${missionId} status=${result.status} workerRuns=${result.workerRuns ?? 0} evaluations=${result.evaluations ?? 0} retries=${result.retries ?? 0} reason=${result.reason ?? '-'}` }
+      }
+      if (action === 'auto') {
+        if (!autoPilot) throw new Error('cairnline_workflow auto: AutoPilot unavailable')
+        const goal = String(args?.goal ?? ''); if (!goal.trim()) throw new Error('cairnline_workflow auto requires goal')
+        const sessionId = String(args?.sessionId ?? exec.agent?.session?.id ?? 'default'); const result = autoPilot.observe([{ id: `auto-${Date.now()}`, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: goal }] }], { sessionId })
+        return { ok: true, summary: `auto-pilot action=${result.action} mission=${result.missionId ?? '-'}${result.notice ? `\n${result.notice}` : ''}` }
+      }
+      if (action === 'confirm') {
+        if (!autoPilot) throw new Error('cairnline_workflow confirm: AutoPilot unavailable')
+        const sessionId = String(args?.sessionId ?? exec.agent?.session?.id ?? 'default'); const result = autoPilot.observe([{ id: `confirm-${Date.now()}`, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '确认执行' }] }], { sessionId })
+        if ((result.action === 'started' || result.action === 'auto-started') && result.missionId && autoPilotRunner) autoPilotRunner.run(result.missionId, { parent: exec.agent }).catch(() => {})
+        return { ok: true, summary: `auto-pilot confirm action=${result.action} mission=${result.missionId ?? '-'}${result.notice ? `\n${result.notice}` : ''}` }
       }
       throw new Error(`cairnline_workflow: unknown action ${action}`)
     },
@@ -502,7 +514,7 @@ export function apply(ctx, rawConfig = {}) {
   missionCoordinator.onChange = () => { try { exposure.refreshAll() } catch { /* exposure refresh is best-effort */ } }
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
-  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner })
+  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner, autoPilot })
   // L1 Auto-Pilot: detect long prompts, auto-create a durable mission plan and
   // inject one model-facing notice. Assist mode waits for one explicit confirm;
   // auto mode arms/starts immediately. Detection itself is local and free.
