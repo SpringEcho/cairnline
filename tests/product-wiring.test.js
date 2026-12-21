@@ -16,7 +16,7 @@ class FakeCtx {
   tool(name) { const t = this.tools.registered.find((x) => x.name === name); assert.ok(t, `missing tool ${name}`); return t }
 }
 const temp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-product-')); t.after(() => { try { fs.rmSync(d, { recursive: true, force: true }) } catch {} }); return d }
-const configFor = (dir, extra = {}) => ({ dataDir: dir, context: { progressiveTools: false }, policy: { ssrfResolveDns: false }, ...extra })
+const configFor = (dir, extra = {}) => ({ dataDir: dir, preset: 'full', context: { progressiveTools: false }, policy: { ssrfResolveDns: false }, ...extra })
 
 test('selectDshModelTier picks configured tier, degrades under budget pressure, and fails closed when degradation disabled', () => {
   const tiers = { strong: { provider: 'p', model: 'strong-m' }, standard: { provider: 'p', model: 'standard-m' }, cheap: { provider: 'p', model: 'cheap-m' } }
@@ -41,4 +41,13 @@ test('plugin exposes compact/dashboard/isolation tools through the product surfa
     const dash = await ctx.tool('cairnline_dashboard').execute({}, {}); const state = JSON.parse(dash.summary); assert.ok(Array.isArray(state.missions)); assert.ok(state.missions.some((m) => m.id === 'm-prod'))
     const iso = await ctx.tool('cairnline_isolation').execute({}, {}); const info = JSON.parse(iso.summary); assert.equal(info.mode, 'container'); assert.equal(typeof info.blocked, 'boolean'); assert.equal(info.worktreeFallbackAllowed, false)
   } finally { ctx.dispose() }
+})
+
+test('community presets bound the default tool surface: minimal < balanced < full', (t) => {
+  const dir = temp(t); const namesFor = (preset) => { const ctx = new FakeCtx(); apply(ctx, configFor(dir, { preset })); const names = ctx.tools.registered.map((x) => x.name); ctx.dispose(); return names }
+  const minimal = namesFor('minimal'); const balanced = namesFor('balanced'); const full = namesFor('full')
+  assert.ok(!minimal.includes('cairnline_memory') && !minimal.includes('cairnline_compact')); assert.ok(minimal.includes('cairnline_workflow'))
+  assert.ok(balanced.includes('cairnline_memory') && balanced.includes('cairnline_compact')); assert.ok(!balanced.includes('cairnline_proposals') && !balanced.includes('cairnline_dashboard') && !balanced.includes('cairnline_isolation'))
+  for (const n of ['cairnline_memory', 'cairnline_compact', 'cairnline_proposals', 'cairnline_dashboard', 'cairnline_isolation']) assert.ok(full.includes(n))
+  assert.ok(minimal.length < balanced.length && balanced.length < full.length)
 })

@@ -73,3 +73,29 @@ onboarding 完成后，profile 中即可使用 Cairnline 工具：
 - 默认本地嵌入：`memory.embedding.provider = neural-local`
 
 更多细节见 [README](../README.md)、[m3-acceptance.md](m3-acceptance.md)、[m4-gates.md](m4-gates.md)、[阶段 3 benchmark 门禁](adr/0081-benchmark-stage3-gate-baseline.md)。
+
+## 工具面 preset 与 provider 路由
+
+默认 `preset` 为 `balanced`，控制常驻工具面：
+
+| preset | 工具 |
+|---|---|
+| `minimal` | 仅核心 Cairnline 工具（`tool_search`、`tool_activate`、`budget`、`mission`、`workflow`） |
+| `balanced`（默认） | 核心 + `cairnline_memory` + `cairnline_compact` |
+| `full` | 全部 M4 工具（`memory`、`compact`、`proposals`、`dashboard`、`isolation`） |
+
+在 `cairnline` 配置中设置 `preset: full` 可暴露全部 M4 工具。分层模型路由默认**关闭**（`modelRouting.enabled: false`），避免改写其他 provider 的模型；需要时用你自己的 provider/tiers 显式开启：
+
+```yaml
+- id: cairnline
+  config:
+    preset: full
+    modelRouting:
+      enabled: true
+      provider: deepseek-official
+      defaultTier: standard
+      tiers:
+        strong: { provider: deepseek-official, model: deepseek-v4-pro }
+        standard: { provider: deepseek-official, model: deepseek-flash }
+        cheap: { provider: deepseek-official, model: deepseek-flash }
+```

@@ -382,7 +382,11 @@ function toolDefinitions(ctx, deps) {
     output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
     async execute() { return { summary: JSON.stringify(isolation ? { mode: isolation.mode, runtimeDir: isolation.runtimeDir, blocked: isolation.blocked, blockedReason: isolation.blockedReason, worktreeFallbackAllowed: isolation.worktreeFallbackAllowed, status: { available: isolation.status.available, code: isolation.status.code, runtime: isolation.status.runtime, version: isolation.status.version }, bundleOk: isolation.bundle?.ok ?? null } : { mode: 'disabled', blocked: true }) } },
   }
-  for (const tool of [toolSearch, toolActivate, budgetTool, missionTool, workflowTool, memoryTool, proposalsTool, compactTool, dashboardTool, isolationTool]) ctx.tools.register(tool)
+  const preset = config.preset ?? 'balanced'
+  const baseTools = [toolSearch, toolActivate, budgetTool, missionTool, workflowTool]
+  const optionalTools = { memory: memoryTool, compact: compactTool, proposals: proposalsTool, dashboard: dashboardTool, isolation: isolationTool }
+  const enabledOptional = preset === 'full' ? ['memory', 'compact', 'proposals', 'dashboard', 'isolation'] : preset === 'minimal' ? [] : ['memory', 'compact']
+  for (const tool of [...baseTools, ...enabledOptional.map((name) => optionalTools[name])]) ctx.tools.register(tool)
 }
 
 /**

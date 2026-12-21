@@ -60,6 +60,10 @@ export function officialPricingMeta() {
 export function defaultConfig() {
   return {
     dataDir: '',
+    // Community-facing tool surface presets:
+    // minimal = core Cairnline tools only; balanced (default) adds memory + compact;
+    // full = all M4 tools (memory, proposals, compact, dashboard, isolation).
+    preset: 'balanced',
     budget: {
       enabled: true,
       // 'advisory' (default): ledger records and settles every call, but limits
@@ -98,16 +102,12 @@ export function defaultConfig() {
     // rewrites provider/model when options.provider matches `provider` and a
     // configured tier is available; pressure comes from the live budget ledger.
     modelRouting: {
-      enabled: true,
-      provider: 'deepseek-official',
+      enabled: false,
+      provider: '',
       defaultTier: 'standard',
       allowDegradation: true,
       budgetPressureThreshold: 0.85,
-      tiers: {
-        strong: { provider: 'deepseek-official', model: 'deepseek-v4-pro' },
-        standard: { provider: 'deepseek-official', model: 'deepseek-flash' },
-        cheap: { provider: 'deepseek-official', model: 'deepseek-flash' },
-      },
+      tiers: {},
     },
     // Opt-in workflow-tool authorization (ADR-0026). Disabled by default to
     // preserve existing single-operator setups.
@@ -159,6 +159,7 @@ export function defaultConfig() {
  */
 export function normalizeConfig(raw) {
   const merged = mergeDeep(defaultConfig(), raw ?? {})
+  merged.preset = ['minimal', 'balanced', 'full'].includes(merged.preset) ? merged.preset : 'balanced'
   merged.budget.mode = merged.budget.mode === 'enforce' ? 'enforce' : 'advisory'
   // Auxiliary child account: 20% of the session envelope by default; explicit
   // per-bucket overrides merge over that derived sub-limit. The parent session

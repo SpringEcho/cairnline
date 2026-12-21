@@ -73,3 +73,29 @@ Recall the release code from project memory.
 - default local embedding: `memory.embedding.provider = neural-local`
 
 See [README](../README.md), [m3-acceptance.md](m3-acceptance.md), [m4-gates.md](m4-gates.md) and [m4 benchmark stage-3](adr/0081-benchmark-stage3-gate-baseline.md) for details.
+
+## Tool surface presets and provider routing
+
+The default `preset` is `balanced` to keep the resident tool surface small:
+
+| preset | tools |
+|---|---|
+| `minimal` | core Cairnline tools only (`tool_search`, `tool_activate`, `budget`, `mission`, `workflow`) |
+| `balanced` (default) | core + `cairnline_memory` + `cairnline_compact` |
+| `full` | all M4 tools (`memory`, `compact`, `proposals`, `dashboard`, `isolation`) |
+
+Set `preset: full` in the `cairnline` config to expose every M4 tool. Tiered model routing is **opt-in** (`modelRouting.enabled: false` by default) so Cairnline does not rewrite another provider's models; enable it with your own provider/tiers:
+
+```yaml
+- id: cairnline
+  config:
+    preset: full
+    modelRouting:
+      enabled: true
+      provider: deepseek-official
+      defaultTier: standard
+      tiers:
+        strong: { provider: deepseek-official, model: deepseek-v4-pro }
+        standard: { provider: deepseek-official, model: deepseek-flash }
+        cheap: { provider: deepseek-official, model: deepseek-flash }
+```
