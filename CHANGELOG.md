@@ -2,6 +2,8 @@
 
 ## 0.4.0-alpha.0 — M4 start
 
+> Current state (2026-12-21): M3 conditionally closed at `0.3.0-beta`; M4 in progress at `0.4.0-alpha.0` (not yet 1.0.0). Delivered: MemoryService, bundled multilingual-e5-small INT8 ONNX neural embeddings, SQLite FTS5 hybrid index, failure→proposal pipeline + MissionDriver capture, regression gate/CLI/CI baseline self-check, TieredModelRouter, memcore read-only export/recall bridge, memory/proposal tools, real DeepSeek chat + Aliyun Bailian embedding smoke. Still open: full target-metric baselines, review UI/accepted-proposal PR automation, complete policy/compat/security docs, 3 external contributors deferred. Historical entries below are slices at their time and may say “pending” for items later completed.
+
 - **M4 tools, memcore read-only query, regression CLI/CI (ADR-0076)**: cairnline_memory + cairnline_proposals tools; MemcoreBridge.recall read-only external CLI query (explicit unavailable/failed, no memcore modification); scripts/regression-gate.mjs + CI baseline self-check + partial evals/baselines/m4-baseline.json (unmeasured metrics listed honestly). Tests 14/14 targeted.
 
 - **M4 SQLite FTS5 memory index (ADR-0075)**: SqliteMemoryIndex (node:sqlite WAL + FTS5, transaction sync, BM25 + scope filter) integrated into MemoryService hybrid recall (components.fts), plugin creates memory.sqlite; tests 2/2. sqlite-vec disk vectors and memcore reverse query still pending.

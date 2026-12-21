@@ -1,75 +1,38 @@
-# M4 进度与验收（1.0.0 目标）
+# M4 进度与验收（`1.0.0` 目标）
 
-- 开始日期：2026-12-20；开发版本：`0.4.0-alpha.0`（M4 `1.0.0` 退出标准远未满足）。
-- M3 状态：`0.3.0-beta`，条件收口；第二台物理干净机器/真实第三方 provider 凭据为外部暂缓项，见 `docs/m3-acceptance.md`。
+- 开始日期：2026-12-20；当前开发版本：`0.4.0-alpha.0`
+- M3 状态：`0.3.0-beta` 条件收口（第二台物理干净机器安装测试、3 个外部贡献者按用户决定暂缓；真实 DeepSeek chat 与阿里云百炼 embedding 已真实调用 PASS）。
+- M4 `1.0.0` 尚未满足全部退出标准；本页只列已实测完成项与仍未完成项。
 
 ## DESIGN §14 M4 关键交付
 
 Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案流水线、模型分层路由与降级、完整政策页面与文档。
 
-退出标准：全部目标指标有基线对比；文档、贡献指南、兼容矩阵、安全公告流程就绪；至少 3 个外部贡献者合入。
+退出标准：全部目标指标有基线对比；文档、贡献指南、兼容矩阵、安全公告流程就绪；至少 3 个外部贡献者合入（用户暂缓）。
 
-## 已完成切片
+## 已完成（均有提交与测试/验收证据）
 
-### 第一片：Memory Service seam + 本地混合召回 + 敏感拒绝/审计（ADR-0068）
+| 切片 | 内容 | 证据 |
+|---|---|---|
+| ADR-0068 Memory Service | `remember/recall/forget/consolidate/review/export/status`；scope/kind/refs/source/confidence/importance/topic/TTL；secret 扫描拒绝且审计不含内容；精确/近邻去重；topic 冲突并存；global pending_review；混合召回 vector+lexical+importance+recency；持久化 records/audit | `tests/memory-service.test.js` 6/6 |
+| ADR-0069 失败→提案 | `ProposalPipeline`：失败归类 → pending_review draft（eval-case/skill-draft/policy-rule/context-adjustment），evidence+targetVersion；人工 accept/reject；accepted 仍 `applied:false`，不自动改策略/技能 | `tests/proposal-pipeline.test.js` 3/3 |
+| ADR-0070 回归门禁 | `evaluateRegressionGate`/`assertRegressionGate`：成功率/恢复率/假完成/成本/错误/重试/延迟/token/人工干预阈值；缺失指标 skipped；无可比指标或样本不足 fail-closed；`EVAL_REGRESSION_GATE_FAILED` | `tests/regression-gate.test.js` 3/3 |
+| ADR-0071 模型分层路由/降级 | `TieredModelRouter` strong/standard/cheap；不可用或 budget.pressure>=threshold 降级并记录 tried；allowDegradation:false 抛 `MODEL_DEGRADATION_REQUIRED`；hardExceeded 抛 `MODEL_BUDGET_BLOCKED`；全不可用 `MODEL_UNAVAILABLE` | `tests/model-tiers.test.js` 3/3 |
+| ADR-0072 memcore 导出桥 + driver 失败 hook | `MemcoreBridge.exportReadOnly` approved JSONL、pending 排除、二次敏感扫描、不写 memcore DB；`MissionDriver({proposalPipeline})` 自动捕获 worker/evaluator error 与 verdict fail 为 pending_review 提案 | memory tests 6/6；`tests/driver-proposal-hook.test.js` 2/2 |
+| ADR-0073 默认本地神经嵌入 | **multilingual-e5-small（MIT）INT8 ONNX，384 维**；onnxruntime-node 1.31.1 + @huggingface/tokenizers 0.2.0；e5 query:/passage: 前缀、masked mean pool + L2；缺失 blocked；默认 `memory.embedding.provider=neural-local`；SHA-256 provisioning | 真实 CPU smoke PASS 6/6：中文查询相关 0.8516 vs 无关 0.7352，MemoryService top 命中；`tests/neural-embedding.test.js` 3/3；报告 `evals/reports/m4-neural-embedding.*` |
+| ADR-0074 真实外部 provider | DeepSeek chat（`https://api.deepseek.com`，回复 pong，usage 14，755ms）+ 阿里云百炼 `text-embedding-v3`（1024 维，283ms）；凭据仅环境变量，不落盘/不打印 | `scripts/m4-external-provider-smoke.mjs` PASS 2/2；报告 `evals/reports/m4-external-provider.*` |
+| ADR-0075 SQLite FTS5 记忆索引 | `SqliteMemoryIndex` node:sqlite WAL + FTS5；事务 sync/BM25/scope/重开；MemoryService 保存同步 FTS，recall 加入 fts 分量；插件创建 `<dataDir>/memory/memory.sqlite` | `tests/sqlite-memory-index.test.js` 2/2 |
+| ADR-0076 工具 + memcore 反向查询 + 回归 CLI/CI | `cairnline_memory`、`cairnline_proposals` 工具（已列入 Cairnline own tools，避免渐进披露误 deny）；`MemcoreBridge.recall` 只读调用外部 memcore CLI（需 `MEMCORE_CLI`，未配置/失败显式错误，不修改 memcore）；`scripts/regression-gate.mjs` + CI baseline self-check；部分基线 `evals/baselines/m4-baseline.json` | 定向测试合计 14/14；CI 全量通过 |
 
-- `src/memory/embeddings.js`：`LocalHashEmbedding`（离线多语言 char/word n-gram 哈希向量）、`ExternalEmbeddingAdapter`（OpenAI-compatible `/embeddings` HTTP，Bearer/超时/结构化错误）、`createEmbeddingService`。
-- `src/memory/memory-service.js`：`MemoryService` remember/recall/forget/consolidate/review/export/status；scope/kind/refs/source/confidence/importance/topic/TTL；secret 扫描拒绝 + 审计无内容；精确/近邻去重；topic 冲突并存并 conflictsWith；global pending_review；混合召回（vector+lexical+importance+recency）与预算截断；持久化 records.json + audit.jsonl；forget/consolidate 审计不含内容。
-- 插件 apply：`ctx.cairnlineMemory`；config `memory` defaults。
-- 证据：`tests/memory-service.test.js` 4/4。
+## 仍未完成 / 未达标
 
-### 第二片：失败→提案流水线（ADR-0069）
+- **完整 M4 目标指标基线对比**：`evals/baselines/m4-baseline.json` 仅部分基线（samples=1, taskSuccessRate=1, falseCompletionRate=0, crashRecoveryRate=1 等来自确定性验收），`unmeasured` 仍包括 costPerTask/meanRetries/p95LatencyMs/meanPromptTokens/meanHumanInterventions 以及完整 vanilla DSH vs Cairnline A/B；回归门禁 CI 目前只做 baseline self-check，未接真实全量指标报告。
+- **审核 UI**：memory/proposals 已有工具/API，但没有独立面板 UI；accepted proposal 只记录 `applied:false`，没有自动生成 PR / eval suite / skill 版本化文件的流程。
+- **sqlite-vec 磁盘向量表**：当前向量仍按内容重算（内存 cache），FTS5 已落 SQLite；DESIGN 的“向量索引 sqlite-vec 或等价本地方案”目前用 JSON store + 内存向量 + SQLite FTS5 混合，不是 sqlite-vec 持久向量索引。
+- **完整政策页面/兼容矩阵/安全公告流程收口**：已有 `docs/policy`? 当前政策实现与 `docs/compatibility.md`、`SECURITY.md` 存在，但尚未完成 M4 要求的完整政策页面审阅与安全公告发布流程演练。
+- **3 个外部贡献者合入**：用户明确暂缓（当前 Cairnline 尚无其他使用者，后续升级后再讨论），不伪造。
+- **所有 M4 真实 provider 成本/延迟/重试/人工干预数据基线**：尚未测量。
 
-- `src/learning/proposals.js`：`ProposalPipeline` + `classifyFailure` + `proposalKindFor`；失败归类 → draft proposal（eval-case/skill-draft/policy-rule/context-adjustment），含证据与目标版本；`pending_review` → 人工 `review(accept/reject)`；accepted 仍 `applied:false`，不自动改策略/技能；持久化 `<dataDir>/learning/proposals.json`。
-- 插件 apply：`ctx.cairnlineProposals`。
-- 证据：`tests/proposal-pipeline.test.js` 3/3。
+## 当前结论
 
-## M4 仍待完成
-
-- Memory：默认本地**神经嵌入模型**（当前 LocalHashEmbedding 是离线哈希向量，非量化神经模型；DESIGN 要求默认自带本地小型嵌入模型）；SQLite FTS5 + sqlite-vec 混合存储；memcore 桥（只读导出/查询）；记忆维护 UI/工具注册；自动失败抽取。
-- Eval：评测回归门禁（阈值/基线对比自动化）；真实 vanilla DSH vs Cairnline A/B 基线；失败→proposal 自动从 failed mission/attempt hook 收集。
-- Learning：审核 UI、accepted proposal → PR/eval suite/skill 版本化合入；重新评测闭环。
-- Model：模型分层路由与降级（tier selection、budget-aware degradation、健康检查/回退策略）；真实外部 provider 调用。
-- Policy/文档：完整政策页面、贡献指南/兼容矩阵/安全公告流程就绪；至少 3 个外部贡献者合入。
-- 全部目标指标基线对比（G1–G8 / M4 指标）。
-
-### 第三片：评测回归门禁（ADR-0070）
-
-- `src/eval/regression-gate.js`：`evaluateRegressionGate({baseline,current,thresholds,minSamples})` / `assertRegressionGate`；成功率/恢复率绝对下降阈值，假完成绝对上升阈值，成本/工具错误/重试/延迟/token/人工干预相对比例阈值，securityLeaks 绝对 0 容忍；缺失指标 skipped、无可比指标或样本不足 fail-closed；失败抛 EVAL_REGRESSION_GATE_FAILED。
-- 证据：`tests/regression-gate.test.js` 3/3。
-- 尚未接入真实 CI workflow/eval 自动报告；尚未有完整 vanilla DSH vs Cairnline baseline 报告。
-
-### 第四片：模型分层路由与预算感知降级（ADR-0071）
-
-- `src/mission/model-tiers.js`：TieredModelRouter（strong/standard/cheap）；请求档不可用或 budget.pressure>=threshold 时向便宜档降级并记录 tried；allowDegradation:false 抛 MODEL_DEGRADATION_REQUIRED；budget.hardExceeded 抛 MODEL_BUDGET_BLOCKED；全不可用 MODEL_UNAVAILABLE。
-- 证据：`tests/model-tiers.test.js` 3/3。尚未接入真实 llm 执行/ledger 自动传 budget。
-
-### 第五片：memcore 只读导出桥 + MissionDriver 自动失败捕获（ADR-0072）
-
-- `src/memory/memcore-bridge.js`：MemcoreBridge.exportReadOnly 只读 JSONL 导出（approved 默认、pending 排除、二次敏感扫描、不写 memcore DB）；测试 memory-service 5/5。
-- `src/mission/driver.js`：MissionDriver({proposalPipeline}) 自动捕获 worker/evaluator error 与 verdict fail 为 pending_review 提案（applied=false，evidence/targetVersion/taskGoal）；测试 `tests/driver-proposal-hook.test.js` 2/2。
-
-### 第六片：默认本地神经嵌入模型（ADR-0073）
-
-- `src/memory/neural-embedding.js`：NeuralLocalEmbedding（multilingual-e5-small MIT INT8 ONNX，384维，onnxruntime-node 1.31.1 + @huggingface/tokenizers 0.2.0，离线 CPU）；e5 query:/passage: 前缀，attention mask mean pooling + L2 normalize；缺失返回 EMBEDDING_MODEL_UNAVAILABLE blocked；MemoryService 自动调用 embedQuery/embedPassage；默认配置 memory.embedding.provider=neural-local；LocalHashEmbedding/hash 仍可显式配置为 fallback。
-- 模型资产 provisioning：`scripts/provision-embedding-model.mjs` 固定 SHA-256（model_quantized.onnx f80102d3...、tokenizer 0b44a9d7...、tokenizer_config a1d6bc87...、config cb994552...）；安装到 `$DSH_HOME/cairnline/runtime/embedding-model/e5-small`。
-- 实测真实 CPU 推理：`evals/reports/m4-neural-embedding.{json,md}` PASS 6/6（384维、单位范数、中文查询 QEMU 容器隔离 vs 相关/无关 passage：0.8516 vs 0.7352，MemoryService 中文查询 top=相关 QEMU 记录）；单测 `tests/neural-embedding.test.js` 3/3。
-
-### 第七片：真实外部 provider smoke（ADR-0074）
-
-- `scripts/m4-external-provider-smoke.mjs`：从环境变量读取凭据（不打印/不落盘/报告不含 key）；DeepSeek `https://api.deepseek.com` `/chat/completions` 真实回复 `pong`（model=deepseek-flash，usage 14 tokens，755ms）；阿里云百炼 embedding `text-embedding-v3` 真实返回 1024 维向量（283ms）。
-- 实测：**PASS 2/2**（deepseekChatSucceeded、bailianEmbeddingSucceeded）；报告 `evals/reports/m4-external-provider.{json,md}`。
-
-### 第八片：SQLite FTS5 记忆索引（ADR-0075）
-
-- `src/memory/sqlite-memory-index.js`：SqliteMemoryIndex（node:sqlite WAL + FTS5 memory_fts）；sync 事务重建、bm25 排序、scope 过滤；MemoryService 可选 index：_save 同步，recall 混合分数加入 fts（0.50 vector + 0.15 lexical + 0.10 fts + 0.15 importance + 0.10 recency），components.fts；插件 apply 创建 `<dataDir>/memory/memory.sqlite` 并注入。
-- 证据：`tests/sqlite-memory-index.test.js` 2/2；memory-service 5/5、neural-embedding 3/3 保持通过。
-- 尚未完成：sqlite-vec 磁盘向量表（当前向量在内存重算）、memcore 反向 query、memory 工具/UI。
-
-### 第九片：memory/proposals 工具、memcore 只读反向查询、回归门禁 CLI/CI（ADR-0076）
-
-- `cairnline_memory`（remember/recall/forget/consolidate/review/status）与 `cairnline_proposals`（record/list/get/review/status）注册为独立 host 工具；所有策略仍走 MemoryService/ProposalPipeline（secret 拒绝、global pending_review、提案不自动应用）。
-- `MemcoreBridge.recall` 只读调用外部 memcore CLI（需 MEMCORE_CLI；未配置明确 MEMCORE_UNAVAILABLE；失败 MEMCORE_QUERY_FAILED；不修改 memcore 仓库/数据）。
-- `scripts/regression-gate.mjs --baseline --current [--thresholds] [--min-samples]` + CI baseline self-check step；`evals/baselines/m4-baseline.json` 为部分基线（M3 真实 smoke 汇总 + unmeasured 清单，不宣称全指标已有对比）。
-- 证据：memory-service 6/6、neural-embedding 3/3、sqlite-memory-index 2/2、regression-gate 3/3 合计 14/14；live 重载成功。
-- 仍未完成：完整 M4 全指标基线（真实 provider cost/latency/retry/human interventions/vanilla A/B）、审核 UI、accepted proposal → PR/eval suite/skill 版本化自动合入、完整政策/兼容矩阵/安全公告文档、3 外部贡献者暂缓。
+M4 的代码能力已落地大部分（Memory + neural embedding + FTS5 + proposals + regression gate + tiered routing + memcore bridge + tools + real provider smoke）；但 **M4 `1.0.0` 退出标准尚未全部满足**：完整全指标基线、审核 UI/accepted proposal 实操流程、完整政策/安全流程文档与外部贡献者仍待收口。版本保持 `0.4.0-alpha.0`，不宣称 `1.0.0`。

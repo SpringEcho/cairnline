@@ -1,7 +1,7 @@
-# M3 进度与验收（0.3.0-beta 目标）
+# M3 进度与验收（0.3.0-beta，已条件收口 — 历史切片记录）
 
 - M2 已于 `0.2.0-alpha.0` 按声明范围收口，见 [m2-acceptance.md](m2-acceptance.md)。
-- M3 当前版本：`0.3.0-beta`；ADR-0065–0067 已补：QEMU runtime 安装接入插件默认隔离路径、同机 clean-room 离线安装验收（fresh home/cache/temp + sanitized PATH 无 docker/qemu + 真实 QEMU smoke）、外部 API 真实 HTTP loopback adapter 验收（真实第三方 provider 无 key）。第二台物理干净机器安装验收为用户暂缓项；真实外部 provider 凭据为外部依赖。
+- **当前总状态（2026-12-21）**：M3 已以 `0.3.0-beta` 条件收口；最终验收见 [m3-acceptance.md](m3-acceptance.md)。下方 ADR-0032–0064 是各切片的历史记录；其中“尚未完成/待做”是当时状态，已由后续 ADR-0065–0067（默认隔离接入/离线安装器/clean-room/外部 provider）与 M4 ADR-0068–0076 覆盖更新。第二台物理干净机器与 3 个外部贡献者按用户决定暂缓。
 
 ## DESIGN §14 M3 目标 / 退出标准
 
@@ -23,7 +23,7 @@
 - 证据：`tests/worktree-merge.test.js` 4/4；`evals/suites/m3-worktree-merge.mjs` 4/4 → `evals/reports/m3-worktree-merge.{json,md}`；全仓库测试 114/114；并行 driver + 独立 worktree 两 worker 夹具通过，冲突可解夹具通过。
 - 未实现：自动将 driver worker 的 worktree/commit 接入 MergeQueue、冲突解决任务/HITL 自动编排、队列持久化/跨进程单写者锁、容器后端、本地小模型/外部 API、非 DSH adapter、过期工件的 stale-branch 清理策略。
 
-## 仍待完成（M3 收口前）
+## 当时待完成（历史记录；后续已由 ADR-0056–0067 完成收口）
 
 - worktree/容器工作区隔离接入并行 worker 与合并队列/冲突解决任务；
 - 持久任务板跨进程租约/围栏、多 Host 调度与单写者锁；

@@ -27,8 +27,8 @@ M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker�
 
 - **暂缓（用户指示）**：另一台全新无缓存、无网络、无 QEMU/Alpine 的干净机器安装验收；本机 release zip 从全新解压目录真实启动已验证。
 - QEMU microVM 是比进程沙箱更强的隔离容器，但不是 OCI/Docker 镜像；guest worker 仍为 root（无盘、`-nic none`、256MB 隔离 VM 内）。
-- 运行时资产（QEMU 11.2、Alpine 3.25、llama.cpp b13547、TinyStories-260K）体积大，按脚本 SHA-256 provisioning 到运行目录，不提交 git。
-- TinyStories-260K 是真实本地 GGUF 小模型，用于真实推理 smoke，不是指令跟随助手模型；真实外部 API key 未配置，OpenAI 兼容客户端有本地 HTTP 测试。
+- 运行时资产（QEMU 11.2、Alpine 3.25、llama.cpp b13547、TinyStories-260K、M4 起 multilingual-e5-small INT8 ONNX）体积大，按脚本 SHA-256 provisioning 到运行目录，不提交 git。
+- M3 阶段本地小模型为 TinyStories-260K（真实 GGUF 但非指令跟随助手）；**M4 已升级默认神经嵌入为 multilingual-e5-small INT8 ONNX（ADR-0073）**。真实外部 provider 已于 2026-12-21 通过 DeepSeek chat + 阿里云百炼 text-embedding-v3 smoke PASS 2/2（ADR-0074，凭据仅环境变量）。
 - 冲突 mission 真实完成/通知不会自动 resolve escalation 或代解 git 合并冲突；escalation 仍由真实 resolver/人工 dashboard 处理。
 - 通用实例锁要求所有写入通过插件 apply 或显式 `acquireInstanceLock`；裸脚本/测试直接打开 store 不自动加锁；fencing token 未在每条 JSONL append 强制校验。
 
@@ -39,5 +39,5 @@ M3 的持久工作流、并行 worktree 隔离与合并队列、非 DSH worker�
 ## 更新的暂缓/边界
 
 - 第二台物理干净机器安装测试：用户暂缓；同机 clean-room 已通过，不能冒充第二台机器。
-- 真实第三方 API key 不在环境：adapter/router 路径已通过真实 HTTP loopback 验证，真实 provider smoke 待用户提供凭据。
-- QEMU runtime 安装到 `C:/Users/Fancy/.dsh/cairnline/runtime/qemu-container`，local model 到 `.../runtime/local-model`；资产由 release zip/provisioning 外置交付，不提交 git。
+- 真实第三方 API：2026-12-21 已用临时环境变量 key 实测 DeepSeek chat + 百炼 embedding PASS（ADR-0074）；key 已按要求不写入仓库/报告，用户计划销毁。
+- QEMU runtime 安装到 `C:/Users/Fancy/.dsh/cairnline/runtime/qemu-container`，local model 到 `.../runtime/local-model`，M4 embedding 到 `.../runtime/embedding-model/e5-small`；资产由 release zip/provisioning 外置交付，不提交 git。

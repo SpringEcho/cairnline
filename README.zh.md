@@ -2,7 +2,7 @@
 
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M1 已收口为 M1.1 usable——`0.1.1-alpha.0`；M2 进行中。** 可安装的 DSH bundle 已交付预算账本（含会话总额 + aux 子上卷，[ADR-0009](docs/adr/0009-m11-budget-rollup-and-emergency-limits.md)）、带自适应校准的 CJK 感知 token 计量、官方人民币峰谷价目表、fail-open 工具/技能渐进披露、策略授权记忆、SSRF 守卫与确定性回归夹具。**M2 门禁 G1–G4 均已按各自声明的范围通过**（ADR-0013/0014/0015）。**Mission Runtime 切片（ADR-0016–0032）**：状态机、EffectLedger、MissionDriver、ArtifactStore + Handoff、DSH subagent 适配器、workspaceCommit 校验 + GC、自动工具→effect、插件 workflow/tools 接线、opt-in 85/15 角色预算、预算耗尽自动阻塞、MissionSupervisor tick、opt-in workflow action ACL，以及**评估器只读工具隔离**（evaluation 会话 deny write/edit/apply_patch/pwsh/bash/cua_run_code/cairnline_mission，绑定后立即刷新；均需开启 authorization），以及 **ArtifactStore pin-aware GC**（持久化 pin 保护活跃证据不被年龄/配额 GC 与普通 delete 删除；配额仍计入 pinned 字节）、**结构化 compaction 摘要后端**（确定性、token 预算、机器事实/证据引用/尾部逐字）与**只读基础看板**（localhost HTML/JSON + `scripts/dashboard.mjs`）。已有真实 DSH 0.3.0-rc.2 headless 宿主强杀恢复 smoke（`scripts/m2-recovery-smoke.mjs`：真实宿主、本地 bundle、真实工具执行 + 确定性回环 provider；非真实 API provider）。M2 验收报告见 [docs/m2-acceptance.md](docs/m2-acceptance.md)。ACP/CLI/容器 adapter、合并队列、容器、compaction 接入 DSH CompactionEngine seam、看板接入 DSH Web slot 属 M3/后续。当前状态见 [docs/m2-gates.md](docs/m2-gates.md)。M3 进行中：ADR-0032 并行 DAG MissionDriver（`runParallel` 有界并发、依赖门控、按任务独立 session、epoch 重试、maxSteps）。G1–G8 尚未达成。
+> 状态：**M4 进行中 — `0.4.0-alpha.0`**（M3 已在 `0.3.0-beta` 条件收口；M2 已在 `0.2.0-alpha.0` 按声明范围收口）。M3 已交付持久 MissionRuntime 工作流、并行 DAG driver、每 attempt 独立 git worktree + MergeQueue/锁、CLI 与 QEMU microVM 容器 worker、默认容器隔离配置 + 离线 QEMU runtime 安装器/clean-room smoke、冲突 mission 真实驱动 + HITL dashboard/通知、本地 llama.cpp 模型与 dataDir 实例锁；见 [docs/m3-acceptance.md](docs/m3-acceptance.md) 与 [docs/m3-gates.md](docs/m3-gates.md)。**M4（2026-12-20 启动）当前已交付：** MemoryService seam（remember/recall/forget/consolidate/review/export）+ 随包 **multilingual-e5-small MIT INT8 ONNX** 本地神经嵌入（384维）、SQLite FTS5 记忆索引与混合召回、凭据拒绝/无内容审计/主题冲突/global 审核门、失败→提案流水线及 MissionDriver 自动捕获（永不自动生效）、评测回归门禁 + CLI/CI 基线自检、TieredModelRouter（strong/standard/cheap）预算感知降级、memcore 只读导出/反向查询桥、真实外部 provider smoke（DeepSeek chat + 阿里云百炼 `text-embedding-v3`）、`cairnline_memory`/`cairnline_proposals` 工具。M4 尚未到 `1.0.0`：完整目标指标基线、审核 UI/accepted 提案 PR 自动化、完整政策/兼容/安全文档与外部贡献者仍待收口，见 [docs/m4-gates.md](docs/m4-gates.md)。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 
@@ -91,9 +91,9 @@ alpha 的已知限制见 [`docs/DETAIL.md`](docs/DETAIL.md)：M1 已按 ADR-0010
 |---|---|---|
 | **M0** | 设计冻结、命名、治理、公开仓库 | ✅ 完成（本提交） |
 | **M1** `0.1.0-alpha` / `0.1.1-alpha.0` | 预算账本、CJK 感知估算、fail-open 工具渐进披露、审批记忆、SSRF 守卫、确定性夹具；M1.1 增加 aux 子在会话总额下上卷 + 事故修复 | ✅ 已收口为 M1.1 usable（部分范围，ADR-0010）；skill 接线、精确 tokenizer、真实 A/B 与成本账转入 M2 门禁 |
-| **M2** `0.2.0-alpha` | Mission Runtime、评估器、崩溃恢复、结构化 compaction | 计划中 |
-| **M3** `0.3.0-beta` | 持久工作流、租约/围栏、worktree + **必选容器隔离**、合并队列、首批非 DSH worker 适配器 | 计划中 |
-| **M4** `1.0.0` | 记忆服务、评估/学习闭环、模型路由、强化策略引擎 | 计划中 |
+| **M2** `0.2.0-alpha.0` | Mission Runtime、评估器、崩溃恢复、结构化 compaction、真实 DSH headless 强杀恢复 smoke | ✅ 按声明范围收口，见 [docs/m2-acceptance.md](docs/m2-acceptance.md) |
+| **M3** `0.3.0-beta` | 持久工作流、租约/围栏、worktree + **必选 QEMU microVM 容器隔离**、合并队列、冲突/HITL、本地 llama.cpp 模型、dataDir 实例锁 | ✅ 条件收口；外部暂缓验证见 [docs/m3-acceptance.md](docs/m3-acceptance.md) |
+| **M4** `1.0.0` | 记忆服务 + 随包 e5-small 神经嵌入 + SQLite FTS5、失败→提案、回归门禁、模型分层路由/降级、memcore 桥、真实 provider smoke | 🚧 进行中（`0.4.0-alpha.0`）；剩余缺口见 [docs/m4-gates.md](docs/m4-gates.md) |
 
 完整架构、数据模型、流程、威胁模型与退出标准见 [docs/DESIGN.md](docs/DESIGN.md)。
 
