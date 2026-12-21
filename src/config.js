@@ -64,6 +64,15 @@ export function defaultConfig() {
     // minimal = core Cairnline tools only; balanced (default) adds memory + compact;
     // full = all M4 tools (memory, proposals, compact, dashboard, isolation).
     preset: 'balanced',
+    // L1 Auto-Pilot: assist auto-creates a mission plan for long prompts and
+    // waits for one confirmation; auto arms/starts it immediately; off disables.
+    autoPilot: {
+      mode: 'assist',
+      maxAttempts: 3,
+      maxTokensIn: 200000,
+      maxTokensOut: 40000,
+      maxCostMicros: 5000000,
+    },
     budget: {
       enabled: true,
       // 'advisory' (default): ledger records and settles every call, but limits

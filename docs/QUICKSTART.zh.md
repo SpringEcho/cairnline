@@ -109,3 +109,16 @@ onboarding 完成后，profile 中即可使用 Cairnline 工具：
         standard: { provider: deepseek-official, model: deepseek-flash }
         cheap: { provider: deepseek-official, model: deepseek-flash }
 ```
+
+## Auto-Pilot（L1）
+
+Cairnline 现在会在本地检测长任务 prompt（不额外调用模型），并自动创建持久 mission 计划：
+
+```yaml
+autoPilot:
+  mode: assist   # 默认：自动生成计划，只需回复一次“确认执行”
+  # mode: auto   # 创建后立即 arm/start
+  # mode: off    # 关闭自动检测
+```
+
+`assist` 模式下，通知会列出自动生成的 `analyze → implement → verify` 计划和 mission id；回复 `确认执行` 即 arm/start，不理会则继续直接路径。`auto` 模式会立即 arm/start。任务实际执行仍需要挂接 execution driver/worker。

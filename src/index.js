@@ -34,6 +34,7 @@ import { normalizeConfig, DEFAULT_CORE_TOOLS } from './config.js'
 import { DshToolExposure } from './runtime/dsh-tool-exposure.js'
 import { compactSkillCatalogMessages } from './context/skill-catalog.js'
 import { AdaptiveCalibration } from './context/calibration.js'
+import { AutoPilot } from './autopilot/auto-pilot.js'
 
 export const name = 'cairnline'
 export const inject = ['tools']
@@ -46,6 +47,7 @@ export { PriceTable } from './budget/pricing.js'
 export { missionAccountId, openMissionAccount, openMissionChild, openSessionUnderMission } from './budget/mission.js'
 export { MissionBudgetCoordinator } from './runtime/mission-budget.js'
 export { MissionRuntime } from './mission/runtime.js'
+export { AutoPilot, detectLongTask, buildAutoPlan } from './autopilot/auto-pilot.js'
 export { EffectLedger, runToolEffect } from './mission/effect-ledger.js'
 export { MissionDriver, FunctionWorkerAdapter, FunctionEvaluator } from './mission/driver.js'
 export { ArtifactStore, normalizeArtifactRef } from './mission/artifacts.js'
@@ -434,6 +436,7 @@ export function apply(ctx, rawConfig = {}) {
     file: path.join(dataDir, 'mission', 'events.jsonl'),
     budgetCoordinator: missionCoordinator,
   })
+  const autoPilot = config.autoPilot?.mode === 'off' ? null : new AutoPilot({ dataDir, runtime: missionRuntime, config: config.autoPilot ?? {} })
   // ADR-0031: on host/plugin start, recover expired in-flight attempts left
   // behind by a previous process crash. Unexpired leases are untouched; a
   // recovery failure must never prevent the plugin from loading.
@@ -490,6 +493,22 @@ export function apply(ctx, rawConfig = {}) {
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
   toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation })
+  // L1 Auto-Pilot: detect long prompts, auto-create a durable mission plan and
+  // inject one model-facing notice. Assist mode waits for one explicit confirm;
+  // auto mode arms/starts immediately. Detection itself is local and free.
+  if (autoPilot) {
+    ctx.on('agent/pre-step', async (payload, next) => {
+      const decision = await next()
+      try {
+        if (decision && decision.kind !== 'reject' && payload?.agent && typeof payload.agent.inject === 'function') {
+          const sessionId = String(payload.agent.session?.id ?? payload.agent.id ?? 'unknown')
+          const result = autoPilot.observe(decision.messages ?? payload.messages ?? [], { sessionId })
+          if (result.notice) await Promise.resolve(payload.agent.inject({ content: [{ type: 'text', text: result.notice }], source: { kind: 'cairnline-autopilot' } })).catch(() => {})
+        }
+      } catch { /* auto-pilot must never block the step */ }
+      return decision
+    })
+  }
   // ADR-0022: automatic tool→EffectLedger interception for sessions bound to
   // an active mission attempt. Pass-through when no active attempt matches.
   ctx.on('tools/execute', createToolEffectInterceptor({ runtime: missionRuntime }))
