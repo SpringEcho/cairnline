@@ -1,6 +1,6 @@
 # M4 Stage-2 benchmark summary
 
-- generated: 2026-12-21T11:28:38.541Z
+- generated: 2026-12-21T11:42:40.602Z
 - verdict: gaps=cross-session-memory; no-gaps=code-repair; capability-only=parallel-conflict, restart-resume, security-policy
 
 | Category | Evidence type | Result | Notes |

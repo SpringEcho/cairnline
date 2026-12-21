@@ -90,3 +90,4 @@
 2. 状态取值：Proposed / Accepted / Superseded by NNNN / Deprecated。
 3. 会改变公共接口、默认策略或安全边界的提案先开 RFC issue，再以 ADR 记录结论。
 4. 被取代的 ADR 不删除，只改状态并链接到新 ADR。
+| [0081](0081-benchmark-stage3-gate-baseline.md) | 阶段 3：冻结基准基线、回归门禁与 Nightly 真实 provider 评测 | Accepted |

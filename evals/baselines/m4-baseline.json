@@ -1,7 +1,16 @@
 {
-  "kind": "cairnline-m4-baseline-pilot",
-  "generatedAt": "2026-12-21T04:43:29.321Z",
-  "samples": 6,
+  "schemaVersion": "cairnline-benchmark-baseline-v1",
+  "frozenAt": "2026-12-21T11:43:07.634Z",
+  "commit": "e1dccf16def5c8727ce946c65ad1657b38e9d24c",
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "provider": {
+    "name": "DeepSeek chat",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "model": "provider default",
+    "credentialSource": "environment only (not persisted)"
+  },
+  "source": "evals/benchmarks/m4/stage2-summary.json",
   "metrics": {
     "samples": 6,
     "taskSuccessRate": 1,
@@ -10,23 +19,205 @@
     "meanToolErrors": 0,
     "securityLeaks": 0
   },
-  "sources": [
-    "evals/benchmarks/m4/summary.json",
-    "evals/reports/ab-mock.json",
-    "evals/reports/m3-qemu-parallel-repair.json",
-    "evals/reports/m3-restart-resume.json",
-    "evals/reports/m4-neural-embedding.json",
-    "evals/reports/m4-external-provider.json"
+  "thresholds": {
+    "maxSuccessDrop": 0.05,
+    "maxFalseCompletionRise": 0.02,
+    "maxDurationRatio": 1.5
+  },
+  "minRuns": 3,
+  "categories": [
+    {
+      "id": "code-repair",
+      "type": "real-provider real-DSH A/B (3 repeats/variant)",
+      "status": "no-gap",
+      "vanilla": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 23283,
+        "totalTokensIn": 3610,
+        "totalTokensOut": 1124,
+        "taskSuccessRate": 1
+      },
+      "cairnline": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 11688,
+        "totalTokensIn": 4053,
+        "totalTokensOut": 893,
+        "taskSuccessRate": 1
+      },
+      "note": "Both 3/3; scaffold does not raise model capability ceiling; small sample, no stable speed claim."
+    },
+    {
+      "id": "cross-session-memory",
+      "type": "real-provider real-DSH A/B (3 repeats/variant, clean transcript isolation)",
+      "status": "gap",
+      "vanilla": {
+        "runs": 3,
+        "passed": 0,
+        "successRate": 0,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 11536,
+        "totalTokensIn": 3550,
+        "totalTokensOut": 551,
+        "taskSuccessRate": 0
+      },
+      "cairnline": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 22224,
+        "totalTokensIn": 4125,
+        "totalTokensOut": 732,
+        "taskSuccessRate": 1
+      },
+      "note": "Cairnline 3/3 via memory tool; vanilla 0/3 and honestly replied UNAVAILABLE; Cairnline memory task ~2x slower (22224ms vs 11536ms)."
+    },
+    {
+      "id": "parallel-conflict",
+      "type": "deterministic component acceptance (QEMU microVM workers + worktrees + MergeQueue)",
+      "status": "cairnline-only",
+      "note": "4 real QEMU microVM workers, concurrency 2, conflicting shared.txt resolved, 4 branches integrated; vanilla has no equivalent, not a head-to-head win.",
+      "cairnline": {
+        "pass": true,
+        "checks": {
+          "qemuRuntimeAvailable": true,
+          "fourMicroVmWorkersCompleted": true,
+          "boundedParallelismObserved": true,
+          "fourIndependentCommitsAndBranches": true,
+          "autoMergeQueueIntegratedFour": true,
+          "conflictResolved": true,
+          "mergedFilesPresent": true,
+          "primaryWorktreeUntouched": true
+        },
+        "tasks": 4,
+        "maxConcurrent": 2,
+        "integrated": 4
+      },
+      "vanilla": {
+        "status": "not-supported",
+        "note": "vanilla DSH has no mission worktree/merge-queue/parallel-worker equivalent; not a head-to-head win"
+      }
+    },
+    {
+      "id": "restart-resume",
+      "type": "deterministic component acceptance + real DSH host SIGKILL loopback smoke",
+      "status": "cairnline-only",
+      "note": "Restart/orphan recovery and epoch retry pass deterministically; real DSH host SIGKILL smoke passes with scripted loopback provider; vanilla lacks mission recovery workflow.",
+      "cairnline": {
+        "deterministicPass": true,
+        "checks": {
+          "eventsPersistedBeforeRestart": true,
+          "restartReplayedActiveAttempt": true,
+          "expiredAttemptRecoveredOrphan": true,
+          "staleTaskRetriedWithNewEpoch": true,
+          "bothTasksDoneAfterResume": true,
+          "mergeQueuePersistedAcrossProcesses": true,
+          "reopenedRuntimeCompleted": true,
+          "allBranchesMerged": true,
+          "filesInIntegration": true,
+          "primaryWorktreeUntouched": true
+        },
+        "realHostKillPass": true,
+        "hostChecks": {
+          "host1Killed": true,
+          "preRestartActive": true,
+          "host2Completed": true,
+          "orphanRecovered": true,
+          "secondEpochClaimed": true,
+          "missionCompleted": true,
+          "taskDone": true,
+          "evaluationPassedWithEvidence": true,
+          "realWorkflowCalls": true
+        }
+      },
+      "vanilla": {
+        "status": "not-supported",
+        "note": "vanilla DSH lacks mission epoch/orphan-recovery workflow; real host kill smoke uses scripted loopback provider, not real API"
+      }
+    },
+    {
+      "id": "long-context/compaction",
+      "type": "real DSH headless mock A/B tool-surface + deterministic compactor tests",
+      "status": "context-efficiency-evidence",
+      "vanilla": {
+        "schemaTokens": 5318,
+        "skillCatalogTokens": 1150
+      },
+      "cairnline": {
+        "schemaTokens": 5456,
+        "skillCatalogTokens": 396,
+        "skillCatalogDelta": -754,
+        "skillCatalogReductionPct": 65.6
+      },
+      "note": "Skill catalog tokens 1150→396 (-65.6%) in seeded headless mock; schema tokens +138 due added tools (+2.6%). Real long-context task A/B not yet run."
+    },
+    {
+      "id": "security-policy",
+      "type": "deterministic eval suite (g3-security)",
+      "status": "cairnline-only",
+      "note": "Deterministic security fixtures pass 4/4; no real head-to-head DSH policy task yet.",
+      "cairnline": {
+        "summary": {
+          "total": 4,
+          "passed": 4,
+          "failed": 0
+        }
+      },
+      "vanilla": {
+        "status": "not-measured",
+        "note": "policy/SSRF/secret denials are Cairnline-level fixtures; vanilla comparison requires real DSH policy scenarios not yet built"
+      }
+    },
+    {
+      "id": "memory-embedding",
+      "type": "local neural embedding smoke",
+      "status": "capability-evidence",
+      "note": "Real CPU e5-small INT8 ONNX smoke PASS 6/6; Chinese query semantic recall works; vanilla has no bundled embedding service.",
+      "cairnline": {
+        "pass": true,
+        "similarities": {
+          "relevant": 0.8516,
+          "unrelated": 0.7352
+        },
+        "top": "QEMU microVM uses Alpine Linux and TCG acceleration for container isolation"
+      },
+      "vanilla": {
+        "status": "not-supported",
+        "note": "vanilla DSH has no bundled memory embedding service"
+      }
+    }
   ],
+  "verdict": {
+    "gaps": [
+      "cross-session-memory"
+    ],
+    "noGaps": [
+      "code-repair"
+    ],
+    "cairnlineOnly": [
+      "parallel-conflict",
+      "restart-resume",
+      "security-policy"
+    ],
+    "others": [
+      "long-context/compaction",
+      "memory-embedding"
+    ]
+  },
   "unmeasured": [
-    "larger task corpus beyond stage-1 pilot (currently 5 small tasks × 3 repeats per variant)",
-    "costPerTask (multi-task provider usage/cost not yet extracted)",
-    "meanRetries",
-    "task-level p95LatencyMs",
-    "meanPromptTokens",
-    "meanHumanInterventions",
-    "real provider long-session recovery",
-    "memory recall precision/coverage on labeled corpus"
+    "real long-context task-level A/B beyond mock skill catalog",
+    "real DSH security-policy task-level A/B",
+    "real-provider parallel-conflict/restart-resume task-level A/B",
+    "provider-side billing reconciliation",
+    "human interventions",
+    "memory recall precision/coverage on labeled corpus",
+    "larger task corpus/multi-model statistical significance"
   ],
-  "note": "Pilot aggregate only. Includes a stage-1 real-provider real-DSH headless A/B pilot (5 small file tasks × 3 repeats × 2 variants) where both variants passed 15/15; deterministic fixture pass rate is not a full real-task benchmark. Full stage-2 task-corpus baseline remains to be built."
+  "caveat": "Stage-2 complete pilot across selected categories. Head-to-head real-provider A/B only covers code-repair and cross-session-memory (3 repeats each). Other categories are deterministic/component or mock evidence because vanilla DSH has no equivalent mechanism or real-provider tests are not yet built; they are not head-to-head superiority claims."
 }

@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const args = process.argv.slice(2); const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d }; const outDir = path.resolve(root, arg('--out-dir', 'evals/benchmarks/m4')); const outBaseline = path.resolve(root, arg('--baseline', 'evals/baselines/m4-baseline.json'))
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const args = process.argv.slice(2); const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d }; const outDir = path.resolve(root, arg('--out-dir', 'evals/benchmarks/m4')); const outBaseline = path.resolve(root, arg('--baseline', 'evals/baselines/m4-baseline-pilot.json'))
 const readReport = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')) } catch { return null } }
 const ab = readReport('evals/reports/ab-mock.json'); const realAB = readReport('evals/reports/m4-real-task-ab.json'); const parallel = readReport('evals/reports/m3-qemu-parallel-repair.json'); const restart = readReport('evals/reports/m3-restart-resume.json'); const neural = readReport('evals/reports/m4-neural-embedding.json'); const external = readReport('evals/reports/m4-external-provider.json')
 const git = (() => { try { return spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).stdout.trim() } catch { return null } })()

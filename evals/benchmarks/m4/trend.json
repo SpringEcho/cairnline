@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-21T11:42:40.988Z",
+  "runs": [
+    {
+      "at": "2026-12-21T11:42:00.963Z",
+      "status": "FAIL",
+      "pass": false,
+      "baselineCommit": "e1dccf16def5c8727ce946c65ad1657b38e9d24c",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory"
+        ],
+        "noGaps": [
+          "code-repair"
+        ],
+        "cairnlineOnly": [
+          "parallel-conflict",
+          "restart-resume",
+          "security-policy"
+        ],
+        "others": [
+          "long-context/compaction",
+          "memory-embedding"
+        ]
+      },
+      "regressions": [],
+      "errors": [
+        "code-repair: current metric missing/non-numeric: taskSuccessRate",
+        "code-repair: baseline metric missing",
+        "cross-session-memory: current metric missing/non-numeric: taskSuccessRate",
+        "cross-session-memory: baseline metric missing"
+      ]
+    },
+    {
+      "at": "2026-12-21T11:42:40.988Z",
+      "status": "PASS",
+      "pass": true,
+      "baselineCommit": "e1dccf16def5c8727ce946c65ad1657b38e9d24c",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory"
+        ],
+        "noGaps": [
+          "code-repair"
+        ],
+        "cairnlineOnly": [
+          "parallel-conflict",
+          "restart-resume",
+          "security-policy"
+        ],
+        "others": [
+          "long-context/compaction",
+          "memory-embedding"
+        ]
+      },
+      "regressions": [],
+      "errors": []
+    }
+  ]
+}

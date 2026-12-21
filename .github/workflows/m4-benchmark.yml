@@ -1,0 +1,53 @@
+name: M4 real-provider benchmark (nightly/manual)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: real-provider benchmark vs frozen baseline
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.x'
+      - name: Install dependencies and pinned DSH
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          npm install -g @deepseek-ai/dsh@0.3.0-rc.2
+          $root = npm root -g
+          "DSH_INSTALL_DIR=$root/@deepseek-ai/dsh" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DSH_NODE_EXECUTABLE=$((Get-Command node).Source)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Provision bundled embedding model (SHA-256 pinned)
+        run: npm run provision:embedding-model
+      - name: Stage-1 real task A/B (5 tasks x 3 repeats x 2 variants)
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
+        run: npm run benchmark:m4-real
+      - name: Stage-2 real task A/B (code repair + cross-session memory)
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
+        run: npm run benchmark:m4-stage2
+      - name: Aggregate benchmark categories
+        run: node scripts/m4-stage2-report.mjs
+      - name: Gate fresh summary against frozen baseline
+        run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage2-summary.json --record-trend evals/benchmarks/m4/trend.json
+      - name: Upload benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: m4-benchmark-${{ github.run_id }}
+          path: |
+            evals/benchmarks/m4/
+            evals/reports/m4-*.json
+            evals/reports/m4-*.md
+          if-no-files-found: warn

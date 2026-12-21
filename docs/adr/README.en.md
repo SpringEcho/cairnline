@@ -90,3 +90,4 @@ This directory records the finalized architecture decisions for Cairnline. See [
 2. Status values: Proposed / Accepted / Superseded by NNNN / Deprecated.
 3. Proposals that change public interfaces, default policies, or security boundaries should first open an RFC issue, then record the conclusion in an ADR.
 4. Superseded ADRs are not deleted; only their status is changed and linked to the new ADR.
+| [0081](0081-benchmark-stage3-gate-baseline.en.md) | Stage 3: frozen benchmark baseline, regression gate and nightly real-provider benchmark | Accepted |
