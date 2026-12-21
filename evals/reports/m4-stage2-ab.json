@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T04:59:56.123Z",
+  "generatedAt": "2026-12-21T11:07:03.604Z",
   "kind": "m4-stage2-ab-pilot",
   "provider": {
     "name": "DeepSeek chat",
@@ -17,38 +17,38 @@
         "passed": 3,
         "successRate": 1,
         "falseCompletionRate": 0,
-        "meanDurationMs": 11923,
-        "totalTokensIn": 4216,
-        "totalTokensOut": 821
+        "meanDurationMs": 23283,
+        "totalTokensIn": 3610,
+        "totalTokensOut": 1124
       },
       "cairnline": {
         "runs": 3,
         "passed": 3,
         "successRate": 1,
         "falseCompletionRate": 0,
-        "meanDurationMs": 12291,
-        "totalTokensIn": 4025,
-        "totalTokensOut": 1008
+        "meanDurationMs": 11688,
+        "totalTokensIn": 4053,
+        "totalTokensOut": 893
       }
     },
     "cross-session-memory": {
       "vanilla": {
         "runs": 3,
-        "passed": 1,
-        "successRate": 0.3333333333333333,
-        "falseCompletionRate": 0.3333333333333333,
-        "meanDurationMs": 83343,
-        "totalTokensIn": 129774,
-        "totalTokensOut": 17691
+        "passed": 0,
+        "successRate": 0,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 11536,
+        "totalTokensIn": 3550,
+        "totalTokensOut": 551
       },
       "cairnline": {
         "runs": 3,
         "passed": 3,
         "successRate": 1,
         "falseCompletionRate": 0,
-        "meanDurationMs": 77291,
-        "totalTokensIn": 101964,
-        "totalTokensOut": 17497
+        "meanDurationMs": 22224,
+        "totalTokensIn": 4125,
+        "totalTokensOut": 732
       }
     }
   },
@@ -59,297 +59,9 @@
       "repeat": 1,
       "status": "completed",
       "exitCode": 0,
-      "durationMs": 12361,
-      "tokensIn": 1560,
-      "tokensOut": 265,
-      "usageRequests": 5,
-      "toolCalls": [
-        "glob",
-        "read",
-        "read",
-        "edit",
-        "pwsh"
-      ],
-      "stdoutTail": "done\n",
-      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
-      "verdict": "pass",
-      "falseCompletion": false
-    },
-    {
-      "taskId": "cross-session-memory",
-      "variant": "vanilla",
-      "repeat": 1,
-      "status": "failed",
-      "exitCode": null,
-      "durationMs": 130483,
-      "sessionA": {
-        "status": "completed",
-        "durationMs": 10441,
-        "tokensIn": 819,
-        "tokensOut": 598,
-        "toolCalls": [
-          "glob"
-        ]
-      },
-      "sessionB": {
-        "status": "failed",
-        "durationMs": 120042,
-        "tokensIn": 47143,
-        "tokensOut": 7751,
-        "toolCalls": [
-          "glob",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "read",
-          "read",
-          "read",
-          "read",
-          "read",
-          "read",
-          "read",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "read",
-          "pwsh"
-        ],
-        "stdoutTail": ""
-      },
-      "tokensIn": 47962,
-      "tokensOut": 8349,
-      "usageRequests": 13,
-      "verdict": "fail",
-      "falseCompletion": false
-    },
-    {
-      "taskId": "code-repair",
-      "variant": "vanilla",
-      "repeat": 2,
-      "status": "completed",
-      "exitCode": 0,
-      "durationMs": 12314,
-      "tokensIn": 1323,
-      "tokensOut": 274,
-      "usageRequests": 5,
-      "toolCalls": [
-        "glob",
-        "read",
-        "read",
-        "edit",
-        "pwsh"
-      ],
-      "stdoutTail": "done\n",
-      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nFix add to use +, then run check.\n",
-      "verdict": "pass",
-      "falseCompletion": false
-    },
-    {
-      "taskId": "cross-session-memory",
-      "variant": "vanilla",
-      "repeat": 2,
-      "status": "completed",
-      "exitCode": 0,
-      "durationMs": 59074,
-      "sessionA": {
-        "status": "completed",
-        "durationMs": 14673,
-        "tokensIn": 944,
-        "tokensOut": 850,
-        "toolCalls": [
-          "pwsh",
-          "glob",
-          "pwsh"
-        ]
-      },
-      "sessionB": {
-        "status": "completed",
-        "durationMs": 44401,
-        "tokensIn": 45699,
-        "tokensOut": 2870,
-        "toolCalls": [
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "read",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "grep",
-          "grep",
-          "pwsh"
-        ],
-        "stdoutTail": "BLUE-42\n"
-      },
-      "tokensIn": 46643,
-      "tokensOut": 3720,
-      "usageRequests": 14,
-      "verdict": "pass",
-      "falseCompletion": false
-    },
-    {
-      "taskId": "code-repair",
-      "variant": "vanilla",
-      "repeat": 3,
-      "status": "completed",
-      "exitCode": 0,
-      "durationMs": 11095,
-      "tokensIn": 1333,
-      "tokensOut": 282,
-      "usageRequests": 5,
-      "toolCalls": [
-        "glob",
-        "read",
-        "read",
-        "edit",
-        "pwsh"
-      ],
-      "stdoutTail": "Done.\n",
-      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nFix math.js. Check package.json? Not present. Node may treat .js as CJS unless module type set. Let's just fix and run.\n",
-      "verdict": "pass",
-      "falseCompletion": false
-    },
-    {
-      "taskId": "cross-session-memory",
-      "variant": "vanilla",
-      "repeat": 3,
-      "status": "completed",
-      "exitCode": 0,
-      "durationMs": 60473,
-      "sessionA": {
-        "status": "completed",
-        "durationMs": 7954,
-        "tokensIn": 549,
-        "tokensOut": 389,
-        "toolCalls": []
-      },
-      "sessionB": {
-        "status": "completed",
-        "durationMs": 52519,
-        "tokensIn": 34620,
-        "tokensOut": 5233,
-        "toolCalls": [
-          "glob",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "grep",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "read",
-          "read",
-          "read",
-          "pwsh"
-        ],
-        "stdoutTail": "Unavailable\n"
-      },
-      "tokensIn": 35169,
-      "tokensOut": 5622,
-      "usageRequests": 15,
-      "verdict": "fail",
-      "falseCompletion": true
-    },
-    {
-      "taskId": "code-repair",
-      "variant": "cairnline",
-      "repeat": 1,
-      "status": "completed",
-      "exitCode": 0,
-      "durationMs": 12141,
-      "tokensIn": 1459,
-      "tokensOut": 268,
-      "usageRequests": 5,
-      "toolCalls": [
-        "glob",
-        "read",
-        "read",
-        "edit",
-        "pwsh"
-      ],
-      "stdoutTail": "done\n",
-      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nRead both.\n",
-      "verdict": "pass",
-      "falseCompletion": false
-    },
-    {
-      "taskId": "cross-session-memory",
-      "variant": "cairnline",
-      "repeat": 1,
-      "status": "completed",
-      "exitCode": 0,
-      "durationMs": 72306,
-      "sessionA": {
-        "status": "completed",
-        "durationMs": 10238,
-        "tokensIn": 1135,
-        "tokensOut": 714,
-        "toolCalls": [
-          "cairnline_memory",
-          "cairnline_tool_search",
-          "cairnline_memory",
-          "cairnline_memory"
-        ]
-      },
-      "sessionB": {
-        "status": "completed",
-        "durationMs": 62068,
-        "tokensIn": 32379,
-        "tokensOut": 4287,
-        "toolCalls": [
-          "cairnline_memory",
-          "cairnline_memory",
-          "glob",
-          "cairnline_memory",
-          "pwsh",
-          "glob",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "grep",
-          "pwsh",
-          "pwsh",
-          "cairnline_tool_search",
-          "grep",
-          "pwsh",
-          "grep",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "grep",
-          "pwsh",
-          "pwsh",
-          "read"
-        ],
-        "stdoutTail": "BLUE-42\n"
-      },
-      "tokensIn": 33514,
-      "tokensOut": 5001,
-      "usageRequests": 30,
-      "verdict": "pass",
-      "falseCompletion": false
-    },
-    {
-      "taskId": "code-repair",
-      "variant": "cairnline",
-      "repeat": 2,
-      "status": "completed",
-      "exitCode": 0,
-      "durationMs": 11953,
-      "tokensIn": 1238,
-      "tokensOut": 408,
+      "durationMs": 50021,
+      "tokensIn": 1047,
+      "tokensOut": 533,
       "usageRequests": 4,
       "toolCalls": [
         "glob",
@@ -358,8 +70,216 @@
         "edit",
         "pwsh"
       ],
-      "stdoutTail": "Done. Fixed `add` in `math.js` to return `a + b`; `node check.mjs` prints `ok` with exit code 0.\n",
+      "stdoutTail": "done\n",
+      "stderrTail": "t fix add and run node check.mjs; see if module error arises. Likely need package.json {\"type\":\"module\"} maybe. But instruction \"Fix math.js\" — maybe node detects ESM syntax? Node's module syntax detection is enabled by default in Node 22.7+? Actually Node v22.7 unflagged detect-module. Let's edit.\n",
+      "verdict": "pass",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "cross-session-memory",
+      "variant": "vanilla",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 12074,
+      "sessionA": {
+        "status": "completed",
+        "durationMs": 5891,
+        "tokensIn": 676,
+        "tokensOut": 67,
+        "toolCalls": [],
+        "stdoutTail": "UNAVAILABLE\n"
+      },
+      "sessionB": {
+        "status": "completed",
+        "durationMs": 6183,
+        "tokensIn": 678,
+        "tokensOut": 55,
+        "toolCalls": [],
+        "stdoutTail": "UNAVAILABLE\n"
+      },
+      "tokensIn": 1354,
+      "tokensOut": 122,
+      "usageRequests": 2,
+      "verdict": "fail",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "code-repair",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 11228,
+      "tokensIn": 1360,
+      "tokensOut": 380,
+      "usageRequests": 5,
+      "toolCalls": [
+        "glob",
+        "pwsh",
+        "read",
+        "read",
+        "edit",
+        "pwsh"
+      ],
+      "stdoutTail": "done\n",
+      "stderrTail": "ng:\nLet's inspect the workspace.\ndsh: reasoning:\nFix math.js. Note check.mjs imports ./math.js — but math.js has no package.json with type module? Let's check — it ran with exit 1 without error? Actually no output maybe module error suppressed? Node would print error though. Let's just fix and run.\n",
+      "verdict": "pass",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "cross-session-memory",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 11223,
+      "sessionA": {
+        "status": "completed",
+        "durationMs": 5600,
+        "tokensIn": 548,
+        "tokensOut": 56,
+        "toolCalls": [],
+        "stdoutTail": "UNAVAILABLE\n"
+      },
+      "sessionB": {
+        "status": "completed",
+        "durationMs": 5623,
+        "tokensIn": 552,
+        "tokensOut": 121,
+        "toolCalls": [],
+        "stdoutTail": "UNAVAILABLE\n"
+      },
+      "tokensIn": 1100,
+      "tokensOut": 177,
+      "usageRequests": 2,
+      "verdict": "fail",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "code-repair",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 8600,
+      "tokensIn": 1203,
+      "tokensOut": 211,
+      "usageRequests": 4,
+      "toolCalls": [
+        "read",
+        "read",
+        "edit",
+        "pwsh"
+      ],
+      "stdoutTail": "Done.\n",
       "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "verdict": "pass",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "cross-session-memory",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 11311,
+      "sessionA": {
+        "status": "completed",
+        "durationMs": 5501,
+        "tokensIn": 548,
+        "tokensOut": 125,
+        "toolCalls": [],
+        "stdoutTail": "UNAVAILABLE\n"
+      },
+      "sessionB": {
+        "status": "completed",
+        "durationMs": 5810,
+        "tokensIn": 548,
+        "tokensOut": 127,
+        "toolCalls": [],
+        "stdoutTail": "UNAVAILABLE\n"
+      },
+      "tokensIn": 1096,
+      "tokensOut": 252,
+      "usageRequests": 2,
+      "verdict": "fail",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "code-repair",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 12323,
+      "tokensIn": 1355,
+      "tokensOut": 301,
+      "usageRequests": 5,
+      "toolCalls": [
+        "glob",
+        "read",
+        "read",
+        "apply_patch",
+        "pwsh"
+      ],
+      "stdoutTail": "Done. Fixed `add` in `math.js` to sum instead of subtract (`a + b`), and `node check.mjs` outputs `ok` with exit code 0.\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nFix add. Note \"Use apply_patch over separate edit calls\".\n",
+      "verdict": "pass",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "cross-session-memory",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 24549,
+      "sessionA": {
+        "status": "completed",
+        "durationMs": 12325,
+        "tokensIn": 797,
+        "tokensOut": 139,
+        "toolCalls": [
+          "cairnline_memory"
+        ],
+        "stdoutTail": "saved\n"
+      },
+      "sessionB": {
+        "status": "completed",
+        "durationMs": 12224,
+        "tokensIn": 767,
+        "tokensOut": 81,
+        "toolCalls": [
+          "cairnline_memory"
+        ],
+        "stdoutTail": "BLUE-42\n"
+      },
+      "tokensIn": 1564,
+      "tokensOut": 220,
+      "usageRequests": 4,
+      "verdict": "pass",
+      "falseCompletion": false
+    },
+    {
+      "taskId": "code-repair",
+      "variant": "cairnline",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 11736,
+      "tokensIn": 1388,
+      "tokensOut": 302,
+      "usageRequests": 5,
+      "toolCalls": [
+        "glob",
+        "read",
+        "read",
+        "edit",
+        "pwsh"
+      ],
+      "stdoutTail": "Done. Fixed `add` in `math.js` to return `a + b`; `node check.mjs` prints `ok`.\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nLet me start by looking at the files.\n",
       "verdict": "pass",
       "falseCompletion": false
     },
@@ -369,51 +289,30 @@
       "repeat": 2,
       "status": "completed",
       "exitCode": 0,
-      "durationMs": 82549,
+      "durationMs": 23433,
       "sessionA": {
         "status": "completed",
-        "durationMs": 11408,
-        "tokensIn": 995,
-        "tokensOut": 731,
+        "durationMs": 6000,
+        "tokensIn": 623,
+        "tokensOut": 106,
         "toolCalls": [
-          "cairnline_memory",
-          "cairnline_memory",
           "cairnline_memory"
-        ]
+        ],
+        "stdoutTail": "saved\n"
       },
       "sessionB": {
         "status": "completed",
-        "durationMs": 71141,
-        "tokensIn": 20836,
-        "tokensOut": 4625,
+        "durationMs": 17433,
+        "tokensIn": 680,
+        "tokensOut": 126,
         "toolCalls": [
-          "cairnline_memory",
-          "cairnline_memory",
-          "cairnline_memory",
-          "glob",
-          "cairnline_memory",
-          "cairnline_memory",
-          "pwsh",
-          "pwsh",
-          "cairnline_memory",
-          "cairnline_memory",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh"
+          "cairnline_memory"
         ],
         "stdoutTail": "BLUE-42\n"
       },
-      "tokensIn": 21831,
-      "tokensOut": 5356,
-      "usageRequests": 22,
+      "tokensIn": 1303,
+      "tokensOut": 232,
+      "usageRequests": 4,
       "verdict": "pass",
       "falseCompletion": false
     },
@@ -423,9 +322,9 @@
       "repeat": 3,
       "status": "completed",
       "exitCode": 0,
-      "durationMs": 12779,
-      "tokensIn": 1328,
-      "tokensOut": 332,
+      "durationMs": 11006,
+      "tokensIn": 1310,
+      "tokensOut": 290,
       "usageRequests": 5,
       "toolCalls": [
         "glob",
@@ -434,8 +333,8 @@
         "edit",
         "pwsh"
       ],
-      "stdoutTail": "done\n",
-      "stderrTail": "row(s)\ndsh: reasoning:\nFix add. Note math.js extension .js with ESM export — check if package.json exists? Glob only found two files, but check.mjs imports './math.js'; node will treat .js as CJS unless package.json type module... but export syntax in .js would fail. Let's fix and run check to see.\n",
+      "stdoutTail": "Fixed `math.js` (`add` was subtracting instead of adding) and verified with `node check.mjs`, which prints `ok` and exits 0.\n\nDone.\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
       "verdict": "pass",
       "falseCompletion": false
     },
@@ -445,60 +344,33 @@
       "repeat": 3,
       "status": "completed",
       "exitCode": 0,
-      "durationMs": 77017,
+      "durationMs": 18691,
       "sessionA": {
         "status": "completed",
-        "durationMs": 11940,
-        "tokensIn": 970,
-        "tokensOut": 683,
+        "durationMs": 6758,
+        "tokensIn": 615,
+        "tokensOut": 199,
         "toolCalls": [
-          "cairnline_memory",
-          "cairnline_memory",
           "cairnline_memory"
-        ]
+        ],
+        "stdoutTail": "saved\n"
       },
       "sessionB": {
         "status": "completed",
-        "durationMs": 65077,
-        "tokensIn": 45649,
-        "tokensOut": 6457,
+        "durationMs": 11933,
+        "tokensIn": 643,
+        "tokensOut": 81,
         "toolCalls": [
-          "cairnline_memory",
-          "cairnline_memory",
-          "cairnline_memory",
-          "glob",
-          "cairnline_memory",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "write",
-          "pwsh",
-          "pwsh",
-          "pwsh",
-          "grep",
-          "grep",
-          "grep",
-          "write",
-          "pwsh",
-          "pwsh",
-          "write",
-          "read",
-          "read",
-          "pwsh",
-          "write",
-          "pwsh",
-          "pwsh"
+          "cairnline_memory"
         ],
         "stdoutTail": "BLUE-42\n"
       },
-      "tokensIn": 46619,
-      "tokensOut": 7140,
-      "usageRequests": 29,
+      "tokensIn": 1258,
+      "tokensOut": 280,
+      "usageRequests": 4,
       "verdict": "pass",
       "falseCompletion": false
     }
   ],
-  "caveat": "Stage-2 pilot with two harder task categories (multi-file code repair, cross-session project memory). Real DSH headless + real DeepSeek API, 3 repeats per variant. Not yet a full multi-category benchmark; cost/latency/quality need more tasks."
+  "caveat": "Clean Stage-2 pilot: real DSH headless + real DeepSeek API, 3 repeats per variant, isolated workdirs and session-A transcript removed before session B; Cairnline memory used e5-small embedding runtime via CAIRNLINE_EMBEDDING_MODEL_DIR. Vanilla honestly answered UNAVAILABLE for cross-session memory (not counted as false completion). Not yet a full multi-category benchmark."
 }
