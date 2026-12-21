@@ -1,6 +1,6 @@
 {
   "kind": "cairnline-m4-baseline-pilot",
-  "generatedAt": "2026-12-21T04:26:45.950Z",
+  "generatedAt": "2026-12-21T04:34:21.040Z",
   "samples": 6,
   "metrics": {
     "samples": 6,
@@ -19,15 +19,14 @@
     "evals/reports/m4-external-provider.json"
   ],
   "unmeasured": [
-    "vanilla-DSH-vs-Cairnline real-task success rate (needs real-provider task fixtures)",
-    "false completion rate on real tasks (needs independent task tests)",
-    "costPerTask (multi-task provider usage/cost)",
+    "multi-run statistical confidence / larger real-task suite (currently 2 small tasks × 1 run per variant)",
+    "costPerTask (multi-task provider usage/cost not yet extracted)",
     "meanRetries",
-    "p95LatencyMs (task-level)",
-    "meanPromptTokens (task-level)",
+    "task-level p95LatencyMs",
+    "meanPromptTokens",
     "meanHumanInterventions",
     "real provider long-session recovery",
     "memory recall precision/coverage on labeled corpus"
   ],
-  "note": "Pilot aggregate only. Deterministic fixture pass rate is not a real-task A/B benchmark; real-DSH mock A/B measures tool surface and skill catalog only. Full vanilla-vs-Cairnline task baseline remains to be built."
+  "note": "Pilot aggregate only. Includes a real-provider real-DSH headless A/B pilot (2 small file tasks × 1 run) where both variants passed 2/2; deterministic fixture pass rate is not a full real-task benchmark. Full statistical vanilla-vs-Cairnline task baseline remains to be built."
 }

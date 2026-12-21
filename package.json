@@ -97,7 +97,8 @@
     "smoke:neural-embedding": "node scripts/m4-neural-embedding-smoke.mjs --out evals/reports/m4-neural-embedding.json",
     "smoke:external-provider": "node scripts/m4-external-provider-smoke.mjs --out evals/reports/m4-external-provider.json",
     "eval:regression": "node scripts/regression-gate.mjs",
-    "benchmark:m4": "node scripts/ab-smoke.mjs --out evals/reports/ab-mock.json && node scripts/m4-benchmark-report.mjs"
+    "benchmark:m4": "node scripts/ab-smoke.mjs --out evals/reports/ab-mock.json && node scripts/m4-benchmark-report.mjs",
+    "benchmark:m4-real": "node scripts/m4-real-task-ab.mjs --out evals/reports/m4-real-task-ab.json"
   },
   "keywords": [
     "deepseek-harness",

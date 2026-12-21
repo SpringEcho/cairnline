@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-21T04:26:45.950Z",
+  "generatedAt": "2026-12-21T04:34:21.040Z",
   "kind": "m4-benchmark-pilot-v1",
-  "commit": "9e44eb9f419c02ec2e734588fa76f0a7a8c3c42b",
+  "commit": "4fe1f21e20abac704e309b558ecfed9d5ca153bf",
   "manifest": {
     "dshVersion": "0.3.0-rc.2",
     "node": "v26.15.0",
@@ -53,6 +53,164 @@
       "skillCatalogTokensReductionPct": 65.6
     },
     "caveat": "Short headless mock-provider task: measures tool surface/skill catalog/session plumbing, not real task success."
+  },
+  "realTaskAB": {
+    "provider": {
+      "name": "DeepSeek chat",
+      "baseUrl": "https://api.deepseek.com/anthropic",
+      "model": "provider default",
+      "credentialSource": "environment only (not persisted)"
+    },
+    "dshVersion": "0.3.0-rc.2",
+    "tasks": [
+      {
+        "id": "create-file",
+        "expected": "answer.txt content 42",
+        "prompt": "Create a file named answer.txt in the current working directory containing exactly 42 followed by a newline. Then reply with one word: done."
+      },
+      {
+        "id": "edit-file",
+        "expected": "value.txt content right",
+        "prompt": "The file value.txt currently contains wrong. Replace its entire content with exactly right followed by a newline. Then reply with one word: done."
+      }
+    ],
+    "variants": {
+      "vanilla": {
+        "runs": [
+          {
+            "taskId": "create-file",
+            "variant": "vanilla",
+            "status": "completed",
+            "exitCode": 0,
+            "verdict": "pass",
+            "falseCompletion": false,
+            "durationMs": 7889,
+            "expected": "answer.txt content 42",
+            "checkPass": true,
+            "stdoutTail": "done\n",
+            "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+          },
+          {
+            "taskId": "edit-file",
+            "variant": "vanilla",
+            "status": "completed",
+            "exitCode": 0,
+            "verdict": "pass",
+            "falseCompletion": false,
+            "durationMs": 9120,
+            "expected": "value.txt content right",
+            "checkPass": true,
+            "stdoutTail": "done\n",
+            "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+          }
+        ],
+        "completed": 2,
+        "passed": 2,
+        "taskSuccessRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 8505
+      },
+      "cairnline": {
+        "runs": [
+          {
+            "taskId": "create-file",
+            "variant": "cairnline",
+            "status": "completed",
+            "exitCode": 0,
+            "verdict": "pass",
+            "falseCompletion": false,
+            "durationMs": 9272,
+            "expected": "answer.txt content 42",
+            "checkPass": true,
+            "stdoutTail": "done\n",
+            "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need create file answer.txt in cwd with exactly 42 newline. Then reply one word: done. Simple. Use write tool. Need ensure content \"42\\n\". Then final only \"done\". No extra.\ndsh: reasoning:\nNeed verify exactly? Could read. Since created now, maybe trust. But exact requirement, can read. Then reply one word. Tool call not user-visible final? Fine.\n"
+          },
+          {
+            "taskId": "edit-file",
+            "variant": "cairnline",
+            "status": "completed",
+            "exitCode": 0,
+            "verdict": "pass",
+            "falseCompletion": false,
+            "durationMs": 9464,
+            "expected": "value.txt content right",
+            "checkPass": true,
+            "stdoutTail": "done\n",
+            "stderrTail": "ia read or PowerShell? Read enough shows maybe newline? Could verify exact bytes with pwsh Format-Hex. Does \"read\" show line count perhaps. Better verify exact file: Get-Content -Raw maybe output? But using shell to inspect text prohibited? \"Use read tool—not shell commands like cat, sed, head, tail—to inspect text files.\" Could use read again. It may show one line \"right\"; no indication trailing newline maybe. We know write content had newline. Could trust. Need reply one word: done. No extra.\n"
+          }
+        ],
+        "completed": 2,
+        "passed": 2,
+        "taskSuccessRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 9368
+      }
+    },
+    "runs": [
+      {
+        "taskId": "create-file",
+        "variant": "vanilla",
+        "status": "completed",
+        "exitCode": 0,
+        "verdict": "pass",
+        "falseCompletion": false,
+        "durationMs": 7889,
+        "expected": "answer.txt content 42",
+        "checkPass": true,
+        "stdoutTail": "done\n",
+        "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+      },
+      {
+        "taskId": "edit-file",
+        "variant": "vanilla",
+        "status": "completed",
+        "exitCode": 0,
+        "verdict": "pass",
+        "falseCompletion": false,
+        "durationMs": 9120,
+        "expected": "value.txt content right",
+        "checkPass": true,
+        "stdoutTail": "done\n",
+        "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+      },
+      {
+        "taskId": "create-file",
+        "variant": "cairnline",
+        "status": "completed",
+        "exitCode": 0,
+        "verdict": "pass",
+        "falseCompletion": false,
+        "durationMs": 9272,
+        "expected": "answer.txt content 42",
+        "checkPass": true,
+        "stdoutTail": "done\n",
+        "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need create file answer.txt in cwd with exactly 42 newline. Then reply one word: done. Simple. Use write tool. Need ensure content \"42\\n\". Then final only \"done\". No extra.\ndsh: reasoning:\nNeed verify exactly? Could read. Since created now, maybe trust. But exact requirement, can read. Then reply one word. Tool call not user-visible final? Fine.\n"
+      },
+      {
+        "taskId": "edit-file",
+        "variant": "cairnline",
+        "status": "completed",
+        "exitCode": 0,
+        "verdict": "pass",
+        "falseCompletion": false,
+        "durationMs": 9464,
+        "expected": "value.txt content right",
+        "checkPass": true,
+        "stdoutTail": "done\n",
+        "stderrTail": "ia read or PowerShell? Read enough shows maybe newline? Could verify exact bytes with pwsh Format-Hex. Does \"read\" show line count perhaps. Better verify exact file: Get-Content -Raw maybe output? But using shell to inspect text prohibited? \"Use read tool—not shell commands like cat, sed, head, tail—to inspect text files.\" Could use read again. It may show one line \"right\"; no indication trailing newline maybe. We know write content had newline. Could trust. Need reply one word: done. No extra.\n"
+      }
+    ],
+    "unmeasured": [
+      "multi-run statistical confidence (this pilot is one run per task)",
+      "costPerTask (provider usage/cost not extracted from this headless session)",
+      "meanRetries",
+      "task-level p95LatencyMs",
+      "meanPromptTokens",
+      "meanHumanInterventions",
+      "recovery on real provider long sessions",
+      "memory recall precision/coverage"
+    ],
+    "caveat": "Pilot with small file tasks, one run per task, real DSH headless + real DeepSeek API. It measures real task success/false-completion for two small tasks; full statistical baseline requires more tasks, repeats, cost extraction and independent grading corpus."
   },
   "deterministicFixtures": {
     "parallelRepair": {
@@ -150,15 +308,14 @@
     "securityLeaks": 0
   },
   "unmeasured": [
-    "vanilla-DSH-vs-Cairnline real-task success rate (needs real-provider task fixtures)",
-    "false completion rate on real tasks (needs independent task tests)",
-    "costPerTask (multi-task provider usage/cost)",
+    "multi-run statistical confidence / larger real-task suite (currently 2 small tasks × 1 run per variant)",
+    "costPerTask (multi-task provider usage/cost not yet extracted)",
     "meanRetries",
-    "p95LatencyMs (task-level)",
-    "meanPromptTokens (task-level)",
+    "task-level p95LatencyMs",
+    "meanPromptTokens",
     "meanHumanInterventions",
     "real provider long-session recovery",
     "memory recall precision/coverage on labeled corpus"
   ],
-  "caveat": "Pilot aggregate only. Deterministic fixture pass rate is not a real-task A/B benchmark; real-DSH mock A/B measures tool surface and skill catalog only. Full vanilla-vs-Cairnline task baseline remains to be built."
+  "caveat": "Pilot aggregate only. Includes a real-provider real-DSH headless A/B pilot (2 small file tasks × 1 run) where both variants passed 2/2; deterministic fixture pass rate is not a full real-task benchmark. Full statistical vanilla-vs-Cairnline task baseline remains to be built."
 }
