@@ -1,5 +1,7 @@
 # Cairnline (M1 alpha + M1.1 hardening)
 
+> **模型自述（外部不信任）**：本页的状态、验收与“已完成/PASS”结论是我（模型）的第一人称自述，不是独立外部审计结论。外部读者不应直接信任这些自述；请以 git 提交、CI 运行日志、可复现命令及原始报告为准。
+
 Cairnline is the durable mission layer for DeepSeek Harness (DSH). M1 delivers the first working bundle: budget accounting, context-economy helpers, policy guards and a deterministic evaluation harness. Mission Runtime, durable orchestration and container isolation arrive in M2/M3 (see the [design](DESIGN.md) and [ADR-0009](adr/0009-m11-budget-rollup-and-emergency-limits.md)).
 
 **Status: M3 in progress (0.3.0-alpha.0); M2 exit criteria met within declared scope at 0.2.0-alpha.0; M1 was closed as M1.1 usable (0.1.1-alpha.0).** Under [ADR-0010](adr/0010-m1-closure-and-m2-gates.md) the unmet M1 exit items moved to M2 gates. **G1–G4 are now passed within their documented scopes** (ADR-0013/0014/0015): G1 skill-catalog compaction (A; auto top-k future), G2 adaptive calibration mean error ≤3% (A; exact tokenizer future), G3 real A/B baseline + official CNY monetary cost + crash-consistency recovery 3/3 + security denials 4/4, G4 official pricing + `mission:<id>:total` parent account wired through `MissionBudgetCoordinator`, `account.reparented` and `cairnline_mission`. G3 recovery covers ledger/session/mission state rebuilt from JSONL, not a full task checkpoint engine. The next M2 body of work is Mission Runtime (persistent task state machine, evaluator, task-level recovery orchestration).

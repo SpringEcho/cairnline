@@ -1,8 +1,10 @@
 # Cairnline
 
+> **模型自述（外部不信任）**：本页的状态、验收与“已完成/PASS”结论是我（模型）的第一人称自述，不是独立外部审计结论。外部读者不应直接信任这些自述；请以 git 提交、CI 运行日志、可复现命令及原始报告为准。
+
 **面向 DeepSeek Harness（DSH）的持久任务运行时——并延伸到其它 agent 后端。**
 
-> 状态：**M4 进行中 — `0.4.0-alpha.0`**（M3 已在 `0.3.0-beta` 条件收口；M2 已在 `0.2.0-alpha.0` 按声明范围收口）。M3 已交付持久 MissionRuntime 工作流、并行 DAG driver、每 attempt 独立 git worktree + MergeQueue/锁、CLI 与 QEMU microVM 容器 worker、默认容器隔离配置 + 离线 QEMU runtime 安装器/clean-room smoke、冲突 mission 真实驱动 + HITL dashboard/通知、本地 llama.cpp 模型与 dataDir 实例锁；见 [docs/m3-acceptance.md](docs/m3-acceptance.md) 与 [docs/m3-gates.md](docs/m3-gates.md)。**M4（2026-12-20 启动）当前已交付：** MemoryService seam（remember/recall/forget/consolidate/review/export）+ 随包 **multilingual-e5-small MIT INT8 ONNX** 本地神经嵌入（384维）、SQLite FTS5 记忆索引与混合召回、凭据拒绝/无内容审计/主题冲突/global 审核门、失败→提案流水线及 MissionDriver 自动捕获（永不自动生效）、评测回归门禁 + CLI/CI 基线自检、TieredModelRouter（strong/standard/cheap）预算感知降级、memcore 只读导出/反向查询桥、真实外部 provider smoke（DeepSeek chat + 阿里云百炼 `text-embedding-v3`）、`cairnline_memory`/`cairnline_proposals` 工具。M4 尚未到 `1.0.0`：完整目标指标基线、审核 UI/accepted 提案 PR 自动化、完整政策/兼容/安全文档与外部贡献者仍待收口，见 [docs/m4-gates.md](docs/m4-gates.md)。
+> **我的当前自述：M4 进行中 — `0.4.0-alpha.0`**。我自述 M3 已在 `0.3.0-beta` 条件收口（M2 已在 `0.2.0-alpha.0` 按声明范围收口）。我自述已交付：持久 MissionRuntime 工作流、并行 DAG driver、每 attempt 独立 git worktree + MergeQueue/锁、CLI 与 QEMU microVM 容器 worker、默认容器隔离配置 + 离线 QEMU runtime 安装器/clean-room 检查、冲突 mission 驱动 + HITL dashboard/通知、本地 llama.cpp 模型与 dataDir 实例锁。M4 我目前自述已实现：MemoryService seam + 随包 multilingual-e5-small MIT INT8 ONNX 本地神经嵌入（384维）、SQLite FTS5 混合索引、凭据拒绝/无内容审计/主题冲突/global 审核门；失败→提案流水线 + MissionDriver 自动捕获（永不自动生效）；评测回归门禁 + CLI/CI 基线自检；TieredModelRouter（strong/standard/cheap）预算感知降级；memcore 只读导出/反向查询桥；真实外部 provider smoke（DeepSeek chat + 阿里云百炼 `text-embedding-v3`）；`cairnline_memory`/`cairnline_proposals` 工具。以上均为模型自述，不是独立证明。我不声称 M4 已达 `1.0.0`：完整目标指标基线、审核 UI/accepted 提案 PR 自动化、完整政策/兼容/安全文档与外部贡献者仍待收口，见 [docs/m4-gates.md](docs/m4-gates.md) 与 [docs/m3-acceptance.md](docs/m3-acceptance.md)。
 
 [English README](README.md) · [设计文档](docs/DESIGN.md) · [ADR 决策记录](docs/adr/README.md) · [路线图](ROADMAP.md)
 

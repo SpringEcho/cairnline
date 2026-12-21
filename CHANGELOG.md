@@ -1,5 +1,7 @@
 # Changelog
 
+> **模型自述（外部不信任）**：本页的状态、验收与“已完成/PASS”结论是我（模型）的第一人称自述，不是独立外部审计结论。外部读者不应直接信任这些自述；请以 git 提交、CI 运行日志、可复现命令及原始报告为准。
+
 ## 0.4.0-alpha.0 — M4 start
 
 > Current state (2026-12-21): M3 conditionally closed at `0.3.0-beta`; M4 in progress at `0.4.0-alpha.0` (not yet 1.0.0). Delivered: MemoryService, bundled multilingual-e5-small INT8 ONNX neural embeddings, SQLite FTS5 hybrid index, failure→proposal pipeline + MissionDriver capture, regression gate/CLI/CI baseline self-check, TieredModelRouter, memcore read-only export/recall bridge, memory/proposal tools, real DeepSeek chat + Aliyun Bailian embedding smoke. Still open: full target-metric baselines, review UI/accepted-proposal PR automation, complete policy/compat/security docs, 3 external contributors deferred. Historical entries below are slices at their time and may say “pending” for items later completed.
