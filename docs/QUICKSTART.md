@@ -31,6 +31,16 @@ npm run onboard -- --skip-embedding   # memory embedding reports EMBEDDING_MODEL
 
 If Cairnline is installed as a package, the same commands are available as `cairnline onboard` / `cairnline doctor`.
 
+## Offline community bundle (Windows x64)
+
+For offline / clean-machine installs, download `cairnline-community-<version>-win-x64.zip`, extract it and run from the extracted folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile web
+```
+
+The installer runs `npm install -g cairnline-bundle-<version>.tgz` and `cairnline onboard --offline-bundle .\runtime-assets`; no network is needed for runtime assets because QEMU runtime, e5-small embedding model and optional local model are included in the bundle. Build the bundle locally with `npm run release:community`.
+
 ## Check health
 
 ```powershell

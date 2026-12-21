@@ -31,6 +31,16 @@ npm run onboard -- --skip-embedding   # 记忆嵌入会显式报 EMBEDDING_MODEL
 
 若 Cairnline 以包形式安装，也可使用 `cairnline onboard` / `cairnline doctor`。
 
+## 离线社区发行包（Windows x64）
+
+离线/干净机器安装：下载 `cairnline-community-<version>-win-x64.zip`，解压后进入目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile web
+```
+
+安装脚本会执行 `npm install -g cairnline-bundle-<version>.tgz` 和 `cairnline onboard --offline-bundle .\runtime-assets`；运行资产无需联网，因为包内已包含 QEMU runtime、e5-small 嵌入模型和可选本地模型。可用 `npm run release:community` 在本地重新构建发行包。
+
 ## 检查健康状态
 
 ```powershell

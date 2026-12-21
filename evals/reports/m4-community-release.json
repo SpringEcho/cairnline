@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-21T12:35:29.712Z",
+  "kind": "cairnline-community-offline-release-v1",
+  "version": "0.4.0-alpha.0",
+  "platform": "windows-x64",
+  "pass": true,
+  "artifact": {
+    "zipPath": "C:\\Users\\Fancy\\.dsh\\cairnline\\community-dist\\cairnline-community-0.4.0-alpha.0-win-x64.zip",
+    "bytes": 444548882,
+    "sha256": "0ca06011c0017b987e6332bd9d8a6c1765b075c4ce7ae1a24b6e06315b538ea8"
+  },
+  "tarball": "cairnline-bundle-0.4.0-alpha.0.tgz",
+  "runtimeAssets": [
+    "qemu-container",
+    "embedding-model",
+    "local-model"
+  ],
+  "installer": "install.ps1: npm install -g <tgz> + cairnline onboard --offline-bundle runtime-assets"
+}
