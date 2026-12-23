@@ -1,9 +1,7 @@
-name: M4 real-provider benchmark (nightly/manual)
+name: M4 real-provider benchmark (manual; requires DEEPSEEK_API_KEY)
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 18 * * *'
 
 permissions:
   contents: read
