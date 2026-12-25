@@ -62,6 +62,7 @@ export class MissionDriver {
     let retries = 0
     let workerErrors = 0
     let evaluatorErrors = 0
+    let feedbackDeliveries = 0
     const trace = []
     while (steps < maxSteps) {
       const current = this.runtime.getMission(missionId)
@@ -75,12 +76,16 @@ export class MissionDriver {
         ? this.runtime.buildHandoffForTask(ready.id, { missionId })
         : null
       const attempt = this.runtime.claimTask(ready.id, { workerId: worker.id ?? 'worker', sessionId, missionId })
+      // ADR-0093: verifier-driven retry — the previous evaluator's structured
+      // failure (reason + evidence) is delivered to the next attempt.
+      const verificationFeedback = handoff?.failure ?? (handoff?.attemptStatus === 'failed' && handoff?.exitReason ? { attemptId: handoff.fromAttemptId ?? null, reason: handoff.exitReason, evaluationId: null, evidence: [] } : null)
+      if (verificationFeedback) feedbackDeliveries++
       steps++
       workerRuns++
       const startedAt = this.clock()
       let result
       try {
-        result = await worker.run({ missionId, task: structuredClone(ready), attempt: structuredClone(attempt), handoff, runtime: this.runtime, effects: this.effects })
+        result = await worker.run({ missionId, task: structuredClone(ready), attempt: structuredClone(attempt), handoff, verificationFeedback, runtime: this.runtime, effects: this.effects })
       } catch (error) {
         workerErrors++
         const retryable = error?.classification !== 'permanent'
@@ -124,7 +129,7 @@ export class MissionDriver {
     }
     const finalMission = this.runtime.getMission(missionId)
     return {
-      missionId, status: finalMission.status, steps, workerRuns, evaluations, retries, workerErrors, evaluatorErrors,
+      missionId, status: finalMission.status, steps, workerRuns, evaluations, retries, workerErrors, evaluatorErrors, feedbackDeliveries,
       maxStepsReached: steps >= maxSteps && finalMission.status === 'running',
       mission: finalMission, trace,
     }
@@ -150,7 +155,7 @@ export class MissionDriver {
     if (!mission) {
       const error = new Error(`mission not found: ${missionId}`); error.code = 'MISSION_NOT_FOUND'; throw error
     }
-    let steps = 0; let workerRuns = 0; let evaluations = 0; let retries = 0; let workerErrors = 0; let evaluatorErrors = 0; let driverErrors = 0; let maxConcurrent = 0
+    let steps = 0; let workerRuns = 0; let evaluations = 0; let retries = 0; let workerErrors = 0; let evaluatorErrors = 0; let driverErrors = 0; let maxConcurrent = 0; let feedbackDeliveries = 0
     const trace = []
     const active = new Map() // taskId -> promise
     const mergeCandidates = []
@@ -172,12 +177,14 @@ export class MissionDriver {
         trace.push({ taskId: ready.id, driverError: error?.message ?? String(error), code: error?.code })
         return Promise.resolve()
       }
+      const verificationFeedback = handoff?.failure ?? (handoff?.attemptStatus === 'failed' && handoff?.exitReason ? { attemptId: handoff.fromAttemptId ?? null, reason: handoff.exitReason, evaluationId: null, evidence: [] } : null)
+      if (verificationFeedback) feedbackDeliveries++
       const startedAt = this.clock()
       const pipeline = (async () => {
         try {
           let result
           try {
-            result = await worker.run({ missionId, task: structuredClone(ready), attempt: structuredClone(attempt), handoff, runtime: this.runtime, effects: this.effects })
+            result = await worker.run({ missionId, task: structuredClone(ready), attempt: structuredClone(attempt), handoff, verificationFeedback, runtime: this.runtime, effects: this.effects })
           } catch (error) {
             workerErrors++
             const retryable = error?.classification !== 'permanent'
@@ -249,7 +256,7 @@ export class MissionDriver {
     }
     const finalMission = this.runtime.getMission(missionId)
     return {
-      missionId, status: finalMission.status, steps, workerRuns, evaluations, retries, workerErrors, evaluatorErrors, driverErrors,
+      missionId, status: finalMission.status, steps, workerRuns, evaluations, retries, workerErrors, evaluatorErrors, driverErrors, feedbackDeliveries,
       maxConcurrent, concurrency,
       maxStepsReached: steps >= maxSteps && finalMission.status === 'running',
       mergeResults: merge?.results ?? [], mergePending: merge?.pending ?? 0,

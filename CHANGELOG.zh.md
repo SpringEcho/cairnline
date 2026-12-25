@@ -75,6 +75,14 @@
 - **M4 失败 -> 提案流水线（ADR-0069）**：classifyFailure 分类法 + 起草提案（eval-case/skill-draft/policy-rule/context-adjustment），带证据+targetVersion；pending_review 人工接受/拒绝；已接受保持 applied=false；持久化；插件 ctx.cairnlineProposals；测试 3/3。
 - M4 剩余事项记录于 docs/m4-gates.md：神经本地嵌入/FTS5/sqlite-vec/memcore 桥接、回归门禁、自动失败捕获 + 审查 UI、分层模型路由/降级、策略文档/指标基线、3 位外部贡献者。
 
+#### 第四轮：自适应编排路由与验证器驱动重试（2026-12-26 凌晨）
+
+- **自适应编排路由（ADR-0093）**：新增 `src/orchestration/policy.js` 的 `decideOrchestration`，在每次任务入口确定性路由 `single-pass` / `mission` / `best-of-n`：简单与纯记忆提示保持 single-pass（不创建 mission、不付编排税；记忆提示仅标记 `needsMemory`）；长任务/多文件多阶段/长上下文/显式编排请求 → mission；可验证且复杂 → best-of-n（candidates 默认 3，clamp 2–5，可由 budget.maxCandidates 限制）；已有失败尝试且可验证/多文件/长任务 → mission（verifier-guided-retry）；预算封顶可降级 single-pass，显式 `explicit` 优先。`detectLongTask` 移入该模块并由 `auto-pilot.js` 重新导出保持兼容。
+- **AutoPilot v2**：`AutoPilot.observe` 接入路由；single-pass 返回 `{action:'none', routing}` 不建 mission；mission/best-of-n 创建 mission 并在 notice 中输出 `Routing: <mode>`，返回值带 `routing`（best-of-n 含 candidates）。
+- **验证器驱动重试（ADR-0093）**：`buildHandoff` 的 failure 现携带结构化 `evidence`（白名单字段+截断）、`evaluatorId`；`formatHandoff` 渲染 `Verification failure evidence:`；`MissionDriver.runUntilIdle`/`runParallel` 的 `worker.run(input)` 新增 `verificationFeedback`（上次 evaluator 失败证据；worker 失败时回退 exitReason），返回值新增 `feedbackDeliveries`；evaluator pass 后任务 done 不再重试。
+- **验证**：`tests/orchestration-policy.test.js` 7/7、`tests/verifier-retry.test.js` 3/3、`tests/autopilot.test.js` 全过；全量 `node --test` **342/342 pass**；`check.mjs` **198 JS modules**；`eval.mjs` exit 0。
+- **局限**：best-of-n 目前只做路由决策与 candidates 记录，尚未接入实际并行采样/验证器选优执行器；路由为确定性启发式；verificationFeedback 只传最近一次失败；尚未用真实 provider 测 AutoPilot v2/重试的任务级收益。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

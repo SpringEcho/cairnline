@@ -4,6 +4,15 @@
 // The brief is data for the next worker (and optionally a prompt section);
 // it never replaces the durable events.
 
+const EVIDENCE_FIELDS = ['hash', 'note', 'reason', 'message', 'ref', 'category', 'retryable', 'check', 'passed', 'expected', 'actual']
+const compactEvidence = (items) => !Array.isArray(items) ? [] : items.slice(0, 20).map((item) => {
+  if (typeof item === 'string') return item.slice(0, 500)
+  if (!item || typeof item !== 'object') return String(item).slice(0, 500)
+  const out = {}
+  for (const key of EVIDENCE_FIELDS) if (item[key] !== undefined) out[key] = typeof item[key] === 'string' ? item[key].slice(0, 500) : item[key]
+  return out
+})
+
 /** @param {{mission:any, task:any, attempt:any, evaluations?: any[]}} input */
 export function buildHandoff({ mission, task, attempt, evaluations = [] } = {}) {
   if (!mission || !task || !attempt) return null
@@ -25,7 +34,10 @@ export function buildHandoff({ mission, task, attempt, evaluations = [] } = {}) 
     remaining: Array.isArray(h.remaining) ? h.remaining : [],
     decisions: Array.isArray(h.decisions) ? h.decisions : [],
     evidenceRefs: [...new Set(evidenceRefs)],
-    failure: lastEval?.verdict === 'fail' ? { attemptId: lastEval.attemptId, reason: lastEval.reason ?? '', evaluationId: lastEval.evaluationId } : null,
+    // ADR-0093 verifier-driven retry: carry the evaluator's failure evidence
+    // (assertion/test notes, refs, expected/actual) into the next attempt, not
+    // just the free-text reason and opaque hashes.
+    failure: lastEval?.verdict === 'fail' ? { attemptId: lastEval.attemptId, reason: lastEval.reason ?? '', evaluationId: lastEval.evaluationId, evaluatorId: lastEval.evaluatorId ?? null, evidence: compactEvidence(lastEval.evidence) } : null,
     nextSteps: Array.isArray(h.nextSteps) ? h.nextSteps : [],
     pitfalls: Array.isArray(h.pitfalls) ? h.pitfalls : [],
     checkpoint: attempt.checkpoint ?? null,
@@ -51,7 +63,13 @@ export function formatHandoff(handoff) {
   section('Decisions', handoff.decisions)
   section('Next steps', handoff.nextSteps)
   section('Pitfalls', handoff.pitfalls)
-  if (handoff.failure) lines.push(`Previous verification failure: ${handoff.failure.reason || '(no reason recorded)'}`)
+  if (handoff.failure) {
+    lines.push(`Previous verification failure: ${handoff.failure.reason || '(no reason recorded)'}`)
+    if (Array.isArray(handoff.failure.evidence) && handoff.failure.evidence.length) {
+      lines.push('Verification failure evidence:')
+      for (const item of handoff.failure.evidence) lines.push(`- ${typeof item === 'string' ? item : JSON.stringify(item)}`)
+    }
+  }
   if (handoff.evidenceRefs.length) lines.push(`Evidence refs: ${handoff.evidenceRefs.join(', ')}`)
   if (handoff.checkpoint) lines.push(`Checkpoint: ${JSON.stringify(handoff.checkpoint)}`)
   return lines.join('\n')

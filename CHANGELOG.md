@@ -75,6 +75,14 @@
 - **M4 failure -> proposal pipeline (ADR-0069)**: classifyFailure taxonomy + draft proposals (eval-case/skill-draft/policy-rule/context-adjustment) with evidence+targetVersion; pending_review human accept/reject; accepted stays applied=false; persisted; plugin ctx.cairnlineProposals; tests 3/3.
 - M4 remaining documented in docs/m4-gates.md: neural local embedding/FTS5/sqlite-vec/memcore bridge, regression gate, auto failure capture + review UI, tiered model routing/degradation, policy docs/metric baselines, 3 external contributors.
 
+#### Round 4: adaptive orchestration routing and verifier-driven retry (early morning 2026-12-26)
+
+- **Adaptive orchestration routing (ADR-0093)**：新增 `src/orchestration/policy.js` 的 `decideOrchestration`，在每次任务入口确定性路由 `single-pass` / `mission` / `best-of-n`：简单与纯记忆提示保持 single-pass（不创建 mission、不付编排税；记忆提示仅标记 `needsMemory`）；长任务/多文件多阶段/长上下文/显式编排请求 → mission；可验证且复杂 → best-of-n（candidates 默认 3，clamp 2–5，可由 budget.maxCandidates 限制）；已有失败尝试且可验证/多文件/长任务 → mission（verifier-guided-retry）；预算封顶可降级 single-pass，显式 `explicit` 优先。`detectLongTask` 移入该模块并由 `auto-pilot.js` 重新导出保持兼容。
+- **AutoPilot v2**：`AutoPilot.observe` 接入路由；single-pass 返回 `{action:'none', routing}` 不建 mission；mission/best-of-n 创建 mission 并在 notice 中输出 `Routing: <mode>`，返回值带 `routing`（best-of-n 含 candidates）。
+- **Verifier-driven retry (ADR-0093)**：`buildHandoff` 的 failure 现携带结构化 `evidence`（白名单字段+截断）、`evaluatorId`；`formatHandoff` 渲染 `Verification failure evidence:`；`MissionDriver.runUntilIdle`/`runParallel` 的 `worker.run(input)` 新增 `verificationFeedback`（上次 evaluator 失败证据；worker 失败时回退 exitReason），返回值新增 `feedbackDeliveries`；evaluator pass 后任务 done 不再重试。
+- **Verification**:`tests/orchestration-policy.test.js` 7/7、`tests/verifier-retry.test.js` 3/3、`tests/autopilot.test.js` 全过；全量 `node --test` **342/342 pass**；`check.mjs` **198 JS modules**；`eval.mjs` exit 0。
+- **Limitations**:best-of-n 目前只做路由决策与 candidates 记录，尚未接入实际并行采样/验证器选优执行器；路由为确定性启发式；verificationFeedback 只传最近一次失败；尚未用真实 provider 测 AutoPilot v2/重试的任务级收益。
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
