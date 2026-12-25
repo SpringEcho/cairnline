@@ -269,6 +269,8 @@
 
 - **健康审计（2026-12-26 第七十九轮）**：stage5 `--self-test` exit 0（6/6 PASS，离线无真实 provider 数据）；全量 node --test **410/410 pass**；check.mjs **206 JS modules**；eval.mjs exit 0；无代码改动，仅记录最终验证快照。
 
+- **80/80 收口快照（2026-12-26）**：410/410 tests、206 modules、eval exit 0、stage5 self-test 6/6；50+ 轮安全加固后守卫用例 55 条；nightly 调度已接、真实结果待 secret；M4/1.0 外部退出条件（外部贡献者 0/3、独立物理机 clean install、真实 nightly secret）未满足，goal 保持 active。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

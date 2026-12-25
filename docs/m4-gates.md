@@ -379,3 +379,12 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第八十三轮：最终健康审计（无代码改动）
 
 - stage5 `node scripts/m4-stage5-orchestration-ab.mjs --self-test` → exit 0（PASS 6/6，离线、无真实 provider 数据）；全量 `node --test` **410/410 pass**；`check.mjs` **206 JS modules**；`eval.mjs` exit 0。
+
+## 2026-12-26 凌晨第八十四轮（80/80 收口快照）：迭代终点状态
+
+- **验证**：`node --test` **410/410 pass**（0 fail/skipped）；`check.mjs` **206 JS modules**；`eval.mjs` exit 0；stage5 `--self-test` **6/6 PASS**；GitHub Actions push CI windows-latest + ubuntu-latest 双绿。
+- **① Best-of-N**：ADR-0093 自适应路由 + ADR-0094 BestOfNExecutor / MissionDriver.runBestOfN / AutoPilotRunner.runBestOfN / runRouted；含全局最高分选择、checkpoint/handoff 保留、输家 worktree+branch 清理、预算透传、单候选 worktree 创建失败隔离、workerRuns/evaluations/feedbackDeliveries 精确计数、WorktreeManager.remove 路径边界（Windows realpath 大小写/短名修复）、deleteBranch 命名空间限制。
+- **② 真实 p<1 A/B**：六个合成任务均饱和 p=1；repo-bestofn / repo-guard 两个真实仓库级任务完成同预算三臂 A/B（single-pass 0/2；verifier-retry 2/2，+16.7%/+9.4%；best-of-N 无反馈 0/2，≈2.9x/3.0x 成本）并写入报告与非冻结基线；MissionDriver.runBestOfN 真实 provider 验收通过（repo-interval，checkpoint 保留）。
+- **③ 守卫与默认策略**：敏感文件守卫 43/43（凭据存储/环境读取/整体导出/helper 委派/系统凭据/本地 socket/ADS/extraPaths）、shell SSRF 12/12（编码载荷、无 scheme 混淆 IPv4/IPv6/zone/userinfo/--resolve/--connect-to、DB/容器/git 网络客户端）、M4 workflow 回归测试；默认 ask、deny 模式、审计事件与 allow/grant 边界未变。
+- **④ 文档与流程**：ADR-0091/0094/0096 追加、m4-gates、STRONGER、README、policy 文档、CHANGELOG、wiki 每轮同步；nightly benchmark workflow 已接 `schedule cron 17 18 * * *` UTC + `DEEPSEEK_API_KEY` 预检（无 secret 时 stage 全 skipped 且绿色；workflow_dispatch run `51854441117` 已实证）。
+- **仍未满足的 M4/1.0 外部退出条件**：外部贡献者合入 0/3；独立物理机 clean install；真实 nightly 需配置 `DEEPSEEK_API_KEY` secret 产生实际结果；统计显著性/更大任务集/多模型/账单对账等见未完成项。因此 goal 不 complete，保持 active。
