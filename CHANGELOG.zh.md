@@ -247,6 +247,8 @@
 
 - **守卫补充（env --）**：ENV_DUMP_RE 增加 env -- 双横线整体导出（`env --`、`env -- | grep` 命中）；`env -- FOO=bar node app.mjs` 不误报；守卫测试 36/36；全量 node --test **403/403 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（.NET/Ruby/Java 文件 API helper）**：ACCESS_HINT_RE 新增 ReadAllText/ReadAllBytes/WriteAllText/WriteAllBytes、File.read/readlines/open、Files.read；写入 helper 的 ReadAllBytes .aws\credentials、File.read .netrc、Files.readString .env 命中审批；守卫测试 37/37；全量 node --test **404/404 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

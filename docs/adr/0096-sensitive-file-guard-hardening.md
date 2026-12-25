@@ -227,3 +227,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`env --`、`env -- | grep TOKEN` 此前 allow（GNU env 在 `--` 后无命令时仍打印全部环境）。
 - 修复：ENV_DUMP_RE 增加 `env\s+--\s*(?=$|[|&>])`；`env -- FOO=bar node app.mjs`（有命令，设置环境后执行）不误报；`env -0`/`env --null` 的后续分隔符写法也微调为 `(?:\s|$|[|&>])`。
 - 测试：env binary 用例扩展 `env --`、`env -- | grep TOKEN` deny 与 `env -- FOO=bar node app.mjs` allow；守卫测试 36/36。
+
+## 追加 35：.NET ReadAllText/ReadAllBytes、Ruby File.read、Java Files.read helper 读取（2026-12-26）
+
+- ACCESS_HINT_RE 新增 ReadAllText/ReadAllBytes/WriteAllText/WriteAllBytes、File.read/readlines/open、Files.read；写入 helper 中 `[System.IO.File]::ReadAllText('C:\proj\.env')`、`[IO.File]::ReadAllBytes('.aws\credentials')`、`File.read('.netrc')`、`Files.readString(Path.of("/home/a/.env"))` 现在进入 addMentions 并被分类（dotenv/cloud-credentials/netrc）。
+- README 仅提 ReadAllText 不误报。
+- 测试：新增用例；守卫测试 37/37（hardening 33/33 + 原 4/4）。

@@ -403,3 +403,15 @@ test('env binary path/flags whole-environment dumps require approval while env V
   for (const command of ['env NODE_ENV=test node app.mjs', 'env -i node app.mjs', 'env -- FOO=bar node app.mjs', '/usr/bin/env NODE_ENV=test node app.mjs', 'set -euo pipefail']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: '/usr/bin/env' }, callId: 'envbin1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('ReadAllText/Files.read/File.read helper scripts referencing secret files are routed to approval', async () => {
+  const cases = [
+    ['helper.ps1', "[System.IO.File]::ReadAllText('C:\\proj\\.env')\n"],
+    ['helper.ps1', "[IO.File]::ReadAllBytes('.aws\\credentials')\n"],
+    ['helper.rb', "puts File.read('.netrc')\n"],
+    ['Helper.java', "String s = Files.readString(Path.of(\"/home/a/.env\"));\n"],
+  ]
+  for (const [file, content] of cases) { const hits = findSensitiveFileAccess('write', { file_path: file, content }); assert.ok(hits.length >= 1, content) }
+  assert.equal(findSensitiveFileAccess('write', { file_path: 'README.md', content: 'ReadAllText is a .NET API.\n' }).length, 0)
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.ps1', content: cases[0][1] }, callId: 'readall1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'dotenv')
+})

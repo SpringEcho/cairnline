@@ -247,6 +247,8 @@
 
 - **Guard addendum (env --)**: ENV_DUMP_RE adds env -- double-dash whole-env dump (env --, env -- | grep hit); env -- FOO=bar node app.mjs not flagged; guard tests 36/36; full suite 403/403 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (.NET/Ruby/Java file API helpers)**: ACCESS_HINT_RE adds ReadAllText/ReadAllBytes/WriteAllText/WriteAllBytes, File.read/readlines/open, Files.read; helper ReadAllBytes .aws\credentials, File.read .netrc, Files.readString .env hit approval; guard tests 37/37; full suite 404/404 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
