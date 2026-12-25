@@ -142,7 +142,7 @@ test('shell commands that dump the process environment are routed to approval', 
 
 test('reading a secret-looking environment variable via shell is routed to approval', async () => {
   const secretReads = [
-    'echo $env:OPENAI_API_KEY', 'Write-Output $env:GITHUB_TOKEN', 'echo ${DATABASE_PASSWORD}', 'echo %AWS_SECRET_ACCESS_KEY%',
+    'echo $env:OPENAI_API_KEY', 'Write-Output $env:GITHUB_TOKEN', 'echo ${env:OPENAI_API_KEY}', 'echo ${DATABASE_PASSWORD}', 'echo %AWS_SECRET_ACCESS_KEY%',
     'node -e "console.log(process.env.DEEPSEEK_API_KEY)"', "python -c \"import os; print(os.environ['API_TOKEN'])\"",
     'node -e "console.log(process.env[\'STRIPE_SECRET\'])"', "python -c \"import os; print(os.getenv('DB_PASSWORD'))\"",
   ]

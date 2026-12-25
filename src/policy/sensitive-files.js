@@ -109,6 +109,7 @@ const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^
 // LAYOUT does not match KEY, while API_KEY / AWS_SECRET_ACCESS_KEY do.
 const ENV_READ_RES = [
   /\$env:([A-Za-z_][A-Za-z0-9_]*)/gi,
+  /\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/gi,
   /\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g,
   /%([A-Za-z_][A-Za-z0-9_]*)%/g,
   /\b(?:process|Bun|Deno)\.env\.([A-Za-z_][A-Za-z0-9_]*)/g,

@@ -165,6 +165,8 @@
 
 - **BestOfNExecutor losing branch cleanup**: added WorktreeManager.deleteBranch (only cairnline/bon-* namespace, rejects invalid names); BestOfNExecutor deletes losing branches with their worktrees (cleaned records branchDeleted), keeps winner branch, and cleans all candidates in failed rounds. Test asserts loser branch deleted/winner kept; best-of-n + worktree-merge 10/10; full suite 374/374 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum**: ENV_READ_RES adds PowerShell braced `${env:NAME}` reads (e.g. `${env:OPENAI_API_KEY}` hits environment-variables approval; `${env:PATH}` not flagged); guard tests 17/17; full suite 374/374 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

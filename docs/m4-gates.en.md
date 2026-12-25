@@ -168,3 +168,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 31: BestOfNExecutor losing branch cleanup
 
 - Added WorktreeManager.deleteBranch (cairnline/bon-* only); BestOfNExecutor deletes losing branches with worktrees, keeps winner branch, cleans all in failed rounds; test asserts loser branch deleted/winner kept; best-of-n + worktree-merge 10/10; full suite 374/374 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 32: PowerShell ${env:NAME} read coverage
+
+- ENV_READ_RES adds braced ${env:NAME}; guard tests 17/17; full suite 374/374 pass, check 205 modules, eval exit 0.

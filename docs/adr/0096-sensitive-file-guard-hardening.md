@@ -85,3 +85,8 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 问题：Linux 下 `/proc/self/environ`、`/proc/<pid>/environ` 可直接读取进程环境（含 token），绕过环境导出命令守卫。
 - `classifySensitivePath` 新增 `SENSITIVE_ENV_FILES`：`/proc/self/environ`、`/proc/<pid>/environ` 归为 `environment-variables`；`/proc/self/status`、`/proc/self/cmdline` 不命中。`SHELL_TOKEN_RE` 同步加入 `proc/<self|pid|name>/environ`，shell/helper/subagent/message 均识别。
 - 测试：新增 /proc 用例；守卫测试 17/17（hardening 13/13 + 原 4/4）。
+
+## 追加 11：PowerShell 花括号环境变量读取 `$ {env:...}`（2026-12-26）
+
+- `ENV_READ_RES` 新增 `/\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/gi`：PowerShell 合法写法 `${env:OPENAI_API_KEY}` 之前未被 `$env:` 模式匹配，现命中 environment-variables 审批（与 `$env:`、`${NAME}` 一致；`${env:PATH}` 仍不误报）。
+- 测试：secret env read 用命令列表加入 `echo ${env:OPENAI_API_KEY}`；守卫测试 17/17。

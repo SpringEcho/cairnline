@@ -171,3 +171,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第三十一轮：BestOfNExecutor 输家分支清理
 
 - 新增 WorktreeManager.deleteBranch（仅 cairnline/bon-*）；BestOfNExecutor 清理输家 worktree 时同步删除分支，赢家保留，失败轮全部清理；测试断言输家分支删除/赢家保留；best-of-n + worktree-merge 10/10；全量 **374/374 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第三十二轮：PowerShell ${env:NAME} 读取覆盖
+
+- ENV_READ_RES 新增花括号模式 ${env:NAME}；守卫测试 17/17；全量 **374/374 pass**，check 205 modules，eval exit 0。
