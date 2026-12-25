@@ -37,3 +37,9 @@ ADR-0095 的六个合成规范任务（单函数解析器/表达式/CSV/深嵌�
 - 任务基于 Cairnline 自身历史快照（commit `9c4c00c`），隐藏测试即项目真实测试 `tests/best-of-n.test.js`；不是独立第三方 SWE-bench 任务，但包含真实多文件架构、既有接口与真实回归约束。
 - best-of-N 失败是"无反馈 + 相关误差"的表现；如果候选采用更高温度或异构提示/模型，可能减少相关性（未测）。verifier-retry 反馈能覆盖本任务的规范理解偏差，不代表所有任务都可用（需要可行动的失败证据）。
 - 成本为 PriceTable 估算，非账单；tokens 来自 DSH `--json` status/step_end usage（不含 session-title）。
+
+## Mission-level runtime evidence
+
+- verifier-retry arm r1/r2 在 `MissionRuntime`/`MissionDriver.runUntilIdle` 中均为 task completed，`retries=1`、`feedbackDeliveries=1`（第一次失败 evaluation 的 evidence 进入第二次 attempt），model calls=2；最终 verdict pass。
+- single-pass r1/r2 均为单个 worker 调用、最终隐藏测试失败；best-of-N r1/r2 均 `candidatesStarted=3`、全部候选重复同一 stopOnPass/cost-cap 误解。
+- 这些字段保存在 `evals/reports/m4-stage5-repo-bestofn-ab.json` 的 runs 中并在 `.md` 逐 run 表展示，作为 mission-level 真实验收证据。

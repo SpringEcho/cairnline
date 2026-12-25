@@ -61,7 +61,7 @@ export class PolicyEngine {
     this.rules = Array.isArray(options.rules) ? options.rules : []
     this.grants = options.grants ?? null
     this.ssrf = { enabled: true, resolveDns: false, failClosed: false, ...(options.ssrf ?? {}) }
-    this.sensitiveFiles = { enabled: true, mode: 'ask', allow: [], ...(options.sensitiveFiles ?? {}) }
+    this.sensitiveFiles = { enabled: true, mode: 'ask', allow: [], extraPaths: [], ...(options.sensitiveFiles ?? {}) }
     this.auditLog = options.auditLog ?? null
   }
 
@@ -113,7 +113,7 @@ export class PolicyEngine {
     // ADR-0092: credential-like files require explicit approval (default 'ask')
     // before file tools or shell commands touch them.
     if (this.sensitiveFiles.enabled) {
-      const hits = findSensitiveFileAccess(tool, args, { allow: this.sensitiveFiles.allow })
+      const hits = findSensitiveFileAccess(tool, args, { allow: this.sensitiveFiles.allow, extraPaths: this.sensitiveFiles.extraPaths })
       if (hits.length) {
         const first = hits[0]; const mode = this.sensitiveFiles.mode === 'deny' ? 'deny' : 'ask'
         const decision = { decision: mode, ruleId: 'builtin:sensitive-file', reason: `Cairnline sensitive-file guard: ${tool} touches protected credential file ${first.path} (${first.category}); explicit approval required`, category: first.category, ...base }

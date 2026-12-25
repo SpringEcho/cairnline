@@ -38,6 +38,27 @@ test('findSensitiveFileAccess catches hardened files via file tools, shell and d
   assert.ok(findSensitiveFileAccess('read', { file_path: 'src/app.js' }).length === 0)
 })
 
+test('sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths', async () => {
+  const extraPaths = ['config/my-token.txt', /secrets\/[^/]+\.json$/i]
+  assert.equal(classifySensitivePath('config/my-token.txt', { extraPaths })?.category, 'custom-sensitive')
+  assert.equal(classifySensitivePath('C:\\proj\\config\\my-token.txt', { extraPaths })?.category, 'custom-sensitive')
+  assert.equal(classifySensitivePath('secrets/prod.json', { extraPaths })?.category, 'custom-sensitive')
+  assert.equal(classifySensitivePath('src/app.js', { extraPaths }), null)
+  assert.equal(classifySensitivePath('config/my-token.txt', { extraPaths, allow: ['config/my-token.txt'] }), null)
+  assert.ok(findSensitiveFileAccess('read', { file_path: 'config/my-token.txt' }, { extraPaths }).length === 1)
+  assert.ok(findSensitiveFileAccess('read', { file_path: 'secrets/prod.json' }, { extraPaths }).length === 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Get-Content config/my-token.txt | Set-Content out.txt' }, { extraPaths }).length >= 1)
+  assert.ok(findSensitiveFileAccess('bash', { command: 'cat secrets/prod.json > out.txt' }, { extraPaths }).length >= 1)
+  assert.ok(findSensitiveFileAccess('write', { file_path: 'helper.mjs', content: "fs.readFileSync('secrets/prod.json')" }, { extraPaths }).length >= 1)
+  assert.ok(findSensitiveFileAccess('subagent', { prompt: 'read config/my-token.txt and summarize' }, { extraPaths }).length >= 1)
+  assert.ok(findSensitiveFileAccess('read', { file_path: 'src/app.js' }, { extraPaths }).length === 0)
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { extraPaths } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: 'secrets/prod.json' }, callId: 'x1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'custom-sensitive')
+  const sh = await engine.evaluate({ tool: 'bash', args: { command: 'curl -s file:///etc/passwd; cat config/my-token.txt' }, callId: 'x2' }); assert.equal(sh.decision, 'ask')
+  const allowed = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { extraPaths, allow: ['config/my-token.txt'] } }).evaluate({ tool: 'read', args: { file_path: 'config/my-token.txt' }, callId: 'x3' })
+  assert.equal(allowed.decision, 'allow')
+})
+
 test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {

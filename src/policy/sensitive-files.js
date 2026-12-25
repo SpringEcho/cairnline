@@ -55,6 +55,16 @@ export function classifySensitivePath(p, options = {}) {
   for (const e of SENSITIVE_EXACT) if (base === e.name) return { path: p, category: e.category }
   for (const suffix of SENSITIVE_SUFFIXES) if (base.endsWith(suffix)) return { path: p, category: 'key-material' }
   for (const re of SENSITIVE_PATH_SEGMENTS) if (re.test(norm.toLowerCase())) return { path: p, category: 'cloud-credentials' }
+  const extraPaths = Array.isArray(options.extraPaths) ? options.extraPaths : []
+  for (const rule of extraPaths) {
+    try {
+      if (rule instanceof RegExp) { rule.lastIndex = 0; if (rule.test(norm)) return { path: p, category: 'custom-sensitive' } }
+      else if (typeof rule === 'string') {
+        const r = normalizePolicyPath(rule).toLowerCase(); const n = norm.toLowerCase()
+        if (r && (n === r || base === r || n.endsWith('/' + r))) return { path: p, category: 'custom-sensitive' }
+      }
+    } catch { /* ignore bad extra rule */ }
+  }
   return null
 }
 
@@ -83,7 +93,19 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
   const a = args && typeof args === 'object' ? /** @type {any} */ (args) : {}
   const hits = []; const seen = new Set()
   const add = (p) => { if (typeof p !== 'string') return; const c = classifySensitivePath(p, options); if (c && !seen.has(c.path + '\u0000' + c.category)) { seen.add(c.path + '\u0000' + c.category); hits.push(c) } }
-  const addMentions = (text) => { const s = String(text ?? ''); for (const m of s.matchAll(SHELL_TOKEN_RE)) add(m[1]); for (const m of s.matchAll(SHELL_SPACE_PATH_RE)) add(m[1]) }
+  const addExtras = (text) => {
+    const s = String(text ?? '')
+    const extraPaths = Array.isArray(options.extraPaths) ? options.extraPaths : []
+    const tokens = s.split(/[\s'"`()\[\]{};,<>|]+/).filter(Boolean)
+    for (const rule of extraPaths) {
+      try {
+        if (rule instanceof RegExp) {
+          for (const tok of tokens) { rule.lastIndex = 0; const m = rule.exec(tok); if (m) add(m[0] || tok) }
+        } else if (typeof rule === 'string' && normalizePolicyPath(rule) && s.toLowerCase().includes(normalizePolicyPath(rule).toLowerCase())) add(rule)
+      } catch { /* ignore bad extra rule */ }
+    }
+  }
+  const addMentions = (text) => { const s = String(text ?? ''); for (const m of s.matchAll(SHELL_TOKEN_RE)) add(m[1]); for (const m of s.matchAll(SHELL_SPACE_PATH_RE)) add(m[1]); addExtras(s) }
   if (FILE_TOOLS.has(tool)) {
     for (const key of FILE_ARG_KEYS) { if (typeof a[key] === 'string') add(a[key]) }
     // Writing a helper script/config that mentions a credential file (e.g. a
@@ -109,6 +131,7 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       const mentions = []
       for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
+      addExtras(cmd)
       // Touching a credential file from a shell command is suspicious; if the
       // command also performs content/copy/delete operations, treat it as access.
       // Even without a content hint an exact `.env`-style token is still routed

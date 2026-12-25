@@ -533,6 +533,7 @@ export function apply(ctx, rawConfig = {}) {
       enabled: config.policy.sensitiveFilesGuard !== false,
       mode: config.policy.sensitiveFilesMode === 'deny' ? 'deny' : 'ask',
       allow: Array.isArray(config.policy.sensitiveFilesAllow) ? config.policy.sensitiveFilesAllow : [],
+      extraPaths: Array.isArray(config.policy.sensitiveFilesExtraPaths) ? config.policy.sensitiveFilesExtraPaths : [],
     },
     auditLog: new JsonlLog(path.join(dataDir, 'policy', 'events.jsonl')),
   })

@@ -119,6 +119,9 @@
 - Conclusion: on a real verifiable p<1 repo task, verifier-evidence retry is decisive; best-of-N without feedback pays for correlated samples.
 - Verification: stage5 tests 5/5; full suite 355/355 pass; check 204 JS modules; eval exit 0.
 
+- **Sensitive-file guard extraPaths (ADR-0096 addendum)**: `sensitiveFiles.extraPaths` now accepts user literal paths/basenames/suffixes and RegExp, classified as `custom-sensitive` (default ask, allow/deny/enabled respected); recognized across file/shell/helper/subagent/message paths; `src/index.js` maps `policy.sensitiveFilesExtraPaths`. Guard tests 8/8 (new extraPaths case).
+- **Mission-level real evidence**: repo-bestofn canonical report now shows retries/feedbackDeliveries/candidatesStarted per run; both verifier-retry runs have retries=1, feedbackDeliveries=1, calls=2 (task completed); single-pass 0/2, best-of-N 0/2 (candidatesStarted=3). Full suite 356/356 pass; check 204 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
