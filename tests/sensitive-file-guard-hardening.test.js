@@ -99,6 +99,23 @@ test('sensitive guard covers Vault token, MySQL/registry configs and container a
   const allow = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { allow: ['.my.cnf'] } }).evaluate({ tool: 'read', args: { file_path: '.my.cnf' }, callId: 'v3' }); assert.equal(allow.decision, 'allow')
 })
 
+test('Windows NTFS alternate data stream suffixes cannot bypass sensitive classification', async () => {
+  const cases = [
+    ['.env::$DATA', 'dotenv'], ['C:\\proj\\.env::$DATA', 'dotenv'], ['.env:secret', 'dotenv'],
+    ['C:\\proj\\.ssh\\id_rsa::$DATA', 'private-key'], ['C:\\proj\\secrets.pem:stream', 'key-material'],
+    ['.aws\\credentials::$DATA', 'cloud-credentials'],
+  ]
+  for (const [p, category] of cases) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, category, p) }
+  assert.equal(classifySensitivePath('.env.example::$DATA'), null, 'safe example stream stays allowed')
+  assert.equal(classifySensitivePath('src/app.js::$DATA'), null)
+  for (const cmd of ['Get-Content .env::$DATA', 'cat .env:secret', 'type C:\\proj\\.ssh\\id_rsa::$DATA', 'Copy-Item secrets.pem:stream out.txt']) {
+    assert.ok(findSensitiveFileAccess(cmd.startsWith('Get-Content') || cmd.startsWith('type ') || cmd.startsWith('Copy-Item') ? 'pwsh' : 'bash', { command: cmd }).length >= 1, cmd)
+  }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: 'C:\\proj\\.env::$DATA' }, callId: 'ads1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'dotenv')
+  const allow = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { allow: ['.env'] } }).evaluate({ tool: 'read', args: { file_path: '.env::$DATA' }, callId: 'ads2' }); assert.equal(allow.decision, 'allow')
+})
+
 test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {

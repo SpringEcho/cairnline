@@ -48,11 +48,17 @@ export function baseName(p) { const n = normalizePolicyPath(p); const i = n.last
  */
 export function classifySensitivePath(p, options = {}) {
   if (typeof p !== 'string' || !p.trim()) return null
-  const norm = normalizePolicyPath(p); const base = baseName(p)
+  const norm = normalizePolicyPath(p); const rawBase = baseName(p)
+  // Windows NTFS alternate data streams (".env::$DATA", ".env:stream") refer
+  // to the same file; classify on the base name before the ADS separator so a
+  // stream suffix cannot bypass the guard.
+  const base = rawBase.includes(':') ? rawBase.slice(0, rawBase.indexOf(':')) : rawBase
   if (!base) return null
+  const slash = norm.lastIndexOf('/')
+  const classifyNorm = ((slash >= 0 ? norm.slice(0, slash + 1) : '') + base).toLowerCase()
   const allow = Array.isArray(options.allow) ? options.allow : []
   for (const rule of allow) {
-    try { if (rule instanceof RegExp ? rule.test(norm) : typeof rule === 'string' && (norm === normalizePolicyPath(rule) || base === rule.toLowerCase())) return null } catch { /* ignore bad allow rule */ }
+    try { if (rule instanceof RegExp ? rule.test(norm) : typeof rule === 'string' && (norm === normalizePolicyPath(rule) || base === rule.toLowerCase() || rawBase === rule.toLowerCase())) return null } catch { /* ignore bad allow rule */ }
   }
   if (base === '.env' || base === '.envrc' || base.startsWith('.env.') || base.startsWith('.envrc.')) {
     const suffix = base === '.env' || base === '.envrc' ? '' : base.startsWith('.env.') ? base.slice('.env.'.length) : base.slice('.envrc.'.length)
@@ -61,12 +67,12 @@ export function classifySensitivePath(p, options = {}) {
   }
   for (const e of SENSITIVE_EXACT) if (base === e.name) return { path: p, category: e.category }
   for (const suffix of SENSITIVE_SUFFIXES) if (base.endsWith(suffix)) return { path: p, category: 'key-material' }
-  for (const re of SENSITIVE_PATH_SEGMENTS) if (re.test(norm.toLowerCase())) return { path: p, category: 'cloud-credentials' }
-  for (const re of SENSITIVE_CREDENTIAL_STORES) if (re.test(norm.toLowerCase())) return { path: p, category: 'os-credential-store' }
+  for (const re of SENSITIVE_PATH_SEGMENTS) if (re.test(classifyNorm)) return { path: p, category: 'cloud-credentials' }
+  for (const re of SENSITIVE_CREDENTIAL_STORES) if (re.test(classifyNorm)) return { path: p, category: 'os-credential-store' }
   const extraPaths = Array.isArray(options.extraPaths) ? options.extraPaths : []
   for (const rule of extraPaths) {
     try {
-      if (rule instanceof RegExp) { rule.lastIndex = 0; if (rule.test(norm)) return { path: p, category: 'custom-sensitive' } }
+      if (rule instanceof RegExp) { rule.lastIndex = 0; if (rule.test(norm) || rule.test(classifyNorm)) return { path: p, category: 'custom-sensitive' } }
       else if (typeof rule === 'string') {
         const r = normalizePolicyPath(rule).toLowerCase(); const n = norm.toLowerCase()
         if (r && (n === r || base === r || n.endsWith('/' + r))) return { path: p, category: 'custom-sensitive' }
@@ -79,7 +85,7 @@ export function classifySensitivePath(p, options = {}) {
 const FILE_ARG_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'file', 'filename', 'notebook_path']
 const PATCH_KEYS = ['patch', 'input', 'text', 'diff']
 const SHELL_CONTENT_HINTS = /(?:\b(?:cat|type|more|less|head|tail|Get-Content|gc|Select-String|sls|findstr|grep|rg|Copy-Item|copy|cp|Move-Item|mv|Set-Content|Add-Content|Out-File|tee|Expand-Archive|Compress-Archive|tar|zip)\b|ReadAllText|ReadAllBytes|readFile|Get-ChildItem|dir\b|ls\b|\bgci\b)/i
-const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|\.vault-token|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc(?:\.yml)?|\.terraformrc|\.my\.cnf|\.s3cfg|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/](?:credentials|config)|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|\.config[\\/]containers[\\/]auth\.json|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db)))(?=$|[\s'"`),;|&<>])/gi
+const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|\.vault-token|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc(?:\.yml)?|\.terraformrc|\.my\.cnf|\.s3cfg|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/](?:credentials|config)|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|\.config[\\/]containers[\\/]auth\.json|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db))(?::[^\s'"`),;|&<>]*)?)(?=$|[\s'"`),;|&<>])/gi
 // Browser credential stores often live under paths containing spaces
 // ("Login Data", "Key4.db", ...); match the whole quoted/unquoted path token.
 const SHELL_SPACE_PATH_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^'"`<>|;,]*?(?:[\\/]login data|[\\/]logins\.json|[\\/]cookies\.sqlite|[\\/]key4\.db|[\\/]login\.keychain-db))(?=$|[\s'"`),;|&<>])/gi

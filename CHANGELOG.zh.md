@@ -128,6 +128,8 @@
 
 - **编排 pilot 证据基线**：派生摘要 `evals/baselines/m4-orchestration-pilot.json`（kind `m4-orchestration-pilot`，含 source report sha256、三臂指标、finding/caveat；非冻结回归门禁基线）；新增防漂移测试（baseline==canonical report）。stage5 测试 6/6；全量 `node --test` **359/359 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
 
+- **守卫加固追加（Windows NTFS ADS）**：`classifySensitivePath` 按冒号前 basename 分类并修正路径段匹配，`.env::$DATA` / `.env:stream` / `id_rsa::$DATA` / `secrets.pem:stream` / `.aws\credentials::$DATA` 不再绕过；`SHELL_TOKEN_RE` 支持 ADS 后缀；`.env.example::$DATA` 仍放行。守卫测试 11/11；全量 `node --test` **360/360 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

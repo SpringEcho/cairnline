@@ -41,3 +41,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 新增 path segment：`.aws/config`（cloud-credentials）、`.config/containers/auth.json`（cloud-credentials）。
 - `SHELL_TOKEN_RE` 同步覆盖上述路径；helper/subagent/message 委派文本沿用 token 正则。
 - 守卫测试 10/10（hardening 6/6 + 原 4/4）。
+
+## 追加 4：Windows NTFS 备用数据流（ADS）绕过防护（2026-12-26）
+
+- 根因：Windows 允许 `.env::$DATA` / `.env:stream` 读写同一文件；旧分类按 basename 精确匹配会漏掉带冒号后缀的路径。
+- `classifySensitivePath` 现先以冒号前的 basename 分类（并用于 path segment 匹配的 classifyNorm），`.env::$DATA`、`C:\proj\.ssh\id_rsa::$DATA`、`secrets.pem:stream`、`.aws\credentials::$DATA` 均正确归类；`.env.example::$DATA` 仍放行；`allow` 规则仍可覆盖（含 raw base 匹配）。
+- `SHELL_TOKEN_RE` 允许敏感文件 token 后跟 `:...` ADS 后缀，shell/helper/subagent/message 的 `.env::$DATA` 等命令均被识别。
+- 测试：新增 NTFS ADS 用例；守卫测试 11/11（hardening 7/7 + 原 4/4）。
