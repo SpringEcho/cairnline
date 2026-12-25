@@ -79,3 +79,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 问题：`classifySensitivePath` 对 allow 的 RegExp 直接 test，带 `/g` 标志时 lastIndex 会跨调用残留，导致同一规则重复调用结果交替变化；extraPaths RegExp 在 norm 与 classifyNorm 两次 test 之间同样未重置。
 - 修复：每次 allow/extraPaths RegExp test 前重置 `lastIndex = 0`（extraPaths 在 norm/classifyNorm 两次 test 间均重置）；普通源文件/非匹配路径确定性 allow/不误报。
 - 测试：新增 stateful /g RegExp 用例（allow 4 轮 + non-match、extraPaths 4 轮 + non-match）；守卫测试 16/16（hardening 12/12 + 原 4/4）。
+
+## 追加 10：Linux /proc/<pid>/environ 防护（2026-12-26）
+
+- 问题：Linux 下 `/proc/self/environ`、`/proc/<pid>/environ` 可直接读取进程环境（含 token），绕过环境导出命令守卫。
+- `classifySensitivePath` 新增 `SENSITIVE_ENV_FILES`：`/proc/self/environ`、`/proc/<pid>/environ` 归为 `environment-variables`；`/proc/self/status`、`/proc/self/cmdline` 不命中。`SHELL_TOKEN_RE` 同步加入 `proc/<self|pid|name>/environ`，shell/helper/subagent/message 均识别。
+- 测试：新增 /proc 用例；守卫测试 17/17（hardening 13/13 + 原 4/4）。

@@ -157,6 +157,8 @@
 
 - **Guard RegExp state fix**: classifySensitivePath now resets lastIndex before every allow/extraPaths RegExp test (extraPaths resets between norm and classifyNorm tests too), fixing /g regex result drift across calls; new stateful regex test; guard tests 16/16; full suite 372/372 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum (/proc environ)**: classifySensitivePath adds SENSITIVE_ENV_FILES (/proc/self/environ, /proc/<pid>/environ -> environment-variables; status/cmdline not flagged); SHELL_TOKEN_RE covers shell/helper/subagent/message; guard tests 17/17; full suite 373/373 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

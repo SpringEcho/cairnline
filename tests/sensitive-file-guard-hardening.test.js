@@ -211,3 +211,18 @@ test('stateful /g RegExp allow and extraPaths rules stay deterministic across re
     assert.equal(classifySensitivePath('src/app.json', { extraPaths: [extraRe] }), null, 'non-match stays safe ' + i)
   }
 })
+
+test('Linux /proc/<pid>/environ reads are routed to environment-variable approval', async () => {
+  for (const p of ['/proc/self/environ', '/proc/1234/environ', 'proc/1/environ']) {
+    const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'environment-variables', p)
+  }
+  assert.equal(classifySensitivePath('/proc/self/status'), null); assert.equal(classifySensitivePath('/proc/self/cmdline'), null)
+  for (const command of ['cat /proc/self/environ', 'Get-Content /proc/1234/environ', 'strings /proc/self/environ | grep TOKEN']) {
+    const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command)
+  }
+  assert.ok(findSensitiveFileAccess('write', { file_path: 'helper.mjs', content: "import fs from 'node:fs'; fs.readFileSync('/proc/self/environ','utf8')" }).some((h) => h.category === 'environment-variables'))
+  assert.ok(findSensitiveFileAccess('subagent', { prompt: 'cat /proc/self/environ and summarize' }).some((h) => h.category === 'environment-variables'))
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'bash', args: { command: 'cat /proc/self/environ' }, callId: 'proc1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+  const ok = await engine.evaluate({ tool: 'bash', args: { command: 'cat /proc/self/status' }, callId: 'proc2' }); assert.equal(ok.decision, 'allow')
+})
