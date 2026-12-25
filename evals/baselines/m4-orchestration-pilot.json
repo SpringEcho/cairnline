@@ -1,0 +1,53 @@
+{
+  "kind": "m4-orchestration-pilot",
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-25T17:54:49.928Z",
+  "sourceReport": "evals/reports/m4-stage5-repo-bestofn-ab.json",
+  "sourceReportSha256": "1f32cb6f10122044392fc0b1a4501d98d888346441bb1bfadd7df55fb7df794b",
+  "note": "Derived summary of the real-provider repo-bestofn pilot (evidence, not a frozen regression-gate baseline).",
+  "task": {
+    "id": "repo-bestofn",
+    "snapshotCommit": "9c4c00c",
+    "hiddenTests": "tests/best-of-n.test.js",
+    "hiddenTestCount": 5
+  },
+  "repeatsPerArm": 2,
+  "callBudgetCeiling": 3,
+  "arms": {
+    "single-pass": {
+      "passed": 0,
+      "runs": 2,
+      "successRate": 0,
+      "meanModelCalls": 1,
+      "totalTokensIn": 149453,
+      "totalTokensOut": 124232,
+      "totalCostMicros": 741490,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 267467
+    },
+    "verifier-retry": {
+      "passed": 2,
+      "runs": 2,
+      "successRate": 1,
+      "meanModelCalls": 2,
+      "totalTokensIn": 273141,
+      "totalTokensOut": 119627,
+      "totalCostMicros": 865091,
+      "costPerSolvedMicros": 432546,
+      "meanDurationMs": 339543
+    },
+    "best-of-n": {
+      "passed": 0,
+      "runs": 2,
+      "successRate": 0,
+      "meanModelCalls": 3,
+      "totalTokensIn": 520522,
+      "totalTokensOut": 322740,
+      "totalCostMicros": 2150774,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 546701
+    }
+  },
+  "finding": "On a real repo-level p<1 (p=0) verifiable task: single-pass 0/2; verifier-retry 2/2 with retries=1 and feedbackDeliveries=1 per run (+16.7% cost vs single-pass); best-of-N without feedback 0/2 at ~2.9x cost.",
+  "caveat": "Pilot: repo-level real task repo-bestofn (Cairnline snapshot 9c4c00c + ADR-0094 TASK.md; implement BestOfNExecutor + MissionDriver.runBestOfN + AutoPilotRunner.runBestOfN; hidden tests = tests/best-of-n.test.js, 5 tests), 2 repeats/arm, one model/day. single-pass 1 model call; verifier-retry up to 3 sequential attempts with hidden-test failure evidence fed back; best-of-N up to 3 isolated worktree candidates with early stop on pass and no feedback. Verifier is deterministic hidden tests. costMicros is a PriceTable estimate, not billing. Small sample: no statistical-significance claim."
+}

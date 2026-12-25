@@ -126,6 +126,8 @@
 
 - **Guard hardening addendum (token/config files)**: added `.vault-token`, `.yarnrc`, `.terraformrc`, `.my.cnf`, `.s3cfg`, `.aws/config`, `.config/containers/auth.json` classification and shell/helper/subagent delegation detection; guard tests 10/10; full suite 358/358 pass; check 204 JS modules; eval exit 0.
 
+- **Orchestration pilot evidence baseline**: derived summary evals/baselines/m4-orchestration-pilot.json (kind m4-orchestration-pilot; source report sha256, three-arm metrics, finding/caveat; not a frozen regression-gate baseline); new drift test asserts baseline matches canonical report. stage5 tests 6/6; full suite 359/359 pass; check 204 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

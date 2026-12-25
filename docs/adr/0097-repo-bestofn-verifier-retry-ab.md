@@ -43,3 +43,8 @@ ADR-0095 的六个合成规范任务（单函数解析器/表达式/CSV/深嵌�
 - verifier-retry arm r1/r2 在 `MissionRuntime`/`MissionDriver.runUntilIdle` 中均为 task completed，`retries=1`、`feedbackDeliveries=1`（第一次失败 evaluation 的 evidence 进入第二次 attempt），model calls=2；最终 verdict pass。
 - single-pass r1/r2 均为单个 worker 调用、最终隐藏测试失败；best-of-N r1/r2 均 `candidatesStarted=3`、全部候选重复同一 stopOnPass/cost-cap 误解。
 - 这些字段保存在 `evals/reports/m4-stage5-repo-bestofn-ab.json` 的 runs 中并在 `.md` 逐 run 表展示，作为 mission-level 真实验收证据。
+
+## Pilot baseline summary
+
+- 派生摘要写入 `evals/baselines/m4-orchestration-pilot.json`（kind `m4-orchestration-pilot`，含 source report sha256、任务元数据、三臂汇总、finding/caveat）；它**不是**冻结回归门禁基线（不参与 eval gate），仅作为真实编排 A/B 证据基线。
+- `tests/m4-stage5-orchestration-ab.test.js` 新增防漂移测试：baseline 三臂指标必须与 canonical report 完全一致。
