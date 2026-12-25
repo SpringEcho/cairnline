@@ -185,6 +185,8 @@
 
 - **BestOfNExecutor 健壮性修复**：单候选 worktree.create 异常不再让整批 Promise.all reject；捕获为 failed trial（workerError="worktree create failed: ..."，不调用 worker/evaluator），其余候选继续，赢家可正常选中与清理；新增注入失败测试；best-of-n 测试 8/8；全量 node --test **379/379 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（ntds.dit / NTUSER.DAT）**：system-credential 新增 ntds.dit 与 NTUSER.DAT；SHELL_TOKEN_RE 同步；普通 user.dat/docs 不误报；守卫测试 20/20；全量 node --test **380/380 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

@@ -113,3 +113,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - `SENSITIVE_ENV_FILES` 新增 `/proc/<pid>/cmdline`（与 environ 同归 environment-variables）：命令行参数可能包含 API key/密码；`/proc/self/cmdline`、`/proc/1234/cmdline` 命中，`/proc/self/status` 仍不命中。
 - `SHELL_TOKEN_RE` 同步覆盖 shell/helper/subagent/message 的 `/proc/<pid>/cmdline` 读取。
 - 测试：/proc 用例扩展 cmdline；守卫测试 19/19。
+
+## 追加 16：ntds.dit / NTUSER.DAT 防护（2026-12-26）
+
+- `SENSITIVE_SYSTEM_CREDENTIALS` 新增 `ntds.dit`（AD 数据库）与 `ntuser.dat`（用户注册表 hive），category `system-credential`；`src/user.dat`/docs 等普通文件不误报。
+- `SHELL_TOKEN_RE` 同步覆盖 `ntds.dit` / `ntuser.dat` 的 shell/helper/subagent/message 访问。
+- 测试：新增用例；守卫测试 20/20（hardening 16/16 + 原 4/4）。

@@ -252,3 +252,15 @@ test('Windows SAM/SECURITY registry hives are protected as system credentials', 
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   const r = await engine.evaluate({ tool: 'read', args: { file_path: 'C:\\Windows\\System32\\config\\SAM' }, callId: 'sam1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'system-credential')
 })
+
+test('AD database ntds.dit and user registry hive ntuser.dat are protected system credentials', async () => {
+  for (const p of ['C:\\Windows\\NTDS\\ntds.dit', '/var/lib/ldap/ntds.dit', 'C:\\Users\\alice\\NTUSER.DAT', 'users/alice/ntuser.dat']) {
+    const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'system-credential', p)
+  }
+  for (const p of ['src/user.dat', 'README.md', 'docs/ntds-notes.md']) assert.equal(classifySensitivePath(p), null, p)
+  for (const command of ['Copy-Item C:\\Windows\\NTDS\\ntds.dit .\\ntds.dit', 'Get-Content C:\\Users\\alice\\NTUSER.DAT']) {
+    const hits = findSensitiveFileAccess('pwsh', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'system-credential', command)
+  }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: 'C:\\Windows\\NTDS\\ntds.dit' }, callId: 'ntds1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'system-credential')
+})
