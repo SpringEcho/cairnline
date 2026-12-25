@@ -138,6 +138,15 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     }
   }
   const addMentions = (text) => { const s = String(text ?? ''); for (const m of s.matchAll(SHELL_TOKEN_RE)) add(m[1]); for (const m of s.matchAll(SHELL_SPACE_PATH_RE)) add(m[1]); addExtras(s) }
+  const addEnvReads = (text) => {
+    const s = String(text ?? '')
+    for (const re of ENV_READ_RES) {
+      for (const m of s.matchAll(re)) {
+        const name = m[1]; if (!isSecretEnvName(name)) continue
+        const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
+      }
+    }
+  }
   if (FILE_TOOLS.has(tool)) {
     for (const key of FILE_ARG_KEYS) { if (typeof a[key] === 'string') add(a[key]) }
     // Writing a helper script/config that mentions a credential file (e.g. a
@@ -145,7 +154,8 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     // command-string-only guard: route it to approval as well.
     if (tool === 'write' || tool === 'edit' || tool === 'apply_patch') {
       for (const key of ['content', 'new_string', 'newText', 'patch', 'input', 'text']) {
-        const value = a[key]; if (typeof value === 'string' && ACCESS_HINT_RE.test(value)) addMentions(value)
+        const value = a[key]
+        if (typeof value === 'string') { if (ACCESS_HINT_RE.test(value)) addMentions(value); addEnvReads(value) }
       }
     }
     if (tool === 'apply_patch') {
@@ -165,12 +175,7 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       addExtras(cmd)
       if (ENV_DUMP_RE.test(cmd) && !seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) }
-      for (const re of ENV_READ_RES) {
-        for (const m of cmd.matchAll(re)) {
-          const name = m[1]; if (!isSecretEnvName(name)) continue
-          const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
-        }
-      }
+      addEnvReads(cmd)
       // Touching a credential file from a shell command is suspicious; if the
       // command also performs content/copy/delete operations, treat it as access.
       // Even without a content hint an exact `.env`-style token is still routed
@@ -180,8 +185,8 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     }
   } else if (MESSAGE_TOOLS.has(tool)) {
     for (const value of Object.values(a)) {
-      if (typeof value === 'string') addMentions(value)
-      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') addMentions(item)
+      if (typeof value === 'string') { addMentions(value); addEnvReads(value) }
+      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') { addMentions(item); addEnvReads(item) }
     }
   }
   return hits

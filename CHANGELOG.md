@@ -151,6 +151,8 @@
 
 - **Sensitive-file guard addendum (targeted secret env reads)**: ENV_READ_RES detects $env:NAME, ${NAME}, %NAME%, process.env.NAME/Bun.env/Deno.env, process.env[...], os.environ[...], os.environ.get, os.getenv; names split on _ match only TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE tokens (KEYBOARD_LAYOUT, PATH, HOME, USERNAME, NODE_ENV not flagged); guard tests 13/13; full suite 369/369 pass; check 205 JS modules; eval exit 0.
 
+- **Sensitive-file guard addendum (secret env reads in helpers/delegation)**: addEnvReads now covers write/edit/apply_patch content and subagent/send_message/workflow text (previously shell only); helper reading process.env.OPENAI_API_KEY, edit os.environ["API_TOKEN"], subagent reading DEEPSEEK_API_KEY now hit environment-variables approval; README mentioning process.env.NODE_ENV not flagged. Guard tests 14/14; full suite 370/370 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

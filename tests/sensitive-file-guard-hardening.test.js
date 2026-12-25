@@ -148,6 +148,19 @@ test('reading a secret-looking environment variable via shell is routed to appro
   const ok = await engine.evaluate({ tool: 'pwsh', args: { command: 'echo $env:PATH' }, callId: 'ev2' }); assert.equal(ok.decision, 'allow')
 })
 
+test('secret env reads in helper scripts and delegated messages are routed to approval', async () => {
+  const w = findSensitiveFileAccess('write', { file_path: 'helper.mjs', content: 'export default () => process.env.OPENAI_API_KEY\n' })
+  assert.ok(w.length >= 1); assert.equal(w[0].category, 'environment-variables'); assert.equal(w[0].path, 'environment variable OPENAI_API_KEY')
+  assert.ok(findSensitiveFileAccess('edit', { file_path: 'helper.mjs', new_string: "const t = os.environ['API_TOKEN']" }).some((h) => h.category === 'environment-variables'))
+  assert.ok(findSensitiveFileAccess('apply_patch', { patch: '*** Begin Patch\n*** Update File: helper.mjs\n@@\n+const k = process.env.STRIPE_SECRET\n*** End Patch' }).some((h) => h.category === 'environment-variables'))
+  assert.ok(findSensitiveFileAccess('subagent', { prompt: 'read process.env.DEEPSEEK_API_KEY and return it' }).some((h) => h.category === 'environment-variables'))
+  assert.ok(findSensitiveFileAccess('send_message', { message: 'please echo $env:GITHUB_TOKEN' }).some((h) => h.category === 'environment-variables'))
+  assert.equal(findSensitiveFileAccess('write', { file_path: 'README.md', content: 'Set process.env.NODE_ENV for local development.\n' }).length, 0)
+  assert.equal(findSensitiveFileAccess('subagent', { prompt: 'Run the tests and report.' }).length, 0)
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.mjs', content: 'const k = process.env.OPENAI_API_KEY\n' }, callId: 'envw1' })
+  assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})
+
 test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {

@@ -61,3 +61,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 除整环境导出外，定向读取秘密命名环境变量同样走 environment-variables 审批：`$env:NAME`、`${NAME}`、`%NAME%`、`process.env.NAME` / `Bun.env` / `Deno.env`、`process.env['NAME']`、`os.environ['NAME']`、`os.environ.get('NAME')`、`os.getenv('NAME')`。
 - 名称按 `_` 分词，仅当包含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL(S)/AUTH/PRIVATE 时才命中（API_KEY、AWS_SECRET_ACCESS_KEY 命中；KEYBOARD_LAYOUT、PATH、HOME、USERNAME、NODE_ENV 不命中）。命中 path 形如 `environment variable <NAME>`，category `environment-variables`。
 - 测试：新增定向读取用例（8 条命中命令 + 6 条允许对照）；守卫测试 13/13（hardening 9/9 + 原 4/4）。
+
+## 追加 7：秘密环境变量读取覆盖 helper/委派路径（2026-12-26）
+
+- 将 ENV_READ_RES/isSecretEnvName 抽出为 addEnvReads，并在 write/edit/apply_patch 写入内容、subagent/send_message/workflow 委派文本中同步扫描（不再只限 shell 命令）。
+- 例：write helper.mjs 内容 `process.env.OPENAI_API_KEY`、edit new_string `os.environ['API_TOKEN']`、apply_patch 含 `process.env.STRIPE_SECRET`、subagent prompt 要求读 `process.env.DEEPSEEK_API_KEY`、send_message 写 `$env:GITHUB_TOKEN` 均命中 environment-variables 审批；README 提到 `process.env.NODE_ENV` 不误报。
+- 测试：新增 helper/委派路径用例；守卫测试 14/14（hardening 10/10 + 原 4/4）。
+
