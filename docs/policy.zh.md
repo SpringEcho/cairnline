@@ -45,7 +45,7 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 | `browser-credential-store` | Chrome `Login Data`、Firefox `logins.json`、`key4.db`、`cookies.sqlite` |
 | `token-file` | `.vault-token` |
 | `environment-variables` | 导出进程环境的 shell 命令（`printenv`、裸 `env`、`Get-ChildItem/gci/Get-Item Env:`、`[Environment]::GetEnvironmentVariables()`、`export -p`、`declare -x`、裸 `set`）；或定向读取秘密命名环境变量（`$env:NAME`、`${NAME}`、`%NAME%`、`process.env.NAME`、`os.environ[...]`、`os.getenv(...)`，名字含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE） |
-| `system-credential` | `/etc/shadow`、`/etc/gshadow`、`/etc/master.passwd`、`/etc/ssh/ssh_host_*_key`、`/run/secrets/*`、`/var/run/secrets/kubernetes.io/serviceaccount/token` |
+| `system-credential` | `/etc/shadow`、`/etc/gshadow`、`/etc/master.passwd`、`/etc/ssh/ssh_host_*_key`、`/run/secrets/*`、`/var/run/secrets/kubernetes.io/serviceaccount/token`, `C:\\Windows\\System32\\config\\SAM|SECURITY` |
 | `custom-sensitive` | 用户自定义 `policy.sensitiveFilesExtraPaths`（字面路径、basename、路径后缀，或程序化构造时的 RegExp） |
 
 其他行为：
@@ -82,5 +82,5 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 
 - `tests/shell-ssrf-guard.test.js`（8 tests：URL、IPv4/IPv6 混淆、DNS、启发式、编码载荷、编码 PowerShell/解码→解释器、插件接线）
 - `tests/sensitive-file-guard.test.js`（4 tests）
-- `tests/sensitive-file-guard-hardening.test.js`（14 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
+- `tests/sensitive-file-guard-hardening.test.js`（15 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
 - 相关 ADR：[0091](adr/0091-shell-network-ssrf-guard.md)、[0092](adr/0092-sensitive-file-guard.md)、[0096](adr/0096-sensitive-file-guard-hardening.md)

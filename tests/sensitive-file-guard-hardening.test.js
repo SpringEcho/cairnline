@@ -240,3 +240,15 @@ test('system/runtime credential stores (shadow, SSH host keys, docker/k8s secret
   const r = await engine.evaluate({ tool: 'bash', args: { command: 'cat /etc/shadow' }, callId: 'sys1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'system-credential')
   const ok = await engine.evaluate({ tool: 'bash', args: { command: 'cat /etc/passwd' }, callId: 'sys2' }); assert.equal(ok.decision, 'allow')
 })
+
+test('Windows SAM/SECURITY registry hives are protected as system credentials', async () => {
+  for (const p of ['C:\\Windows\\System32\\config\\SAM', 'C:\\Windows\\System32\\config\\SECURITY', 'windows/system32/config/sam']) {
+    const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'system-credential', p)
+  }
+  for (const p of ['C:\\Windows\\System32\\config\\SOFTWARE', 'C:\\Windows\\System32\\config\\SYSTEM', 'C:\\Windows\\System32\\drivers\\etc\\hosts']) assert.equal(classifySensitivePath(p), null, p)
+  for (const command of ['Copy-Item C:\\Windows\\System32\\config\\SAM C:\\temp\\sam', 'Get-Content C:/Windows/System32/config/SECURITY']) {
+    const hits = findSensitiveFileAccess('pwsh', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'system-credential', command)
+  }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: 'C:\\Windows\\System32\\config\\SAM' }, callId: 'sam1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'system-credential')
+})

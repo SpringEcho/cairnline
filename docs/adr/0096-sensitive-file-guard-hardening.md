@@ -96,3 +96,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 新增 `SENSITIVE_SYSTEM_CREDENTIALS`（category `system-credential`）：`/etc/shadow`、`/etc/gshadow`、`/etc/master.passwd`、`/etc/ssh/ssh_host_*_key`、`/run/secrets/*`、`/var/run/secrets/kubernetes.io/serviceaccount/token`；普通 `/etc/passwd`、SSH host 公钥 `*.pub`、普通文件不命中。
 - `SHELL_TOKEN_RE` 同步覆盖 shell/helper/subagent/message 路径。
 - 测试：新增系统/运行时凭据库用例；守卫测试 18/18（hardening 14/14 + 原 4/4）。
+
+## 追加 13：Windows SAM/SECURITY 注册表 hive 文件（2026-12-26）
+
+- `SENSITIVE_SYSTEM_CREDENTIALS` 新增 `windows/system32/config/(sam|security)`（category `system-credential`）；`SOFTWARE`/`SYSTEM` hive 与 drivers/etc/hosts 不命中。
+- `SHELL_TOKEN_RE` 同步覆盖 `windows\system32\config\sam|security`，shell/helper/subagent/message 均识别。
+- 测试：新增 Windows SAM/SECURITY 用例；守卫测试 19/19（hardening 15/15 + 原 4/4）。

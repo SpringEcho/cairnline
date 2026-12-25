@@ -169,6 +169,8 @@
 
 - **Guard addendum (system/runtime credential stores)**: added system-credential for /etc/shadow, /etc/gshadow, /etc/master.passwd, /etc/ssh/ssh_host_*_key, /run/secrets/*, /var/run/secrets/kubernetes.io/serviceaccount/token; SHELL_TOKEN_RE covers shell/helper/subagent/message; /etc/passwd and *.pub not flagged. Guard tests 18/18; full suite 375/375 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum (Windows SAM/SECURITY hives)**: system-credential adds windows/system32/config/(sam|security); SOFTWARE/SYSTEM hives not flagged; SHELL_TOKEN_RE updated; guard tests 19/19; full suite 376/376 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
