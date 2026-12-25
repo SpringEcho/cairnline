@@ -116,6 +116,21 @@ test('Windows NTFS alternate data stream suffixes cannot bypass sensitive classi
   const allow = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { allow: ['.env'] } }).evaluate({ tool: 'read', args: { file_path: '.env::$DATA' }, callId: 'ads2' }); assert.equal(allow.decision, 'allow')
 })
 
+test('shell commands that dump the process environment are routed to approval', async () => {
+  const dumps = ['printenv', 'env | grep TOKEN', 'env', 'Get-ChildItem Env:', 'gci Env:', 'Get-ChildItem -Path Env:', '[Environment]::GetEnvironmentVariables()', 'export -p', 'declare -x', 'set']
+  for (const command of dumps) {
+    const hits = findSensitiveFileAccess('pwsh', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command)
+    assert.ok(findSensitiveFileAccess('bash', { command }).length >= 1, command)
+  }
+  for (const command of ['env NODE_ENV=test node app.mjs', 'set -euo pipefail', 'echo hello', 'node check.mjs', 'Get-ChildItem -Path src:']) {
+    assert.equal(findSensitiveFileAccess('pwsh', { command }).length, 0, command)
+  }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'pwsh', args: { command: 'Get-ChildItem Env:' }, callId: 'env1' }); assert.equal(r.decision, 'ask'); assert.equal(r.ruleId, 'builtin:sensitive-file'); assert.equal(r.category, 'environment-variables')
+  const deny = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { mode: 'deny' } }).evaluate({ tool: 'bash', args: { command: 'env | grep TOKEN' }, callId: 'env2' }); assert.equal(deny.decision, 'deny')
+  const ok = await engine.evaluate({ tool: 'bash', args: { command: 'env NODE_ENV=test node app.mjs' }, callId: 'env3' }); assert.equal(ok.decision, 'allow')
+})
+
 test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {

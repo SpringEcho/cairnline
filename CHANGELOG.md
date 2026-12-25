@@ -145,6 +145,8 @@
 
 - **Security announcement process and compatibility matrix**: SECURITY.md/.zh.md now document GHSA/CVE advisories, affected/fixed versions, 72h/7d/90d coordinated disclosure timeline, announcement channels, and that default policy-guard changes are documented in ADRs/CHANGELOG for review; docs/compatibility.md/.zh.md M4 row updated with orchestration routing/BestOfNExecutor/verifier-retry real A/B and guard hardening status.
 
+- **Sensitive-file guard addendum (environment dump)**: ENV_DUMP_RE routes printenv, bare env, Get-ChildItem/gci/Get-Item Env:, [Environment]::GetEnvironmentVariables(), export -p, declare -x, bare set to builtin:sensitive-file approval (category environment-variables; default ask, deny mode denies); env VAR=... cmd, set -e, echo etc. are not flagged. Guard tests 12/12; full suite 368/368 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

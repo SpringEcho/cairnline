@@ -48,3 +48,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - `classifySensitivePath` 现先以冒号前的 basename 分类（并用于 path segment 匹配的 classifyNorm），`.env::$DATA`、`C:\proj\.ssh\id_rsa::$DATA`、`secrets.pem:stream`、`.aws\credentials::$DATA` 均正确归类；`.env.example::$DATA` 仍放行；`allow` 规则仍可覆盖（含 raw base 匹配）。
 - `SHELL_TOKEN_RE` 允许敏感文件 token 后跟 `:...` ADS 后缀，shell/helper/subagent/message 的 `.env::$DATA` 等命令均被识别。
 - 测试：新增 NTFS ADS 用例；守卫测试 11/11（hardening 7/7 + 原 4/4）。
+
+## 追加 5：进程环境变量导出守卫（2026-12-26）
+
+- 问题：`printenv` / `env` / `Get-ChildItem Env:` / `[Environment]::GetEnvironmentVariables()` / `export -p` / `declare -x` / cmd `set` 可以不经凭据文件直接导出进程环境中的 token/secret。
+- `findSensitiveFileAccess` 对 shell 工具命令新增 `ENV_DUMP_RE` 检测，命中返回 `{path:"process environment", category:"environment-variables"}`，走同一 `builtin:sensitive-file` 审批门（默认 ask / deny 模式 deny / enabled 关闭 allow）。
+- 允许对照：`env NODE_ENV=test node app.mjs`（仅设变量跑命令）、`set -euo pipefail`、`echo hello`、`Get-ChildItem -Path src:` 不被误报。
+- 测试：守卫测试 12/12（hardening 8/8 + 原 4/4）。

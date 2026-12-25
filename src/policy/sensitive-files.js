@@ -95,6 +95,9 @@ const SHELL_TOOLS = new Set(['pwsh', 'powershell', 'bash', 'sh', 'zsh', 'fish', 
 // scripts written then executed, subagent prompts, messages to other agents).
 const MESSAGE_TOOLS = new Set(['subagent', 'subagent_fork', 'send_message', 'workflow'])
 const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Content|Out-File|Select-String|\bcat\b|\btype\b|Copy-Item|\bcopy\b|\bcp\b|\bnode\b|\bimport\b|require\(|\bfs\.|open\(|\.Content\b|StreamReader)/i
+// Dumping the whole process environment can expose tokens/secrets without
+// touching a credential file; route it to the same approval gate.
+const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^|[;|&\n]\s*)(?:gci|dir|ls)\b[^\n]*\bEnv:|\[(?:System\.)?Environment\]::GetEnvironmentVariables\b|\bexport\s+-p\b|\bdeclare\s+-x\b|(?:^|[;|&\n]\s*)(?:env|set)\s*(?:$|[|&>]))/i
 
 /**
  * Inspect a tool call for sensitive-file access. Returns matched targets.
@@ -146,6 +149,7 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       addExtras(cmd)
+      if (ENV_DUMP_RE.test(cmd) && !seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) }
       // Touching a credential file from a shell command is suspicious; if the
       // command also performs content/copy/delete operations, treat it as access.
       // Even without a content hint an exact `.env`-style token is still routed

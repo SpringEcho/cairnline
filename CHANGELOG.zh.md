@@ -145,6 +145,8 @@
 
 - **安全公告流程与兼容矩阵收口**：SECURITY.md/.zh.md 新增「安全公告与发布流程」（GHSA/CVE、受影响/修复版本、披露时间线 72h/7d/90d、公告渠道、策略加固默认变更需 ADR/CHANGELOG 可审查）；docs/compatibility.md/.zh.md M4 行补齐编排路由/BestOfNExecutor/验证器重试真实 A/B 与守卫加固状态。
 
+- **敏感文件守卫追加（环境变量导出）**：新增 `ENV_DUMP_RE`：`printenv`、裸 `env`、`Get-ChildItem/gci/Get-Item Env:`、`[Environment]::GetEnvironmentVariables()`、`export -p`、`declare -x`、裸 `set` 等环境导出命令走 `builtin:sensitive-file` 审批（category `environment-variables`，默认 ask，deny 模式 deny）；`env VAR=... cmd`、`set -e`、`echo` 等不误报。守卫测试 12/12；全量 `node --test` **368/368 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
