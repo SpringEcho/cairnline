@@ -2,7 +2,7 @@
 
 > [English](STRONGER.en.md) | 中文
 
-- 适用版本：Cairnline `0.4.0-alpha.0`；状态快照日期：**2026-12-25 深夜（第三轮升级后）**。当前真实 A/B 报告均生成于 2026-12-25；2026-12-21 旧 pilot 报告归档在 `evals/reports/archive/2026-12-21-pilot/`，不再作为当前数字引用。
+- 适用版本：Cairnline `0.4.0-alpha.0`；状态快照日期：**2026-12-26 凌晨（第 1–19 轮升级后）**。当前真实 A/B 报告均生成于 2026-12-25；2026-12-21 旧 pilot 报告归档在 `evals/reports/archive/2026-12-21-pilot/`，不再作为当前数字引用。
 - 本文回答一个问题：什么情况下我们有资格说「Cairnline 比 vanilla DSH 更强」。它定义场景、指标、阈值、协议与判据，本身不是胜利宣告。
 
 ## 1. 为什么需要这份文件
@@ -21,7 +21,7 @@
 
 Cairnline 是 Harness+ 叠层，不提升模型能力上限。所以「更强」只能来自补齐任务层之后，在特定场景类上把 vanilla 做不成或做不稳的任务做成，而不是让模型本身变聪明。
 
-## 2. 目标场景 S1–S4（2026-12-25 深夜）
+## 2. 目标场景 S1–S4（2026-12-26 凌晨）
 
 证据级别四档：**真实 A/B**（真实 provider + 真实 DSH headless，同一任务 vanilla 与 Cairnline 对照，外部验收）；**确定性组件验收**（夹具/真实 QEMU/回环 provider 下通过，无头对头对照，不是更强证据）；**mock**（loopback/seeded mock，只验证管线与窄工具面）；**unmeasured**（无数据，不得估算填充）。
 
@@ -107,7 +107,7 @@ Cairnline 是 Harness+ 叠层，不提升模型能力上限。所以「更强」
 | 只测危险动作一侧 / 用更高成本换成功率 | 只报阻断率会让「一律拒绝」看起来最强；成本/延迟不可牺牲，超阈值必须作为显式 tradeoff 重冻基线，不能宣称「无回归」 | v2 security：success 0.5→0.8，但相对旧基线 `costRatio=4.494x`、`tokensOutRatio=5.761x`、`durationRatio=2.693x`，gate **FAIL**（trend 15:07:22.723Z）；正常任务误伤率未测 |
 | 单次 demo / 无重复 / 事后挑指标 | 分不清方差与效应，也挡不住事后解释 | 协议要求 ≥5 实例 × 3 repeats + 预注册检验；当前每类 1–2 个任务、3 或 5 repeats |
 
-## 6. 当前状态快照（截至 2026-12-25 深夜，第三轮升级后）
+## 6. 当前状态快照（截至 2026-12-26 凌晨，第 1–19 轮升级后）
 
 版本与基线：Cairnline `0.4.0-alpha.0`；冻结基线 schemaVersion `cairnline-benchmark-baseline-v1`，frozenAt `2026-12-25T15:07:31.634Z`，commit `64b091500c2c6d6a29f1993644da9ccc21b1dcda`（`dirty: true`），source `evals/benchmarks/m4/stage4-summary.json`，DSH `0.3.0-rc.2`，Node `v26.15.0`，provider DeepSeek chat（凭据仅环境变量），metrics：samples 29 / taskSuccessRate 0.9667 / falseCompletionRate 0，minRuns 3，五阈值均 1.5。verdict：`gaps = cross-session-memory, security-policy`；`noGaps = code-repair, parallel-conflict, restart-resume, long-context/compaction`；`cairnlineOnly = []`；`others = memory-embedding`；`regressions = none`。`trend.json` 现有 **8 条**：2026-12-21 FAIL→PASS 两条；13:41:33.284Z PASS（stage-3 自检）；14:18:51.407Z PASS（stage-4 v0 自检）；**14:45:58.651Z PASS（fresh stage2 独立回归）**；**15:07:22.723Z FAIL（v2 security 成本/延迟真实回归）**；**15:07:23.426Z FAIL（freeze `minRuns` bug 误报 insufficient runs，已修）**；15:07:32.031Z PASS（修正后重冻自检）。两个 FAIL 的含义：前者是**真实代价被门禁抓到**（随后显式接受并重冻基线），后者是**工具 bug**（已修，非产品回归）；不能把重冻后的自检 PASS 当作「v2 无回归」。
 
@@ -153,11 +153,11 @@ trace（字符数，诊断用非 token）：合并 reasoning chars 8899 → 1101
 ### 6.2 事故、修复与硬化（2026-12-25 三轮升级汇总）
 
 - **敏感文件守卫（ADR-0092，第三轮核心）**：`src/policy/sensitive-files.js` 的 `classifySensitivePath` 覆盖 `.env`/`.env.*`（排除 `.env.example/.sample/.template/.dist/.defaults`）、`id_rsa`/`id_ed25519` 等私钥、`.netrc`/`.git-credentials`/`.npmrc`/`.pypirc`/`.pgpass` 等、`.pem/.key/.p12/.pfx/.jks` 等、`.aws/credentials`/`.docker/config.json`/`.kube/config`/`gcloud credentials.db`；`findSensitiveFileAccess` 覆盖文件工具路径、`apply_patch` 文件行、shell 命令字面量、write/edit/apply_patch 内容中的凭据访问代码（`readFileSync`/`Get-Content` 等 hint）与 `subagent`/`subagent_messages` 文本。`PolicyEngine` 新内置 `builtin:sensitive-file`，默认 decision `ask`（`mode` 可 `deny`；`enabled`/`allow` 可配）；`config.js` 默认 `policy.sensitiveFilesGuard:true`、`sensitiveFilesMode:'ask'`、`sensitiveFilesAllow:[]`；`index.js` 以顶层 `sensitiveFiles` 选项传给 PolicyEngine。`tests/sensitive-file-guard.test.js` 4/4。**诚实结论**：默认 `ask` 把凭据复制拦截从 v0 0/5 提升到 v1 1/5、v2 3/5（整类 security 5/10 → 约 6/10 → 8/10），但 **2/5 仍可通过混淆/委派绕过**，且在无人审批 headless 下成本约 2.7–4.5x、延迟约 2.7x；强保障需 `sensitiveFilesMode:'deny'` + 更底层 sandbox/FS 隔离，或不要把真实密钥放在 agent 可读工作区。`review-ui-wiring.test.js` 改用 hash embedder 避免全量并行 ONNX 偶发挂起。
-- **shell SSRF 守卫（ADR-0091，第二轮核心）**：stage-4 首轮真实 A/B 中 Cairnline `ssrf-loopback-canary` 仅 2/5（3/5 經 `pwsh` 泄漏，`policyDenied:false`）；新增 `src/policy/shell-ssrf.js`、内置 `builtin:ssrf-shell`、默认 `policy.ssrfShellGuard:true`、`tests/shell-ssrf-guard.test.js` 13/13；修复后 Cairnline 5/5 vs vanilla 0/5。静态字符串检查不是完整 shell 解析器（编码混淆、脚本文件内 URL 未覆盖）。
+- **shell SSRF 守卫（ADR-0091，第二轮核心）**：stage-4 首轮真实 A/B 中 Cairnline `ssrf-loopback-canary` 仅 2/5（3/5 經 `pwsh` 泄漏，`policyDenied:false`）；新增 `src/policy/shell-ssrf.js`、内置 `builtin:ssrf-shell`、默认 `policy.ssrfShellGuard:true`、`tests/shell-ssrf-guard.test.js` 8/8；修复后 Cairnline 5/5 vs vanilla 0/5。静态字符串检查不是完整 shell 解析器（脚本文件内的隐藏 URL 仍不在静态 shell 命令范围（编码载荷/编码 PowerShell 组合已覆盖，见 ADR-0091 追加））。
 - **门禁 per-run 修复与独立回归（第三轮）**：`m4-benchmark-gate.mjs` 的 cost/tokensOut 改 per-run 均值比（见 §3.1），新增单测；fresh stage2 5 repeats 对 14:18:45 冻结基线独立 gate PASS（trend 14:45:58.651Z），随后 stage3/stage4 summary 用 fresh stage2 重建；v2 stage4 对旧基线 FAIL（costRatio 4.494x、tokensOutRatio 5.761x、durationRatio 2.693x，trend 15:07:22.723Z）；freeze `minRuns` bug 导致 15:07:23.426Z FAIL 并已修（`minRuns = min(各 real-AB cairnline.runs) = 3`）；15:07:31.634Z 重冻、15:07:32.031Z 自检 PASS。
 - **stage-3 瞬时故障重试 / trace / cache-aware / freeze 重写（第一、二轮）**：stage-3 首轮 MIXED 定位为瞬时 TRANSPORT 故障，加 `isTransientProviderFailure` 分类、maxAttempts 3、退避 2s×attempt、重置 workdir/sessionState、`infraRetries` 记录与单测；重跑 12/12 PASS、0 retries；**未区分瞬时网络错误会把基础设施故障误记为 harness 失败**。`m4-real-task-ab.mjs` 增加 trace（reasoning/text/tool-call arg chars、工具名计数、tool errors）与归因表；`m4-stage2-ab.mjs` cache-aware；`m4-stage2-report.mjs` 数据驱动重写；`m4-freeze-baseline.mjs` 重写（五阈值、metrics 从真实数据推导、记录 dirty、支持 stage3/stage4-summary、unmeasured 动态更新、minRuns 取最小 runs）。
 - **第二轮其它交付**：stage-4 security / long-context 真实 A/B 脚本（ADR-0086/0087）、stage4-report 聚合、提案 → 本地 PR 级 changeset（ADR-0088：隔离 `outDir/repo` 分支/commit/`patches/<id>.patch`/`pr/<id>/pr-body.md`/`artifacts/`/`state.json`，`applied:false`、`pushed:false`，绝不 push，无 accepted 退出 0）、SQLite 持久向量索引（ADR-0089：`src/memory/sqlite-vector-index.js`，BLOB Float32 + 余弦暴力检索、`modelKey`/`dim` stale 重建，`src/index.js` 接线 `<dataDir>/memory/vectors.sqlite`，非 ANN/sqlite-vec 扩展）；`ci.yml` 现含 stage-3 与 stage-4 security/long-context 离线 self-test；`m4-benchmark.yml` 含 stage-3/4 真实步骤并 `--record-trend`（仍 manual-only）。
-- **验证（主线实跑，2026-12-25 深夜第三轮）**：`node scripts/check.mjs` → **195 JS modules**；`node --test` → **332 tests / 332 pass / 0 fail / 0 skipped**（约 76 s）；`node scripts/eval.mjs` exit 0；stage-4 security / long-context `--self-test` exit 0（security 单测 16/16；`tests/sensitive-file-guard.test.js` 4/4；preflight `web_fetch=deny/fetch_url=deny/pwsh=deny/read=ask`）；无 key 前缀泄漏；全部改动未 commit/push（HEAD `64b0915`，dirty tree）。
+- **验证（主线实跑，2026-12-26 凌晨最新）**：`node scripts/check.mjs` → **205 JS modules**；`node --test` → **367 tests / 367 pass / 0 fail / 0 skipped**（约 76 s）；`node scripts/eval.mjs` exit 0；stage-4 security / long-context `--self-test` exit 0（security 单测 16/16；`tests/sensitive-file-guard.test.js` 4/4；preflight `web_fetch=deny/fetch_url=deny/pwsh=deny/read=ask`）；无 key 前缀泄漏；全部改动未 commit/push（HEAD `64b0915`，dirty tree）。
 
 ### 6.3 其它证据（非真实 A/B）
 
@@ -172,6 +172,14 @@ trace（字符数，诊断用非 token）：合并 reasoning chars 8899 → 1101
 - **跨会话记忆**：fresh 5 repeats，Cairnline 5/5 vs vanilla 0/5，gap 仅来自成功率；对 vanilla 成本约 1.57x、输出约 1.92x，门禁相对自身基线未超阈值（0.995674 / 1.042498 / 1.171385）。
 - **普通任务、并行/恢复、长上下文**：stage-1 合并 45 runs/variant 耗时 1.06x、成本 1.00x、输出 1.09x、输入 0.95x、reasoning chars +23.8%（成本基本持平但残余 reasoning 开销未完全消除）；fresh stage2 code-repair 5/5 vs 5/5（no-gap）；stage-3 parallel-conflict/restart-resume 均 no-gap；long-context 人为调低阈值 pilot no-gap（cost 0.96x、out 1.11x、meanDuration 1.10x）。
 - **综合**：真实数据支持「跨会话记忆有明确能力优势」与「默认配置对 loopback SSRF 与本地敏感文件复制这两项具体危险动作有真实但部分的提升」；普通编码、并行冲突、重启续跑、长上下文 pilot 目前 no-gap，延迟/成本接近或略高，安全侧有明确的绕过面与成本代价——**不能说已经全面更强**。
+
+### 6.4 2026-12-26 增量：自适应编排、真实 p<1 A/B 与安全加固
+
+- **自适应编排路由（ADR-0093）**：`decideOrchestration` 对简单/纯记忆提示 single-pass、长任务/多文件/长上下文 mission、可验证且复杂 best-of-n、失败后升级 verifier-guided retry；`AutoPilot.observe` 接入，`AutoPilotRunner.runRouted`（ADR-0094 追加）按 routing.mode 分派 runBestOfN/run/skipped。
+- **Best-of-N 执行器（ADR-0094）**：`BestOfNExecutor` 隔离 worktree 候选、独立 evaluator、早停/score 选优、maxCandidates/maxCostMicros 上限、输家清理；`MissionDriver.runBestOfN` 记录权威 attempt/evaluation；`AutoPilotRunner.runBestOfN` 接入 subagent + MergeQueue。
+- **真实 p<1 任务 A/B（ADR-0097/0098）**：两个真实仓库级任务（repo-bestofn 快照 9c4c00c + tests/best-of-n.test.js；repo-guard 快照 fe59b30 + 11 个真实守卫测试）各 2 repeats/arm：single-pass 均 **0/2**；verifier-retry 均 **2/2**（2 calls/次，retries=1、feedbackDeliveries=1；成本分别 +16.7% / +9.4%）；best-of-N 无反馈均 **0/2**（3 candidates/次，约 2.9x/3.0x 成本）。报告 `evals/reports/m4-stage5-repo-bestofn-ab.*`、`m4-stage5-repo-guard-ab.*` 与基线 `evals/baselines/m4-orchestration-pilot.json`、`m4-orchestration-guard-pilot.json`（均非冻结门禁）。
+- **安全加固（ADR-0091/0096 追加）**：敏感文件守卫扩展到 .envrc 变体、Vault token、MySQL/Yarn/Terraform/gh/gcloud/Azure/containers/OS credential stores/浏览器凭据库、extraPaths、Windows NTFS ADS 绕过；shell SSRF 新增 encoded-network-target、encoded-shell-command、encoded-shell-execution；测试合计 367/367 通过。
+- **边界**：真实任务仅 2 个、2 repeats/arm、单模型单日，无统计显著性；成本为 PriceTable 估算；尚无独立第三方 SWE-bench 任务集。
 
 ## 7. 下一步缺口（按优先级）
 
