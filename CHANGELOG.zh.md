@@ -183,6 +183,8 @@
 
 - **BestOfN 预算接线测试**：新增 MissionDriver.runBestOfN 集成用例（candidates:3 + budget.maxCandidates:1 + concurrency:2 → 只启动 1 候选、selected index0、pass、runtime evaluations=1）；best-of-n 测试 7/7；全量 node --test **378/378 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **BestOfNExecutor 健壮性修复**：单候选 worktree.create 异常不再让整批 Promise.all reject；捕获为 failed trial（workerError="worktree create failed: ..."，不调用 worker/evaluator），其余候选继续，赢家可正常选中与清理；新增注入失败测试；best-of-n 测试 8/8；全量 node --test **379/379 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

@@ -65,16 +65,16 @@ export class BestOfNExecutor {
     const runCandidate = async (index) => {
       const candidateNo = index + 1
       const attemptId = this.idFactory ? String(this.idFactory(candidateNo)) : `${task.id}-bon-${runTag}-${candidateNo}`
-      let wt = null
+      let wt = null; let worktreeCreateError = null
       let started = this.clock()
       if (worktrees) {
-        wt = worktrees.create({ taskId: task.id, attemptId, baseRef, branch: `cairnline/bon-${attemptId}` })
+        try { wt = worktrees.create({ taskId: task.id, attemptId, baseRef, branch: `cairnline/bon-${attemptId}` }) } catch (error) { wt = null; worktreeCreateError = error?.message ?? String(error) }
       }
       const attempt = { id: attemptId, epoch: 1, taskId: task.id, missionId, status: 'candidate', candidateIndex: index, candidateTotal: totalCandidates }
       const verificationFeedback = handoff?.failure ?? null
       const input = { missionId, task: structuredClone(task), attempt, candidate: { index, number: candidateNo, total: totalCandidates }, cwd: wt?.path, worktreePath: wt?.path ?? null, branch: wt?.branch ?? null, handoff, verificationFeedback, runtime: this.runtime, effects: this.runtime?.effects }
-      let result = null; let workerError = null
-      try { result = await worker.run(input) } catch (error) { workerError = error?.message ?? String(error) }
+      let result = null; let workerError = worktreeCreateError ? `worktree create failed: ${worktreeCreateError}` : null
+      if (!workerError) { try { result = await worker.run(input) } catch (error) { workerError = error?.message ?? String(error) } }
       let committed = null; let output = null
       if (wt) {
         if (!workerError) {

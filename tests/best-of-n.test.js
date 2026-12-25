@@ -132,3 +132,17 @@ test('MissionDriver.runBestOfN honors budget.maxCandidates and records the winni
   assert.equal(res.candidateRuns, 1); assert.equal(res.candidatesStarted, 1); assert.equal(res.selected.index, 0); assert.equal(res.passing, true); assert.equal(res.status, 'completed')
   assert.deepEqual(calls, [0], 'only one candidate launched under budget.maxCandidates=1'); assert.equal(rt.listEvaluations('m-bon-budget').length, 1)
 })
+
+test('BestOfNExecutor: one candidate worktree creation failure becomes a failed trial instead of crashing the round', async (t) => {
+  const { repo } = makeRepo(t); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(tempDir(t), 'wt') })
+  const realCreate = worktrees.create.bind(worktrees); let creates = 0
+  worktrees.create = (spec) => { creates++; if (creates === 2) throw new Error('simulated worktree create failure'); return realCreate(spec) }
+  const seen = []
+  const worker = { id: 'w', run: async (input) => { seen.push(input.candidate.index); fs.writeFileSync(path.join(input.cwd, `c-${input.candidate.index}.txt`), 'ok\n'); return { output: { n: input.candidate.index } } } }
+  const evaluator = { id: 'ev', evaluate: () => ({ verdict: 'pass', reason: 'ok', evidence: [{ hash: 'h' }], score: 1 }) }
+  const r = await new BestOfNExecutor().run({ task: { id: 't-create-fail', goal: 'g' }, worker, evaluator, candidates: 2, concurrency: 2, worktrees, stopOnPass: true })
+  assert.equal(r.candidatesStarted, 2); assert.equal(r.passing, true); assert.equal(r.selected.index, 0)
+  const failed = r.trials.find((x) => x.index === 1); assert.ok(failed); assert.equal(failed.verdict, 'fail'); assert.match(failed.workerError, /worktree create failed: simulated worktree create failure/)
+  assert.deepEqual(seen, [0], 'worker only runs for the candidate whose worktree was created')
+  assert.equal(r.passing, true); assert.ok(fs.existsSync(r.selected.worktreePath))
+})

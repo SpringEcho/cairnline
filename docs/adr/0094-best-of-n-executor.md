@@ -102,3 +102,9 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 ## 追加：MissionDriver.runBestOfN 预算接线测试（2026-12-26）
 
 - 新增集成测试：`candidates:3`、`budget:{maxCandidates:1}`、`concurrency:2` → MissionDriver.runBestOfN 只启动 1 个候选（calls=[0]）、selected.index=0、passing=true、status=completed、runtime evaluations=1；验证预算上限从 driver options → BestOfNExecutor 的端到端透传。best-of-n 测试 7/7。
+
+## 追加：单候选 worktree 创建失败的隔离处理（2026-12-26）
+
+- 问题：`BestOfNExecutor` 中某个候选的 `worktrees.create` 抛错会让整批 `Promise.all` reject、整个 best-of-N 轮失败，并可能遗留其他候选的 worktree。
+- 修复：runCandidate 内捕获 worktree 创建异常，记录 `workerError = "worktree create failed: ..."`，不调用该候选的 worker/evaluator，仍生成一个 failed trial（其余候选继续）；既有 pass 候选可正常选中并清理输家。
+- 测试：注入 worktrees.create 第 2 次调用抛错（candidates=2, concurrency=2）→ workers 只看到 candidate0、passed=true、selected index0、index1 trial workerError 包含 worktree create failed；best-of-n 测试 8/8。

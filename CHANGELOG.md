@@ -183,6 +183,8 @@
 
 - **BestOfN budget wiring test**: new MissionDriver.runBestOfN integration test (candidates:3 + budget.maxCandidates:1 + concurrency:2 -> only one candidate launched, selected index0, pass, runtime evaluations=1); best-of-n tests 7/7; full suite 378/378 pass; check 205 JS modules; eval exit 0.
 
+- **BestOfNExecutor resilience fix**: a single candidate worktree.create error no longer rejects the whole batch Promise.all; it becomes a failed trial (workerError="worktree create failed: ...", worker/evaluator skipped), other candidates continue and winner is selected/cleaned normally; new injected-failure test; best-of-n tests 8/8; full suite 379/379 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
