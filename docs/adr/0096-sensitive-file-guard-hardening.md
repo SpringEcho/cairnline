@@ -178,3 +178,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`Get-Content Env:\OPENAI_API_KEY`、`Get-Content -Path Env:\DEEPSEEK_API_KEY`、`type Env:/GITHUB_TOKEN`、`gc Env:\AWS_SECRET_ACCESS_KEY`、`Get-Content "Env:\DB_PASSWORD"` 此前不被 `$env:`/`${}`/`%NAME%` 规则覆盖，返回 allow。
 - 修复：addEnvReads 新增 `/\bEnv:[\\/]?([A-Za-z_][A-Za-z0-9_]*)\b/gi`，按 isSecretEnvName 过滤；非秘密 `Env:\PATH`、`Env:/USERPROFILE` 不命中。覆盖 shell/write/edit/apply_patch 内容/subagent/send_message/workflow。
 - 测试：新增 PowerShell Env: drive 用例（5 deny + 3 allow）；守卫测试 29/29（hardening 25/25 + 原 4/4）。
+
+## 追加 27：PowerShell Environment::GetEnvironmentVariable 与 bash `${!NAME}` 间接读取（2026-12-26）
+
+- 绕过面：`[Environment]::GetEnvironmentVariable('OPENAI_API_KEY')`、`[System.Environment]::GetEnvironmentVariable("DEEPSEEK_API_KEY", 'User')`、`echo ${!OPENAI_API_KEY}`、`printf %s "${!GITHUB_TOKEN}"` 此前返回 allow。
+- 修复：ENV_READ_RES 新增 `GetEnvironmentVariable('NAME')` 与 `\${!NAME}` 模式，按 isSecretEnvName 过滤；`GetEnvironmentVariable('PATH')`、`echo ${!PATH}` 不误报；覆盖 shell/write/edit/apply_patch/subagent/send_message/workflow。
+- 测试：新增用例（4 deny + 2 allow）；守卫测试 30/30（hardening 26/26 + 原 4/4）。

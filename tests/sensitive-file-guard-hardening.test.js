@@ -349,3 +349,15 @@ test('PowerShell Env: provider drive secret variable reads require approval', as
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   const r = await engine.evaluate({ tool: 'pwsh', args: { command: 'Get-Content Env:\\OPENAI_API_KEY' }, callId: 'envdrive1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('PowerShell Environment::GetEnvironmentVariable and bash indirect env secret reads require approval', async () => {
+  const denied = [
+    ['pwsh', "[Environment]::GetEnvironmentVariable('OPENAI_API_KEY')"],
+    ['pwsh', "[System.Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'User')"],
+    ['bash', 'echo ${!OPENAI_API_KEY}'],
+    ['bash', 'printf %s "${!GITHUB_TOKEN}"'],
+  ]
+  for (const [tool, command] of denied) { const hits = findSensitiveFileAccess(tool, { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  for (const [tool, command] of [['pwsh', "[Environment]::GetEnvironmentVariable('PATH')"], ['bash', 'echo ${!PATH}']]) { const hits = findSensitiveFileAccess(tool, { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'pwsh', args: { command: "[Environment]::GetEnvironmentVariable('OPENAI_API_KEY')" }, callId: 'envapi1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})

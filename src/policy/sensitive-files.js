@@ -136,6 +136,8 @@ const ENV_READ_RES = [
   /\bos\.environ(?:\.get)?\s*\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g,
   /\bos\.getenv\s*\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g,
   /\bos\.environ\[\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\]/g,
+  /\bGetEnvironmentVariable\s*\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]/gi,
+  /\$\{!([A-Za-z_][A-Za-z0-9_]*)\}/g,
 ]
 const SECRET_ENV_TOKENS = new Set(['TOKEN', 'SECRET', 'KEY', 'APIKEY', 'PASSWORD', 'PASSWD', 'CREDENTIAL', 'CREDENTIALS', 'AUTH', 'PRIVATE'])
 const isSecretEnvName = (name) => String(name).toUpperCase().split('_').some((part) => SECRET_ENV_TOKENS.has(part))

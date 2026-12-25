@@ -229,6 +229,8 @@
 
 - **Guard fix (PowerShell Env: drive)**: addEnvReads adds Env:\NAME / Env:/NAME targeted secret reads; Get-Content Env:\OPENAI_API_KEY, gc Env:\AWS_SECRET_ACCESS_KEY etc hit environment-variables; Env:\PATH not flagged; guard tests 29/29; full suite 395/395 pass; check 206 JS modules; eval exit 0.
 
+- **Guard fix (Environment API / bash indirect expansion)**: ENV_READ_RES adds GetEnvironmentVariable(NAME) and ${!NAME}; [Environment]::GetEnvironmentVariable('OPENAI_API_KEY'), echo ${!OPENAI_API_KEY} hit environment-variables; PATH not flagged; guard tests 30/30; full suite 396/396 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

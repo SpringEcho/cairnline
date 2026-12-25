@@ -229,6 +229,8 @@
 
 - **守卫修复（PowerShell Env: drive）**：addEnvReads 新增 Env:\NAME / Env:/NAME 定向读取秘密变量；`Get-Content Env:\OPENAI_API_KEY`、`gc Env:\AWS_SECRET_ACCESS_KEY` 等命中 environment-variables；`Env:\PATH` 不误报；守卫测试 29/29；全量 node --test **395/395 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫修复（Environment API / bash 间接展开）**：ENV_READ_RES 新增 GetEnvironmentVariable(NAME) 与 ${!NAME}；`[Environment]::GetEnvironmentVariable('OPENAI_API_KEY')`、`echo ${!OPENAI_API_KEY}` 命中 environment-variables；PATH 不误报；守卫测试 30/30；全量 node --test **396/396 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
