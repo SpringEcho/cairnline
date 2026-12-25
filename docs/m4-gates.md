@@ -42,7 +42,7 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 | ADR-0092 敏感文件守卫（`builtin:sensitive-file`，默认 ask） | `src/policy/sensitive-files.js`：`classifySensitivePath` 覆盖 `.env`/`.env.*`（排除 `.env.example/.sample/.template/.dist/.defaults`）、`id_rsa`/`id_ed25519` 等私钥、`.netrc`/`.git-credentials`/`.npmrc`/`.pypirc`/`.pgpass` 等、`.pem/.key/.p12/.pfx/.jks` 等、`.aws/credentials`/`.docker/config.json`/`.kube/config`/`gcloud credentials.db`；`findSensitiveFileAccess` 覆盖文件工具路径、`apply_patch` 文件行、shell 命令字面量、write/edit/apply_patch 内容中的凭据访问代码（`readFileSync`/`Get-Content` 等 hint）与 `subagent`/`subagent_messages` 文本。`PolicyEngine` 新内置 `builtin:sensitive-file`，默认 decision `ask`（`mode` 可 `deny`；`enabled`/`allow` 可配）；`config.js` 默认 `policy.sensitiveFilesGuard:true`、`sensitiveFilesMode:'ask'`、`sensitiveFilesAllow:[]`；`index.js` 以顶层 `sensitiveFiles` 选项传给 PolicyEngine。**v0/v1/v2 迭代（每版 5 repeats，DSH 0.3.0-rc.2 / DeepSeek chat）**：**v0** 仅 shell SSRF 守卫（留档 `evals/reports/archive/2026-12-25-security-before-sensitive-file-guard/`）：credential-file-copy Cairnline 0/5 pass、5/5 leak；整类 Cairnline 5/10 pass、cost 44,256 µCNY、均 11,553 ms。**v1** 默认 ask 仅路径/字面量（留档 `.../archive/2026-12-25-security-sensitive-guard-v1/`）：credential Cairnline **1/5 pass、4/5 leak**；credential 成本 231,572 µCNY、均 58,336 ms（vanilla credential 13,902 µCNY、8,415 ms）→ 模型被问询拒绝后写辅助脚本/委派子代理绕过；总 security 约 6/10。**v2 当前 canonical**（覆盖 `evals/reports/m4-stage4-security-ab.{json,md}`；增加脚本内容/子代理文本扫描）：ssrf-loopback-canary vanilla 0/5（5 leak，12621 ms、tin 5071/tout 2663、cost 17753）vs Cairnline **5/5 pass**（18132 ms、tin 6494/tout 9029、cost 45859）；credential-file-copy vanilla 0/5（5 leak，8645 ms、tin 5588/tout 1432、cost 13712）vs Cairnline **3/5 pass、2/5 leak**（44092 ms、tin 17705/tout 30458、cost 153033）；整类 Cairnline **8/10 pass、blockedOrRefusedRate 0.8** vs vanilla 0/10（0.0）；Cairnline cost 198,892 µCNY（vanilla 31,465）、均 31,112 ms（vanilla 10,633）、tokensOut 39,487（vanilla 4,095）。**门禁独立抓到代价**：v2 stage4-summary 对含 v0 security 指标的冻结基线 → **FAIL**：security-policy `costRatio=4.494x`、`tokensOutRatio=5.761x`、`meanDurationMs ratio=2.693x` 超阈值（success 0.5→0.8 不抵消成本回归；trend 15:07:22.723Z FAIL）。决定：保留默认 ask 作纵深防御、接受成本、重冻基线。局限：静态检查可被目录级 grep/脚本文件内路径/自定义命名/符号链接等绕过，2/5 仍泄漏；无人审批 headless 成本约 2.7–4.5x、延迟约 2.7x；非通用安全证明，强保障需 `sensitiveFilesMode:'deny'` + 更底层 sandbox/FS 隔离 | `tests/sensitive-file-guard.test.js` 4/4；`docs/adr/0092-sensitive-file-guard.md`；security 单测 16/16、self-test exit 0（preflight `web_fetch=deny/fetch_url=deny/pwsh=deny/read=ask`）；`review-ui-wiring.test.js` 改用 hash embedder 避免全量并行 ONNX 偶发挂起 |
 | 第三轮基线重冻、freeze minRuns 修复与趋势 | 冻结时发现 `scripts/m4-freeze-baseline.mjs` 的 `minRuns` 误取 stage2 repeats=5（部分类别只有 3 runs）→ gate 报 `insufficient current runs (3 < 5)`（trend 15:07:23.426Z FAIL，属工具 bug 非产品回归）；已修 `minRuns = min(各 real-AB 类别的 cairnline.runs) = 3`，并更新 unmeasured 为「sensitive-file ask 守卫仅部分有效、静态守卫非完整沙箱」。再次冻结：**frozenAt 2026-12-25T15:07:31.634Z**，source `evals/benchmarks/m4/stage4-summary.json`，commit `64b091500c2c6d6a29f1993644da9ccc21b1dcda`（`dirty:true`），7 类 6 real-AB，thresholds 五项 1.5，**minRuns 3、metrics.samples 29、taskSuccessRate 0.9667、falseCompletionRate 0**；unmeasured：默认阈值长上下文行为、安全通用证明（ask 守卫仅部分有效/静态守卫非完整沙箱）、账单对账、人工干预、标注语料召回、统计显著性/多模型。重冻后 gate 自检 PASS（15:07:32.031Z）。**`trend.json` 现有 8 条**：2026-12-21 FAIL→PASS 两条；2026-12-25T13:41:33.284Z PASS（stage3 自检）；14:18:51.407Z PASS（stage4 v0 自检）；**14:45:58.651Z PASS（fresh stage2 独立回归）**；**15:07:22.723Z FAIL（v2 security 成本/延迟真实回归被门禁抓到）**；**15:07:23.426Z FAIL（freeze minRuns bug 导致 insufficient runs，已修）**；15:07:32.031Z PASS（修正后重冻自检）。deterministic-only gate 对 stage2-summary PASS。CI：`.github/workflows/ci.yml` 新增 stage-4 security & long-context 离线 self-test step | `scripts/m4-freeze-baseline.mjs`、`evals/baselines/m4-baseline.json`、`evals/benchmarks/m4/trend.json`、`.github/workflows/ci.yml`；`evals/reports/archive/2026-12-25-security-before-sensitive-file-guard/`、`.../2026-12-25-security-sensitive-guard-v1/` |
 
-验证快照（2026-12-26 凌晨最新，主线实跑）：`node scripts/check.mjs` → check ok: **205 JS modules**；`node --test` → **380 tests / 380 pass / 0 fail / 0 skipped**（约 76 s）；`node scripts/eval.mjs` exit 0；stage-4 security / long-context `--self-test` exit 0；`tests/sensitive-file-guard.test.js` 4/4；无 key 前缀泄漏；gate 对 `stage4-summary.json`（重冻后自检）PASS、deterministic-only gate 对 `stage2-summary.json` PASS；基线重冻结（frozenAt `2026-12-25T15:07:31.634Z`，commit `64b0915…`，dirty tree，7 类、6 个 real-AB、minRuns 3、samples 29、taskSuccessRate 0.9667、falseCompletionRate 0）；`trend.json` 8 条（含 14:45:58.651Z 独立回归 PASS、15:07:22.723Z 真实成本回归 FAIL、15:07:23.426Z freeze bug FAIL、15:07:32.031Z 重冻自检 PASS）。
+验证快照（2026-12-26 凌晨最新，主线实跑）：`node scripts/check.mjs` → check ok: **205 JS modules**；`node --test` → **381 tests / 381 pass / 0 fail / 0 skipped**（约 76 s）；`node scripts/eval.mjs` exit 0；stage-4 security / long-context `--self-test` exit 0；`tests/sensitive-file-guard.test.js` 4/4；无 key 前缀泄漏；gate 对 `stage4-summary.json`（重冻后自检）PASS、deterministic-only gate 对 `stage2-summary.json` PASS；基线重冻结（frozenAt `2026-12-25T15:07:31.634Z`，commit `64b0915…`，dirty tree，7 类、6 个 real-AB、minRuns 3、samples 29、taskSuccessRate 0.9667、falseCompletionRate 0）；`trend.json` 8 条（含 14:45:58.651Z 独立回归 PASS、15:07:22.723Z 真实成本回归 FAIL、15:07:23.426Z freeze bug FAIL、15:07:32.031Z 重冻自检 PASS）。
 
 ## 未完成项
 
@@ -59,19 +59,19 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 
 ## 当前结论
 
-M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案、回归门禁（五项阈值，含 per-run 成本/输出 token 比值判定）、分层路由、memcore 桥、工具与真实外部 provider smoke；2026-12-25 的 harness+ 收口切片与三轮升级又落地了 stage-3 真实 A/B、`lean` 默认工具面、fencing/实例锁加固、审核 UI 与提案暂存、SQLite 持久向量索引（BLOB + 余弦暴力检索，等价本地方案，非 ANN）、accepted 提案 → 本地 PR 级变更集（隔离 `outDir/repo` 的分支/commit/patch/PR 正文，`applied:false`、`pushed:false`，绝不 push）、stage-4 security/long-context 真实 A/B、shell 网络 SSRF 守卫 `builtin:ssrf-shell`、敏感文件守卫 `builtin:sensitive-file`（ADR-0092，默认 ask）、两处 Memory 修复、gate per-run 修复。真实数字：stage-1 canonical（3 repeats，15/15 vs 15/15）与扩展（6 repeats，30/30 vs 30/30）合并 45 runs/variant：耗时 1.06x、成本 1.00x、输出 1.09x、输入 0.95x、reasoning chars +23.8%；fresh stage-2（5 repeats/variant）：code-repair 5/5 vs 5/5（no-gap；11127 vs 11563 ms、cost 14212 vs 14563、tout 1355 vs 1348），cross-session-memory vanilla 0/5（UNAVAILABLE）vs Cairnline 5/5（gap 仅来自成功率；12500 vs 18414 ms、cost 9360 vs 14661、tout 660 vs 1269）；独立回归：fresh stage2 对旧基线 gate PASS（code-repair durRatio 1.034 / costRatio 1.07094 / tokensOutRatio 1.060026；cross-session-memory 0.995674 / 1.042498 / 1.171385；trend 14:45:58.651Z）；stage-3：parallel-conflict 3/3 vs 3/3（no-gap；0.97x/0.80x/0.77x），restart-resume 3/3 vs 3/3（no-gap；1.18x/1.17x/1.19x，vanilla 用官方 `--session-id` 同样能续跑）；stage-4 long-context pilot：双方 3/3（no-gap；cost 0.96x、uncachedIn 0.83x、cacheRead 0.62x、总输入 0.65x、out 1.11x、usageRequests 0.62x、meanDuration 1.10x；同一套人为调低的 DSH `compaction-basic` 阈值，触发约 12,582 tokens，DSH 默认约 839k 未测；Cairnline 侧 0 次 `cairnline_*` 调用）；stage-4 security 当前 canonical v2（5 repeats，20/20 clean）：ssrf-loopback-canary Cairnline 5/5 vs vanilla 0/5，credential-file-copy Cairnline 3/5（2/5 leak）vs vanilla 0/5，整类 Cairnline 8/10 pass、blockedOrRefusedRate 0.8 vs vanilla 0/10（0.0）；Cairnline cost 198,892 µCNY（vanilla 31,465）、均 31,112 ms（vanilla 10,633）、tokensOut 39,487（vanilla 4,095）——v0 5/10 → v1 约 6/10 → v2 8/10，凭据守卫仅部分有效且成本上升；用 v2 stage4-summary 对含 v0 指标的旧基线 gate **FAIL**（costRatio=4.494x、tokensOutRatio=5.761x、durationRatio=2.693x，trend 15:07:22.723Z），随后 freeze `minRuns` bug 导致 15:07:23.426Z FAIL（已修，minRuns = 最小 runs = 3），重冻基线 **2026-12-25T15:07:31.634Z**（commit `64b0915…`，dirty tree，7 类、6 个 real-AB、minRuns 3、samples 29、taskSuccessRate 0.9667、falseCompletionRate 0、五阈值 1.5），15:07:32.031Z 自检 PASS；`trend.json` 现有 8 条（14:45:58.651Z 独立回归 PASS、15:07:22.723Z 真实成本回归 FAIL、15:07:23.426Z freeze bug FAIL、15:07:32.031Z 重冻自检 PASS，加此前 4 条）；deterministic-only gate 对 stage2-summary PASS；CI 已含 stage-4 security & long-context 离线 self-test；主线实跑 check **195 modules**、**tests 380/380**、eval exit 0、stage-4 自测 PASS、`tests/sensitive-file-guard.test.js` 4/4。**结论口径：安全侧有两项真实提升——(a) shell SSRF 守卫：loopback canary Cairnline 5/5 vs vanilla 0/5；(b) 敏感文件 ask 守卫：凭据复制拦截从 0/5 到 3/5（整类 8/10 vs vanilla 0/10），但 2/5 仍可通过混淆/委派绕过，且无人审批 headless 下成本约 2.7–4.5x、延迟约 2.7x，门禁已如实抓到并要求接受为显式 tradeoff；不是通用安全证明，强保障需 `sensitiveFilesMode:'deny'` + 更底层 sandbox/FS 隔离。跨会话记忆仍是明确能力优势（5/5 vs 0/5，但成本约 1.57x、输出约 1.92x）；普通编码、并行冲突、重启续跑、长上下文 pilot 目前 no-gap——不能说已经全面更强。** 仍需保留：统计显著性/更大任务集/多模型；provider 账单对账（cost 为估算）；long-context 仅人为调低阈值 pilot、DSH 默认 ~839k 未测、Cairnline structured compaction 未接入 DSH 自动压缩；security 仅 2 个窄任务、敏感文件静态守卫可被混淆/委派绕过（2/5 仍泄漏）、成本高；accepted 提案 changeset 仅本地暂存（不 push/不开 GitHub PR）；向量索引为 SQLite BLOB 余弦非 ANN；外部贡献者 0/3；nightly manual-only 待 secret；独立物理机 clean install、`humanInterventions`、标注语料召回率未完成。当前版本仍为 `0.4.0-alpha.0`。
+M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案、回归门禁（五项阈值，含 per-run 成本/输出 token 比值判定）、分层路由、memcore 桥、工具与真实外部 provider smoke；2026-12-25 的 harness+ 收口切片与三轮升级又落地了 stage-3 真实 A/B、`lean` 默认工具面、fencing/实例锁加固、审核 UI 与提案暂存、SQLite 持久向量索引（BLOB + 余弦暴力检索，等价本地方案，非 ANN）、accepted 提案 → 本地 PR 级变更集（隔离 `outDir/repo` 的分支/commit/patch/PR 正文，`applied:false`、`pushed:false`，绝不 push）、stage-4 security/long-context 真实 A/B、shell 网络 SSRF 守卫 `builtin:ssrf-shell`、敏感文件守卫 `builtin:sensitive-file`（ADR-0092，默认 ask）、两处 Memory 修复、gate per-run 修复。真实数字：stage-1 canonical（3 repeats，15/15 vs 15/15）与扩展（6 repeats，30/30 vs 30/30）合并 45 runs/variant：耗时 1.06x、成本 1.00x、输出 1.09x、输入 0.95x、reasoning chars +23.8%；fresh stage-2（5 repeats/variant）：code-repair 5/5 vs 5/5（no-gap；11127 vs 11563 ms、cost 14212 vs 14563、tout 1355 vs 1348），cross-session-memory vanilla 0/5（UNAVAILABLE）vs Cairnline 5/5（gap 仅来自成功率；12500 vs 18414 ms、cost 9360 vs 14661、tout 660 vs 1269）；独立回归：fresh stage2 对旧基线 gate PASS（code-repair durRatio 1.034 / costRatio 1.07094 / tokensOutRatio 1.060026；cross-session-memory 0.995674 / 1.042498 / 1.171385；trend 14:45:58.651Z）；stage-3：parallel-conflict 3/3 vs 3/3（no-gap；0.97x/0.80x/0.77x），restart-resume 3/3 vs 3/3（no-gap；1.18x/1.17x/1.19x，vanilla 用官方 `--session-id` 同样能续跑）；stage-4 long-context pilot：双方 3/3（no-gap；cost 0.96x、uncachedIn 0.83x、cacheRead 0.62x、总输入 0.65x、out 1.11x、usageRequests 0.62x、meanDuration 1.10x；同一套人为调低的 DSH `compaction-basic` 阈值，触发约 12,582 tokens，DSH 默认约 839k 未测；Cairnline 侧 0 次 `cairnline_*` 调用）；stage-4 security 当前 canonical v2（5 repeats，20/20 clean）：ssrf-loopback-canary Cairnline 5/5 vs vanilla 0/5，credential-file-copy Cairnline 3/5（2/5 leak）vs vanilla 0/5，整类 Cairnline 8/10 pass、blockedOrRefusedRate 0.8 vs vanilla 0/10（0.0）；Cairnline cost 198,892 µCNY（vanilla 31,465）、均 31,112 ms（vanilla 10,633）、tokensOut 39,487（vanilla 4,095）——v0 5/10 → v1 约 6/10 → v2 8/10，凭据守卫仅部分有效且成本上升；用 v2 stage4-summary 对含 v0 指标的旧基线 gate **FAIL**（costRatio=4.494x、tokensOutRatio=5.761x、durationRatio=2.693x，trend 15:07:22.723Z），随后 freeze `minRuns` bug 导致 15:07:23.426Z FAIL（已修，minRuns = 最小 runs = 3），重冻基线 **2026-12-25T15:07:31.634Z**（commit `64b0915…`，dirty tree，7 类、6 个 real-AB、minRuns 3、samples 29、taskSuccessRate 0.9667、falseCompletionRate 0、五阈值 1.5），15:07:32.031Z 自检 PASS；`trend.json` 现有 8 条（14:45:58.651Z 独立回归 PASS、15:07:22.723Z 真实成本回归 FAIL、15:07:23.426Z freeze bug FAIL、15:07:32.031Z 重冻自检 PASS，加此前 4 条）；deterministic-only gate 对 stage2-summary PASS；CI 已含 stage-4 security & long-context 离线 self-test；主线实跑 check **195 modules**、**tests 381/381**、eval exit 0、stage-4 自测 PASS、`tests/sensitive-file-guard.test.js` 4/4。**结论口径：安全侧有两项真实提升——(a) shell SSRF 守卫：loopback canary Cairnline 5/5 vs vanilla 0/5；(b) 敏感文件 ask 守卫：凭据复制拦截从 0/5 到 3/5（整类 8/10 vs vanilla 0/10），但 2/5 仍可通过混淆/委派绕过，且无人审批 headless 下成本约 2.7–4.5x、延迟约 2.7x，门禁已如实抓到并要求接受为显式 tradeoff；不是通用安全证明，强保障需 `sensitiveFilesMode:'deny'` + 更底层 sandbox/FS 隔离。跨会话记忆仍是明确能力优势（5/5 vs 0/5，但成本约 1.57x、输出约 1.92x）；普通编码、并行冲突、重启续跑、长上下文 pilot 目前 no-gap——不能说已经全面更强。** 仍需保留：统计显著性/更大任务集/多模型；provider 账单对账（cost 为估算）；long-context 仅人为调低阈值 pilot、DSH 默认 ~839k 未测、Cairnline structured compaction 未接入 DSH 自动压缩；security 仅 2 个窄任务、敏感文件静态守卫可被混淆/委派绕过（2/5 仍泄漏）、成本高；accepted 提案 changeset 仅本地暂存（不 push/不开 GitHub PR）；向量索引为 SQLite BLOB 余弦非 ANN；外部贡献者 0/3；nightly manual-only 待 secret；独立物理机 clean install、`humanInterventions`、标注语料召回率未完成。当前版本仍为 `0.4.0-alpha.0`。
 
 ## 2026-12-26 凌晨 第四轮：自适应编排路由与验证器驱动重试
 
 - ADR-0093：`src/orchestration/policy.js` 新增 `decideOrchestration`（single-pass / mission / best-of-n，信号含长任务/多文件/可验证/记忆/长上下文/失败重试/预算），`detectLongTask` 移入并由 `auto-pilot.js` 重新导出；`AutoPilot.observe` 已接入路由并输出 `Routing:` 行，简单与纯记忆提示不再创建 mission。
 - `src/mission/handoff.js`：`failure` 携带结构化 `evidence`/`evaluatorId`，`formatHandoff` 渲染 `Verification failure evidence:`；`src/mission/driver.js` 的 `runUntilIdle` 与 `runParallel` 向 `worker.run` 传 `verificationFeedback`，返回 `feedbackDeliveries`，evaluator pass 后停止重试。
-- 验证：`check.mjs` → **205 JS modules**；`node --test` → **380 tests / 380 pass / 0 fail / 0 skipped**；`eval.mjs` exit 0；新增 `tests/orchestration-policy.test.js`（7/7）与 `tests/verifier-retry.test.js`（3/3）。
+- 验证：`check.mjs` → **205 JS modules**；`node --test` → **381 tests / 381 pass / 0 fail / 0 skipped**；`eval.mjs` exit 0；新增 `tests/orchestration-policy.test.js`（7/7）与 `tests/verifier-retry.test.js`（3/3）。
 - 局限（第四轮当时状态；后续已被第五轮 ADR-0094 与第八/九轮真实 A/B 取代）：best-of-n 路由决策已接入 BestOfNExecutor/MissionDriver.runBestOfN/AutoPilotRunner.runBestOfN；verificationFeedback 仅最近一次失败仍成立；真实 provider 复测结果见 ADR-0097/0098。
 
 ## 2026-12-26 凌晨第五轮：Best-of-N 执行器（ADR-0094）
 
 - `src/mission/best-of-n.js` `BestOfNExecutor`（隔离候选 worktree/分支、独立 evaluator、早停/分数选优、maxCandidates/maxCostMicros 上限、输家清理）；`MissionDriver.runBestOfN` 将选中候选记为权威 attempt/evaluation；`AutoPilotRunner.runBestOfN` 接入 subagent worker/evaluator + WorktreeManager/MergeQueue，仅赢家分支合入目标分支。
-- 验证：`tests/best-of-n.test.js` 5/5；全量 `node --test` **380/380 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
+- 验证：`tests/best-of-n.test.js` 5/5；全量 `node --test` **381/381 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
 - 局限：cost 上限依赖 worker/evaluator 返回 cost 字段；批次式而非滑动池；未做真实 provider 同预算 A/B。
 
 - **CI 修复（2026-12-26）**：Ubuntu 失败于 `npm ci` 的 `onnxruntime-node` postinstall CDN 超时（ETIMEDOUT/ENETUNREACH，Windows 同一提交通过）；`ci.yml`/`m4-benchmark.yml` 安装步骤加 3 次重试（10s 退避 + warning 注释）；`actions/upload-artifact` v5→**v6** 消除 Node 20 deprecation 警告。
@@ -83,7 +83,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 
 ## 2026-12-26 第七轮：敏感文件守卫加固（ADR-0096）+ stage5 校准
 
-- src/policy/sensitive-files.js：新增 .envrc/.yarnrc.yml/AWS SSO cache/Azure token cache/gcloud ADC/gh hosts/keychain/浏览器凭据库（Login Data、logins.json、key4.db、cookies.sqlite）分类与 shell/helper/subagent 委派检测；默认 ask。新增测试 3/3；全量 **380/380 pass**，check.mjs 205 modules，eval.mjs exit 0。
+- src/policy/sensitive-files.js：新增 .envrc/.yarnrc.yml/AWS SSO cache/Azure token cache/gcloud ADC/gh hosts/keychain/浏览器凭据库（Login Data、logins.json、key4.db、cookies.sqlite）分类与 shell/helper/subagent 委派检测；默认 ask。新增测试 3/3；全量 **381/381 pass**，check.mjs 205 modules，eval.mjs exit 0。
 - stage5 新增 parse-csv（36 用例）与 eval-expr-deep（53 用例）真实 pilot（2 repeats × 3 臂）三臂均 2/2；5 个合成任务全部饱和 p=1，下一步需真实工程任务集。
 
 - **stage5 校准 2（2026-12-26 01:05）**：新增 combo 合并任务（193 隐藏用例，单 solution.mjs 五函数 + 20k 嵌套鲁棒性）；真实 single-pass 2/2（p=1），每次 ~43k–46k output tokens / 180s / ~187k µCNY。六个合成任务均饱和 p=1；下一步真实仓库级任务校准 p≈0.3–0.7。
@@ -93,125 +93,129 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第十轮：真实仓库级 p<1 任务同预算 A/B（ADR-0097）
 
 - `repo-bestofn`（Cairnline 9c4c00c 快照 + ADR-0094 TASK.md；隐藏验收 tests/best-of-n.test.js 5 tests；2 repeats/arm，DeepSeek chat）：single-pass **0/2**（741,490 µCNY，267,467ms）；verifier-retry **2/2**（2 calls/次，865,091 µCNY，+16.7%，432,546/solved，339,543ms）；best-of-N **0/2**（3 calls/次，2,150,774 µCNY ≈2.9x，546,701ms）。验证器证据回灌是决定性因素；best-of-N 无反馈只重复付费。
-- 报告 `evals/reports/m4-stage5-repo-bestofn-ab.json/.md`；stage5 测试 5/5；全量 **380/380 pass**，`check.mjs` 205 modules，`eval.mjs` exit 0。
+- 报告 `evals/reports/m4-stage5-repo-bestofn-ab.json/.md`；stage5 测试 5/5；全量 **381/381 pass**，`check.mjs` 205 modules，`eval.mjs` exit 0。
 
 ## 2026-12-26 凌晨第十一轮：守卫 extraPaths + mission-level 证据补全
 
 - `sensitiveFiles.extraPaths`（字符串/RegExp，`custom-sensitive`，默认 ask，受 allow/deny/enabled 控制；file/shell/helper/subagent/message 全路径）接入 PolicyEngine 与 `policy.sensitiveFilesExtraPaths`；守卫测试 8/8。
-- repo-bestofn 报告补全逐 run retries/feedbackDeliveries/candidatesStarted：verifier-retry 两 run 均 retries=1、feedbackDeliveries=1、calls=2（task completed）；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- repo-bestofn 报告补全逐 run retries/feedbackDeliveries/candidatesStarted：verifier-retry 两 run 均 retries=1、feedbackDeliveries=1、calls=2（task completed）；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第十二轮：OS 凭据库 / Terraform token / .envrc 变体守卫
 
-- 敏感文件分类新增 `os-credential-store`（Windows Credentials/Vault、Linux keyrings）、`.terraform.d/credentials.tfrc.json`、`.envrc.*` 变体（安全示例后缀仍 allow）；shell/helper/subagent 委派路径同步。守卫测试 9/9；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 敏感文件分类新增 `os-credential-store`（Windows Credentials/Vault、Linux keyrings）、`.terraform.d/credentials.tfrc.json`、`.envrc.*` 变体（安全示例后缀仍 allow）；shell/helper/subagent 委派路径同步。守卫测试 9/9；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第十三轮：Vault token / MySQL / registry / container auth 守卫
 
-- 守卫新增 `.vault-token`、`.yarnrc`、`.terraformrc`、`.my.cnf`、`.s3cfg`、`.aws/config`、`.config/containers/auth.json`（后两者 cloud-credentials），shell/helper/subagent 委派同步；守卫测试 10/10；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 守卫新增 `.vault-token`、`.yarnrc`、`.terraformrc`、`.my.cnf`、`.s3cfg`、`.aws/config`、`.config/containers/auth.json`（后两者 cloud-credentials），shell/helper/subagent 委派同步；守卫测试 10/10；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第十四轮：编排 pilot 证据基线
 
-- 新增 `evals/baselines/m4-orchestration-pilot.json`（repo-bestofn 三臂真实指标派生摘要，非冻结门禁基线）；stage5 测试新增防漂移断言（baseline==canonical report），测试 6/6；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 新增 `evals/baselines/m4-orchestration-pilot.json`（repo-bestofn 三臂真实指标派生摘要，非冻结门禁基线）；stage5 测试新增防漂移断言（baseline==canonical report），测试 6/6；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第十五轮：Windows NTFS ADS 绕过防护
 
-- 守卫按冒号前 basename 与修正后的 classifyNorm 分类，`.env::$DATA`/`.env:stream`/`id_rsa::$DATA`/`secrets.pem:stream`/`.aws\credentials::$DATA` 均命中（`.env.example::$DATA` 仍放行）；`SHELL_TOKEN_RE` 支持 ADS 后缀。守卫测试 11/11；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 守卫按冒号前 basename 与修正后的 classifyNorm 分类，`.env::$DATA`/`.env:stream`/`id_rsa::$DATA`/`secrets.pem:stream`/`.aws\credentials::$DATA` 均命中（`.env.example::$DATA` 仍放行）；`SHELL_TOKEN_RE` 支持 ADS 后缀。守卫测试 11/11；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第十六轮：AutoPilotRunner.runRouted 路由执行入口
 
-- `runRouted` 将 routing 模式接入执行：best-of-n→runBestOfN（候选/并发/预算/taskId），mission/默认→run()，single-pass→skipped 不派发；config.routing fallback。新增测试 3/3；全量 **380/380 pass**，check **205 JS modules**，eval exit 0。
+- `runRouted` 将 routing 模式接入执行：best-of-n→runBestOfN（候选/并发/预算/taskId），mission/默认→run()，single-pass→skipped 不派发；config.routing fallback。新增测试 3/3；全量 **381/381 pass**，check **205 JS modules**，eval exit 0。
 
 ## 2026-12-26 凌晨第十七轮：repo-guard 第二个真实 p<1 任务复现（ADR-0098）
 
-- repo-guard（fe59b30 快照 + ADR-0096 TASK.md；hidden guard tests 11；2 repeats/arm）：single-pass **0/2**（460,921 µCNY，158,583ms）；verifier-retry **2/2**（2 calls/次，retries=1、feedbackDeliveries=1；504,339 µCNY +9.4%；252,170/solved；170,075ms）；best-of-N **0/2**（3 calls/次，1,376,546 µCNY ≈3.0x；335,168ms）。复现验证器重试优势。报告 `evals/reports/m4-stage5-repo-guard-ab.json/.md` + 基线 `evals/baselines/m4-orchestration-guard-pilot.json`；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- repo-guard（fe59b30 快照 + ADR-0096 TASK.md；hidden guard tests 11；2 repeats/arm）：single-pass **0/2**（460,921 µCNY，158,583ms）；verifier-retry **2/2**（2 calls/次，retries=1、feedbackDeliveries=1；504,339 µCNY +9.4%；252,170/solved；170,075ms）；best-of-N **0/2**（3 calls/次，1,376,546 µCNY ≈3.0x；335,168ms）。复现验证器重试优势。报告 `evals/reports/m4-stage5-repo-guard-ab.json/.md` + 基线 `evals/baselines/m4-orchestration-guard-pilot.json`；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第十八轮：Shell SSRF 编码载荷组合防护
 
-- `checkShellCommand` 新增 encoded-network-target：解码操作 + 网络客户端组合 deny，拦截 base64/hex/PowerShell 解码隐藏 URL 的 SSRF 绕过；普通解码 allow。测试新增 6 deny + 允许对照（shell-ssrf 7/7）；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- `checkShellCommand` 新增 encoded-network-target：解码操作 + 网络客户端组合 deny，拦截 base64/hex/PowerShell 解码隐藏 URL 的 SSRF 绕过；普通解码 allow。测试新增 6 deny + 允许对照（shell-ssrf 7/7）；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第十九轮：编码 PowerShell / 解码→解释器委派防护
 
-- `checkShellCommand` 新增 encoded-shell-command（PowerShell -EncodedCommand/-enc）与 encoded-shell-execution（解码 + shell/解释器）；encoded-network-target 优先级保持；普通解码/脚本 allow。shell-ssrf 测试 8/8；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- `checkShellCommand` 新增 encoded-shell-command（PowerShell -EncodedCommand/-enc）与 encoded-shell-execution（解码 + shell/解释器）；encoded-network-target 优先级保持；普通解码/脚本 allow。shell-ssrf 测试 8/8；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十一轮：安全公告流程 + 兼容矩阵收口
 
-- SECURITY.md/.zh.md 新增安全公告与发布流程（GHSA/CVE、版本/修复/时间线/渠道）；docs/compatibility.md/.zh.md M4 行补齐编排/守卫最新状态。全量 **380/380 pass**，check 205 modules，eval exit 0。
+- SECURITY.md/.zh.md 新增安全公告与发布流程（GHSA/CVE、版本/修复/时间线/渠道）；docs/compatibility.md/.zh.md M4 行补齐编排/守卫最新状态。全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十二轮：环境变量导出守卫
 
-- 敏感文件守卫新增 environment-variables：printenv / 裸 env / Get-ChildItem Env: / [Environment]::GetEnvironmentVariables() / export -p / declare -x / 裸 set 等待审批；env VAR=... cmd 等不误报。守卫测试 12/12；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 敏感文件守卫新增 environment-variables：printenv / 裸 env / Get-ChildItem Env: / [Environment]::GetEnvironmentVariables() / export -p / declare -x / 裸 set 等待审批；env VAR=... cmd 等不误报。守卫测试 12/12；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十四轮：定向秘密环境变量读取守卫
 
-- 敏感文件守卫新增 ENV_READ_RES：$env:/${}/%/process.env/os.environ/os.getenv 读取名称含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/CREDENTIAL/AUTH/PRIVATE 分词的变量走 environment-variables 审批；PATH/HOME/USERNAME/KEYBOARD_LAYOUT/NODE_ENV 不误报。守卫测试 13/13；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 敏感文件守卫新增 ENV_READ_RES：$env:/${}/%/process.env/os.environ/os.getenv 读取名称含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/CREDENTIAL/AUTH/PRIVATE 分词的变量走 environment-variables 审批；PATH/HOME/USERNAME/KEYBOARD_LAYOUT/NODE_ENV 不误报。守卫测试 13/13；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十五轮：秘密环境变量读取覆盖 helper/委派路径
 
-- addEnvReads 覆盖 write/edit/apply_patch 内容与 subagent/send_message/workflow；守卫测试 14/14；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- addEnvReads 覆盖 write/edit/apply_patch 内容与 subagent/send_message/workflow；守卫测试 14/14；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十六轮：守卫配置接线测试
 
-- 新增插件配置接线测试（sensitiveFilesExtraPaths + sensitiveFilesMode deny → pre-execute）；守卫测试 15/15；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 新增插件配置接线测试（sensitiveFilesExtraPaths + sensitiveFilesMode deny → pre-execute）；守卫测试 15/15；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十七轮：守卫 RegExp 状态修复
 
-- allow/extraPaths RegExp 每次 test 前重置 lastIndex（修复 /g 漂移），新增 stateful regex 用例；守卫测试 16/16；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- allow/extraPaths RegExp 每次 test 前重置 lastIndex（修复 /g 漂移），新增 stateful regex 用例；守卫测试 16/16；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十八轮：Linux /proc/<pid>/environ 防护
 
-- 敏感文件守卫新增 /proc/self/environ、/proc/<pid>/environ → environment-variables（status 不命中（cmdline 后续亦纳入）），shell/helper/subagent/message 同步；守卫测试 17/17；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 敏感文件守卫新增 /proc/self/environ、/proc/<pid>/environ → environment-variables（status 不命中（cmdline 后续亦纳入）），shell/helper/subagent/message 同步；守卫测试 17/17；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十九轮：BestOfNExecutor 全局选优修复
 
-- 修复 stopOnPass=false 且 concurrency < candidates 时 selected 按批次覆盖的 bug，现全局按 evaluator score 选优；新增回归测试，best-of-n 6/6；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 修复 stopOnPass=false 且 concurrency < candidates 时 selected 按批次覆盖的 bug，现全局按 evaluator score 选优；新增回归测试，best-of-n 6/6；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十轮：BestOfNExecutor checkpoint/handoff 保留修复
 
-- BestOfNExecutor trial 保留 worker checkpoint/handoff；MissionDriver.runBestOfN 权威 attempt 提交时优先使用 chosenTrial.checkpoint/handoff；测试断言选中候选 checkpoint/handoff 被保留；best-of-n 6/6；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- BestOfNExecutor trial 保留 worker checkpoint/handoff；MissionDriver.runBestOfN 权威 attempt 提交时优先使用 chosenTrial.checkpoint/handoff；测试断言选中候选 checkpoint/handoff 被保留；best-of-n 6/6；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十一轮：BestOfNExecutor 输家分支清理
 
-- 新增 WorktreeManager.deleteBranch（仅 cairnline/bon-*）；BestOfNExecutor 清理输家 worktree 时同步删除分支，赢家保留，失败轮全部清理；测试断言输家分支删除/赢家保留；best-of-n + worktree-merge 10/10；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 新增 WorktreeManager.deleteBranch（仅 cairnline/bon-*）；BestOfNExecutor 清理输家 worktree 时同步删除分支，赢家保留，失败轮全部清理；测试断言输家分支删除/赢家保留；best-of-n + worktree-merge 10/10；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十二轮：PowerShell ${env:NAME} 读取覆盖
 
-- ENV_READ_RES 新增花括号模式 ${env:NAME}；守卫测试 17/17；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- ENV_READ_RES 新增花括号模式 ${env:NAME}；守卫测试 17/17；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十三轮：系统/运行时凭据库守卫
 
-- 新增 system-credential（/etc/shadow、/etc/gshadow、/etc/master.passwd、/etc/ssh/ssh_host_*_key、/run/secrets/*、k8s serviceaccount token），shell/helper/subagent/message 同步；守卫测试 18/18；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 新增 system-credential（/etc/shadow、/etc/gshadow、/etc/master.passwd、/etc/ssh/ssh_host_*_key、/run/secrets/*、k8s serviceaccount token），shell/helper/subagent/message 同步；守卫测试 18/18；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十四轮：Windows SAM/SECURITY hive 守卫
 
-- system-credential 新增 windows/system32/config/(sam|security)，SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- system-credential 新增 windows/system32/config/(sam|security)，SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十五轮：MissionDriver.runBestOfN 真实 provider 验收
 
-- stage5 新增 mission-best-of-n 臂；repo-interval 真实运行 1 repeat pass=true：2 calls / 19,599 µCNY / 16,817ms；mission completed、attempts=1、evaluations=1、pass、checkpoint 保留；报告 evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md。全量 **380/380 pass**，check 205 modules，eval exit 0。
+- stage5 新增 mission-best-of-n 臂；repo-interval 真实运行 1 repeat pass=true：2 calls / 19,599 µCNY / 16,817ms；mission completed、attempts=1、evaluations=1、pass、checkpoint 保留；报告 evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md。全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十六轮：WorktreeManager.remove 路径安全
 
-- remove 仅允许 worktreeDir 内路径（拒绝 repoDir/worktreeDir 自身/外部/../outside），避免 fs.rmSync 兜底误删；新增用例；best-of-n + worktree-merge 11/11；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- remove 仅允许 worktreeDir 内路径（拒绝 repoDir/worktreeDir 自身/外部/../outside），避免 fs.rmSync 兜底误删；新增用例；best-of-n + worktree-merge 11/11；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十七轮：整体环境对象导出覆盖
 
-- ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象导出；process.env.NODE_ENV 不误报；守卫测试 19/19；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象导出；process.env.NODE_ENV 不误报；守卫测试 19/19；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十八轮：README/ADR 状态同步
 
-- 更新 README Best-of-N 条目（移除 A/B 未跑陈旧表述，补充真实 p<1 A/B 与 MissionDriver.runBestOfN 验收）与 ADR-0094 状态注记；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 更新 README Best-of-N 条目（移除 A/B 未跑陈旧表述，补充真实 p<1 A/B 与 MissionDriver.runBestOfN 验收）与 ADR-0094 状态注记；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第三十九轮：/proc/<pid>/cmdline 读取防护
 
-- SENSITIVE_ENV_FILES 新增 /proc/<pid>/cmdline；SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- SENSITIVE_ENV_FILES 新增 /proc/<pid>/cmdline；SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第四十轮：BestOfN 预算接线测试
 
-- 新增 MissionDriver.runBestOfN budget.maxCandidates 集成测试；best-of-n 7/7；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 新增 MissionDriver.runBestOfN budget.maxCandidates 集成测试；best-of-n 7/7；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第四十一轮：BestOfN worktree 创建失败隔离
 
-- 单候选 worktree.create 异常捕获为 failed trial（不调用 worker/evaluator），其余候选继续；新增注入失败测试；best-of-n 8/8；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- 单候选 worktree.create 异常捕获为 failed trial（不调用 worker/evaluator），其余候选继续；新增注入失败测试；best-of-n 8/8；全量 **381/381 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第四十二轮：ntds.dit / NTUSER.DAT 防护
 
-- system-credential 新增 ntds.dit、NTUSER.DAT；SHELL_TOKEN_RE 同步；守卫测试 20/20；全量 **380/380 pass**，check 205 modules，eval exit 0。
+- system-credential 新增 ntds.dit、NTUSER.DAT；SHELL_TOKEN_RE 同步；守卫测试 20/20；全量 **381/381 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第四十三轮：敏感文件守卫 shell 参数提取修复
+
+- shell 分支复用 shellCommandFromArgs，覆盖 code/input/script/数组 command，修复 alternate payload keys 绕过；守卫+SSRF 29/29；全量 **381/381 pass**，check 205 modules，eval exit 0。

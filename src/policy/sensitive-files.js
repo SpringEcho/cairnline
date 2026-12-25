@@ -6,6 +6,8 @@
 // secrets must not let `read .env` or `Get-Content .env | Set-Content out.txt`
 // bypass it silently.
 
+import { shellCommandFromArgs } from './shell-ssrf.js'
+
 const SAFE_DOTENV_SUFFIXES = new Set(['example', 'sample', 'template', 'dist', 'defaults'])
 
 const SENSITIVE_EXACT = [
@@ -184,7 +186,10 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       }
     }
   } else if (SHELL_TOOLS.has(tool)) {
-    const cmd = typeof a.command === 'string' ? a.command : typeof a.script === 'string' ? a.script : typeof a.cmd === 'string' ? a.cmd : ''
+    // Reuse the same argument extraction as the shell SSRF guard so alternate
+    // shell payload keys (code/input/script/array command) cannot bypass the
+    // sensitive-file guard while still reaching the shell.
+    const cmd = shellCommandFromArgs(a)
     if (cmd) {
       const mentions = []
       for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }

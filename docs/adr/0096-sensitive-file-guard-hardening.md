@@ -119,3 +119,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - `SENSITIVE_SYSTEM_CREDENTIALS` 新增 `ntds.dit`（AD 数据库）与 `ntuser.dat`（用户注册表 hive），category `system-credential`；`src/user.dat`/docs 等普通文件不误报。
 - `SHELL_TOKEN_RE` 同步覆盖 `ntds.dit` / `ntuser.dat` 的 shell/helper/subagent/message 访问。
 - 测试：新增用例；守卫测试 20/20（hardening 16/16 + 原 4/4）。
+
+## 追加 17：敏感文件守卫复用 shell 参数提取（code/input/script/数组 command）（2026-12-26）
+
+- 问题：`findSensitiveFileAccess` 的 shell 分支只读取 `command|script|cmd` 字符串，而 SSRF 守卫使用 `shellCommandFromArgs` 支持 `code`、`input`、数组 command 等；alternate shell payload keys 可绕过敏感文件守卫（如 `{code:'cat .env'}`、`{command:['bash','-c','cat .env']}`）。
+- 修复：`src/policy/sensitive-files.js` 导入并复用 `shellCommandFromArgs`，统一提取 shell payload。
+- 测试：新增 alternate shell payload keys 用例（code/input/script/array command 均命中 dotenv，`{code:'echo ok'}` 不命中；PolicyEngine ask/deny 正常）；守卫+SSRF 测试共 29/29。

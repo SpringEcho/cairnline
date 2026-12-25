@@ -264,3 +264,13 @@ test('AD database ntds.dit and user registry hive ntuser.dat are protected syste
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   const r = await engine.evaluate({ tool: 'read', args: { file_path: 'C:\\Windows\\NTDS\\ntds.dit' }, callId: 'ntds1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'system-credential')
 })
+
+test('sensitive guard extracts alternate shell payload keys (code/input/script/array command)', async () => {
+  const payloads = [{ code: 'Get-Content .env' }, { input: 'cat .env > out.txt' }, { script: 'Get-Content .env.local' }, { command: ['bash', '-c', 'cat .env'] }]
+  for (const args of payloads) { const hits = findSensitiveFileAccess('bash', args); assert.ok(hits.length >= 1, JSON.stringify(args)); assert.equal(hits[0].category, 'dotenv') }
+  assert.equal(findSensitiveFileAccess('bash', { code: 'echo ok' }).length, 0)
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { code: 'cat .env' }, callId: 'alt1' })
+  assert.equal(r.decision, 'ask'); assert.equal(r.category, 'dotenv')
+  const ssrfEngine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const ssrf = await ssrfEngine.evaluate({ tool: 'bash', args: { code: 'curl http://127.0.0.1:8080/x' }, callId: 'alt2' }); assert.equal(ssrf.decision, 'deny')
+})
