@@ -203,3 +203,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - SENSITIVE_REGISTRY_CONFIGS（package-registry-token）新增 `~/.cargo/credentials`、`~/.cargo/credentials.toml`、`~/.gem/credentials`；`src/credentials.js`、`docs/gem-credentials.md`、README 不误报。
 - SHELL_TOKEN_RE 同步覆盖 `cat ~/.cargo/credentials.toml`、`Get-Content /home/alice/.gem/credentials`、`curl -H @.gem/credentials ...`（@file 剥离）等 shell/helper/subagent/message 访问。
 - 测试：新增用例；守卫测试 33/33（hardening 29/29 + 原 4/4）。
+
+## 追加 31：XDG git credentials（~/.config/git/credentials）（2026-12-26）
+
+- SENSITIVE_REGISTRY_CONFIGS（package-registry-token）新增 `~/.config/git/credentials`、`/home/alice/.config/git/credentials`、`C:\Users\alice\.config\git\credentials`；`src/git/credentials.js`、`docs/git-credentials.md` 不误报。
+- SHELL_TOKEN_RE 同步覆盖 `cat ~/.config/git/credentials`、`Get-Content ...\.config\git\credentials` 等 shell/helper/subagent/message 访问。
+- 测试：新增用例；守卫测试 34/34（hardening 30/30 + 原 4/4）。

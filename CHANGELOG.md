@@ -239,6 +239,8 @@
 
 - **Guard addendum (Cargo/RubyGems credentials)**: package-registry-token adds ~/.cargo/credentials(.toml), ~/.gem/credentials, SHELL_TOKEN_RE updated; guard tests 33/33; full suite 400/400 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (XDG git credentials)**: package-registry-token adds ~/.config/git/credentials, SHELL_TOKEN_RE updated; guard tests 34/34; full suite 401/401 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

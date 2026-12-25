@@ -239,6 +239,8 @@
 
 - **守卫追加（Cargo/RubyGems 凭据）**：package-registry-token 新增 ~/.cargo/credentials(.toml)、~/.gem/credentials，SHELL_TOKEN_RE 同步；守卫测试 33/33；全量 node --test **400/400 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（XDG git credentials）**：package-registry-token 新增 ~/.config/git/credentials，SHELL_TOKEN_RE 同步；守卫测试 34/34；全量 node --test **401/401 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
