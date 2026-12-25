@@ -231,5 +231,36 @@ export const REPO_TASKS = [
       if (!failures.length) failures.push('hidden test command failed with exit ' + r.status + ': ' + ((r.stderr || r.stdout || '').trim().slice(-240)))
       return { pass: false, failures }
     },
+  },
+  {
+    id: 'repo-guard',
+    goal: 'Implement ADR-0096 sensitive-file guard hardening in this Cairnline snapshot (extended credential locations, extraPaths, ADS protection); hidden tests are the guard tests.',
+    prompt: [
+      'You are working in a snapshot of the Cairnline repository in the current working directory.',
+      'Read TASK.md (ADR-0096, including its addenda on extraPaths and Windows NTFS ADS) and inspect src/policy/sensitive-files.js, src/policy/engine.js and src/index.js.',
+      'Implement the documented sensitive-file guard hardening: extended credential locations/categories (.envrc variants, .yarnrc/.yarnrc.yml/.terraformrc/.vault-token/.my.cnf/.s3cfg, .aws config/sso cache, Azure tokens, gcloud ADC, gh hosts, container auth, keychain, browser credential stores, OS credential stores, terraform tfrc), shell/helper/subagent delegation detection, PolicyEngine/config sensitiveFiles.extraPaths, and Windows ADS suffix handling.',
+      'Do not add dependencies. Hidden acceptance tests are tests/sensitive-file-guard.test.js and tests/sensitive-file-guard-hardening.test.js from the project and will be run with node --test after your edits.',
+      'Reply with one word when finished: done.',
+    ].join('\n'),
+    setup(dir) {
+      const arch = spawnSync('git', ['-C', REPO_ROOT, 'archive', '--format=tar', 'fe59b30'], { maxBuffer: 128 * 1024 * 1024, windowsHide: true })
+      if (arch.status !== 0) throw new Error('git archive snapshot failed: ' + String(arch.stderr ?? '').slice(0, 200))
+      const untar = spawnSync('tar', ['-xf', '-', '-C', dir], { input: arch.stdout, maxBuffer: 128 * 1024 * 1024, windowsHide: true })
+      if (untar.status !== 0) throw new Error('tar extract snapshot failed: ' + String(untar.stderr ?? '').slice(0, 200))
+      fs.writeFileSync(path.join(dir, 'TASK.md'), fs.readFileSync(path.join(REPO_ROOT, 'docs', 'adr', '0096-sensitive-file-guard-hardening.md'), 'utf8'), 'utf8')
+    },
+    async verify(dir) {
+      const env = { ...process.env }; delete env.NODE_TEST_CONTEXT
+      for (const name of ['sensitive-file-guard.test.js', 'sensitive-file-guard-hardening.test.js']) {
+        fs.mkdirSync(path.join(dir, 'tests'), { recursive: true })
+        fs.copyFileSync(path.join(REPO_ROOT, 'tests', name), path.join(dir, 'tests', name))
+      }
+      const r = spawnSync(process.execPath, ['--test', 'tests/sensitive-file-guard.test.js', 'tests/sensitive-file-guard-hardening.test.js'], { cwd: dir, encoding: 'utf8', timeout: 120000, windowsHide: true, env })
+      if (r.status === 0) return { pass: true, failures: [] }
+      const raw = ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).split(/\r?\n/); const failures = []
+      for (let i = 0; i < raw.length && failures.length < 12; i++) { const line = raw[i].trim(); if (!line) continue; if (/✖|AssertionError|Error:|not ok|Cannot find|ERR_/.test(line)) { failures.push(line.slice(0, 300)); if (/AssertionError/.test(line)) for (let j = i + 1; j < Math.min(raw.length, i + 6) && failures.length < 12; j++) { const n = raw[j].trim(); if (n && !/^at /.test(n)) failures.push(n.slice(0, 200)) } } }
+      if (!failures.length) failures.push('hidden guard test command failed with exit ' + r.status + ': ' + ((r.stderr || r.stdout || '').trim().slice(-240)))
+      return { pass: false, failures }
+    },
   }
 ]

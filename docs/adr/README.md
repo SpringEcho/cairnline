@@ -106,3 +106,4 @@
 | [0095](0095-orchestration-ab-pilot.md) | 同预算编排 A/B 基准（single-pass vs verifier-retry vs best-of-N；真实 provider pilot，3 任务均 p=1） | Accepted |
 | [0096](0096-sensitive-file-guard-hardening.md) | 敏感文件守卫加固（.envrc/.yarnrc.yml、云 CLI/sso 缓存、浏览器凭据库、keychain） | Accepted |
 | [0097](0097-repo-bestofn-verifier-retry-ab.md) | 真实仓库级 p<1 任务 repo-bestofn 同预算 A/B（single-pass 0/2、verifier-retry 2/2、best-of-N 0/2） | Accepted |
+| [0098](0098-repo-guard-verifier-retry-replication.md) | 第二个真实仓库级 p<1 任务 repo-guard：复现 verifier-retry 2/2 vs single-pass 0/2 vs best-of-N 0/2 | Accepted |

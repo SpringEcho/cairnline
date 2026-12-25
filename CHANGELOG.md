@@ -132,6 +132,13 @@
 
 - **AutoPilotRunner.runRouted (ADR-0093/0094 wiring)**: dispatches routing decisions — best-of-n → runBestOfN (candidates/concurrency/budget/taskId forwarded), mission/default → run() parallel DAG, single-pass → skipped (no mission dispatched); missing routing falls back to config.routing.mode. New tests/autopilot-run-routed.test.js 3/3; related tests 22/22; full suite 363/363 pass; check 205 JS modules; eval exit 0.
 
+#### Round 9 (replication): second real repo-level p<1 task repo-guard (ADR-0098)
+
+- New repo-guard task (fe59b30 snapshot + current ADR-0096 TASK.md; modify sensitive-files.js/engine.js/index.js; hidden tests = 11 real guard tests).
+- Real result (2 repeats/arm, DeepSeek chat): single-pass 0/2 (118,087 in / 74,388 out tokens / 460,921 micro-CNY / 158,583ms); verifier-retry 2/2 (2 calls each, retries=1, feedbackDeliveries=1; 168,817 / 70,790; 504,339 micro-CNY +9.4%; 252,170/solved; 170,075ms); best-of-N 0/2 (3 calls each, 315,167 / 226,411; 1,376,546 micro-CNY ~3.0x; 335,168ms).
+- Conclusion: second real task replicates verifier-evidence retry advantage; feedback-free best-of-N pays for correlated samples. Evidence baseline evals/baselines/m4-orchestration-guard-pilot.json + drift test; canonical report evals/reports/m4-stage5-repo-guard-ab.json/.md.
+- Verification: stage5 tests 8/8; full suite 365/365 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

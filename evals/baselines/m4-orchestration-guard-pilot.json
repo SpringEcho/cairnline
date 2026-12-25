@@ -1,0 +1,59 @@
+{
+  "kind": "m4-orchestration-guard-pilot",
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-25T18:51:00.401Z",
+  "sourceReport": "evals/reports/m4-stage5-repo-guard-ab.json",
+  "sourceReportSha256": "27415ae15933b48d80553592523d3cb02c86b3047c06ae6dad18be3984e77f6a",
+  "note": "Derived summary of the real-provider repo-guard pilot (evidence, not a frozen regression-gate baseline).",
+  "task": {
+    "id": "repo-guard",
+    "snapshotCommit": "fe59b30",
+    "hiddenTests": "tests/sensitive-file-guard.test.js + tests/sensitive-file-guard-hardening.test.js",
+    "hiddenTestCount": 11
+  },
+  "repeatsPerArm": 2,
+  "callBudgetCeiling": 3,
+  "arms": {
+    "single-pass": {
+      "runs": 2,
+      "passed": 0,
+      "successRate": 0,
+      "meanModelCalls": 1,
+      "totalModelCalls": 2,
+      "totalTokensIn": 118087,
+      "totalTokensOut": 74388,
+      "totalTokens": 192475,
+      "totalCostMicros": 460921,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 158583
+    },
+    "verifier-retry": {
+      "runs": 2,
+      "passed": 2,
+      "successRate": 1,
+      "meanModelCalls": 2,
+      "totalModelCalls": 4,
+      "totalTokensIn": 168817,
+      "totalTokensOut": 70790,
+      "totalTokens": 239607,
+      "totalCostMicros": 504339,
+      "costPerSolvedMicros": 252170,
+      "meanDurationMs": 170075
+    },
+    "best-of-n": {
+      "runs": 2,
+      "passed": 0,
+      "successRate": 0,
+      "meanModelCalls": 3,
+      "totalModelCalls": 6,
+      "totalTokensIn": 315167,
+      "totalTokensOut": 226411,
+      "totalTokens": 541578,
+      "totalCostMicros": 1376546,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 335168
+    }
+  },
+  "finding": "Second real p<1 repo task replication: single-pass 0/2, verifier-retry 2/2 (retries=1, feedbackDeliveries=1, +9.4% cost vs single-pass, 252,170 per solved), best-of-N 0/2 at ~3.0x cost.",
+  "caveat": "Pilot: second real repo-level task repo-guard (Cairnline snapshot fe59b30 + ADR-0096 TASK.md incl. extraPaths + Windows ADS addenda; worker hardens sensitive-files.js/engine.js/index.js; hidden tests = tests/sensitive-file-guard.test.js + tests/sensitive-file-guard-hardening.test.js, 11 tests), 2 repeats/arm, one model/day. single-pass 1 model call; verifier-retry up to 3 sequential attempts with hidden-test failure evidence fed back; best-of-N up to 3 isolated worktree candidates with early stop on pass and no feedback. Verifier is deterministic hidden tests. costMicros is a PriceTable estimate, not billing. Small sample: no statistical-significance claim."
+}

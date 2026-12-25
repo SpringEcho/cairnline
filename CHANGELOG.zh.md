@@ -132,6 +132,13 @@
 
 - **AutoPilotRunner.runRouted（ADR-0093/0094 接线）**：按 routing 决策分派 `best-of-n`→`runBestOfN`（透传 candidates/concurrency/budget/taskId）、`mission`/默认→`run()` 并行 DAG、`single-pass`→skipped（不派发 mission）；缺 routing 回退 `config.routing.mode`。新增 `tests/autopilot-run-routed.test.js` 3/3；相关测试 22/22；全量 `node --test` **363/363 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
 
+#### 第九轮：第二个真实仓库级 p<1 任务 repo-guard 复现（ADR-0098）
+
+- 新增 `repo-guard` 任务（`fe59b30` 快照 + 当前 ADR-0096 TASK.md；修改 sensitive-files.js/engine.js/index.js；隐藏测试为 11 个真实守卫 tests）。
+- 真实结果（2 repeats/arm，DeepSeek chat）：single-pass **0/2**（118,087 in / 74,388 out tokens / 460,921 µCNY / 158,583ms）；verifier-retry **2/2**（2 calls/次，retries=1、feedbackDeliveries=1；168,817 / 70,790；504,339 µCNY +9.4%；252,170/solved；170,075ms）；best-of-N **0/2**（3 calls/次，315,167 / 226,411；1,376,546 µCNY ≈3.0x；335,168ms）。
+- 结论：第二个真实任务复现验证器证据回灌的决定性优势；best-of-N 无反馈重复付费。证据基线 `evals/baselines/m4-orchestration-guard-pilot.json` + drift test；canonical 报告 `evals/reports/m4-stage5-repo-guard-ab.json/.md`。
+- 验证：stage5 测试 8/8；全量 `node --test` **365/365 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

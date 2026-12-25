@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-12-25T18:51:00.401Z",
+  "kind": "m4-stage5-repo-guard-ab",
+  "realProvider": true,
+  "provider": {
+    "name": "DeepSeek chat",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "credentialSource": "environment only (not persisted)"
+  },
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "repeats": 2,
+  "callBudget": 3,
+  "tasks": [
+    {
+      "id": "repo-guard",
+      "goal": "Implement ADR-0096 sensitive-file guard hardening in this Cairnline snapshot (extended credential locations, extraPaths, ADS protection); hidden tests are the guard tests.",
+      "hiddenCases": 11
+    }
+  ],
+  "arms": {
+    "single-pass": {
+      "runs": 2,
+      "passed": 0,
+      "successRate": 0,
+      "meanModelCalls": 1,
+      "totalModelCalls": 2,
+      "totalTokensIn": 118087,
+      "totalTokensOut": 74388,
+      "totalTokens": 192475,
+      "totalCostMicros": 460921,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 158583
+    },
+    "verifier-retry": {
+      "runs": 2,
+      "passed": 2,
+      "successRate": 1,
+      "meanModelCalls": 2,
+      "totalModelCalls": 4,
+      "totalTokensIn": 168817,
+      "totalTokensOut": 70790,
+      "totalTokens": 239607,
+      "totalCostMicros": 504339,
+      "costPerSolvedMicros": 252170,
+      "meanDurationMs": 170075
+    },
+    "best-of-n": {
+      "runs": 2,
+      "passed": 0,
+      "successRate": 0,
+      "meanModelCalls": 3,
+      "totalModelCalls": 6,
+      "totalTokensIn": 315167,
+      "totalTokensOut": 226411,
+      "totalTokens": 541578,
+      "totalCostMicros": 1376546,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 335168
+    }
+  },
+  "runs": [
+    {
+      "arm": "single-pass",
+      "taskId": "repo-guard",
+      "repeat": 1,
+      "pass": false,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 63895,
+        "outputTokens": 48742,
+        "cacheReadTokens": 1584128,
+        "cacheWriteTokens": 0,
+        "requests": 21
+      },
+      "durationMs": 204557,
+      "failures": [
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (1.8879ms)",
+        "✖ failing tests:",
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (1.8879ms)"
+      ],
+      "costMicros": 290546
+    },
+    {
+      "arm": "single-pass",
+      "taskId": "repo-guard",
+      "repeat": 2,
+      "pass": false,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 54192,
+        "outputTokens": 25646,
+        "cacheReadTokens": 679936,
+        "cacheWriteTokens": 0,
+        "requests": 12
+      },
+      "durationMs": 112609,
+      "failures": [
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (1.8927ms)",
+        "✖ failing tests:",
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (1.8927ms)"
+      ],
+      "costMicros": 170375
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "repo-guard",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 2,
+      "usage": {
+        "inputTokens": 83841,
+        "outputTokens": 39395,
+        "cacheReadTokens": 1367424,
+        "cacheWriteTokens": 0,
+        "requests": 27
+      },
+      "durationMs": 177071,
+      "retries": 1,
+      "feedbackDeliveries": 1,
+      "failures": [],
+      "costMicros": 268769
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "repo-guard",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 2,
+      "usage": {
+        "inputTokens": 84976,
+        "outputTokens": 31395,
+        "cacheReadTokens": 1250688,
+        "cacheWriteTokens": 0,
+        "requests": 26
+      },
+      "durationMs": 163079,
+      "retries": 1,
+      "feedbackDeliveries": 1,
+      "failures": [],
+      "costMicros": 235570
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "repo-guard",
+      "repeat": 1,
+      "pass": false,
+      "modelCalls": 3,
+      "candidatesStarted": 3,
+      "selected": {
+        "index": 0,
+        "verdict": "fail",
+        "reason": "Hidden tests failed (8 shown)",
+        "branch": "cairnline/bon-repo-guard-1-bon-3d9cd9-1"
+      },
+      "usage": {
+        "inputTokens": 168582,
+        "outputTokens": 107760,
+        "cacheReadTokens": 3867136,
+        "cacheWriteTokens": 0,
+        "requests": 59
+      },
+      "durationMs": 324119,
+      "failures": [
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (2.4592ms)",
+        "✖ failing tests:",
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (2.4592ms)"
+      ],
+      "costMicros": 676965
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "repo-guard",
+      "repeat": 2,
+      "pass": false,
+      "modelCalls": 3,
+      "candidatesStarted": 3,
+      "selected": {
+        "index": 0,
+        "verdict": "fail",
+        "reason": "Hidden tests failed (8 shown)",
+        "branch": "cairnline/bon-repo-guard-2-bon-ef8dc8-1"
+      },
+      "usage": {
+        "inputTokens": 146585,
+        "outputTokens": 118651,
+        "cacheReadTokens": 3919616,
+        "cacheWriteTokens": 0,
+        "requests": 61
+      },
+      "durationMs": 346217,
+      "failures": [
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (2.2594ms)",
+        "✖ failing tests:",
+        "✖ sensitiveFiles.extraPaths adds user-defined literal and regex paths across file, shell and delegation paths (2.2594ms)"
+      ],
+      "costMicros": 699581
+    }
+  ],
+  "caveat": "Pilot: second real repo-level task repo-guard (Cairnline snapshot fe59b30 + ADR-0096 TASK.md incl. extraPaths + Windows ADS addenda; worker hardens sensitive-files.js/engine.js/index.js; hidden tests = tests/sensitive-file-guard.test.js + tests/sensitive-file-guard-hardening.test.js, 11 tests), 2 repeats/arm, one model/day. single-pass 1 model call; verifier-retry up to 3 sequential attempts with hidden-test failure evidence fed back; best-of-N up to 3 isolated worktree candidates with early stop on pass and no feedback. Verifier is deterministic hidden tests. costMicros is a PriceTable estimate, not billing. Small sample: no statistical-significance claim.",
+  "note": "single-pass runs recorded in the calibration pass immediately before verifier-retry/best-of-n (same snapshot fe59b30, task prompt, TASK.md, hidden guard tests; only progress timing differs)."
+}

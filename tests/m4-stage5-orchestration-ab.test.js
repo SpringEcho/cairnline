@@ -57,6 +57,26 @@ test('orchestration pilot baseline matches the canonical repo-bestofn report (no
   assert.equal(baseline.arms['single-pass'].passed, 0); assert.equal(baseline.arms['verifier-retry'].passed, 2); assert.equal(baseline.arms['best-of-n'].passed, 0)
 })
 
+test('stage5 repo-guard seeds an earlier Cairnline snapshot whose guard tests reject the unhardened implementation', async (t) => {
+  const task = REPO_TASKS.find((x) => x.id === 'repo-guard'); assert.ok(task)
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-s5-guard-')); t.after(() => { try { fs.rmSync(d, { recursive: true, force: true }) } catch {} })
+  task.setup(d)
+  for (const f of ['TASK.md', 'src/policy/sensitive-files.js', 'src/policy/engine.js', 'src/index.js']) assert.ok(fs.existsSync(path.join(d, f)), f)
+  const v = await task.verify(d); assert.equal(v.pass, false); assert.ok(v.failures.length > 0)
+})
+
+test('orchestration guard pilot baseline matches the canonical repo-guard report (no drift)', () => {
+  const report = JSON.parse(fs.readFileSync(path.join(root, 'evals', 'reports', 'm4-stage5-repo-guard-ab.json'), 'utf8'))
+  const baseline = JSON.parse(fs.readFileSync(path.join(root, 'evals', 'baselines', 'm4-orchestration-guard-pilot.json'), 'utf8'))
+  assert.equal(baseline.kind, 'm4-orchestration-guard-pilot'); assert.equal(baseline.task.id, 'repo-guard'); assert.equal(baseline.repeatsPerArm, report.repeats)
+  for (const arm of ['single-pass', 'verifier-retry', 'best-of-n']) {
+    const a = baseline.arms[arm]; const r = report.arms[arm]; assert.ok(a && r, arm)
+    for (const k of ['passed', 'runs', 'successRate', 'meanModelCalls', 'totalTokensIn', 'totalTokensOut', 'totalCostMicros', 'costPerSolvedMicros', 'meanDurationMs']) assert.deepEqual(a[k], r[k], `${arm}.${k}`)
+  }
+  assert.equal(baseline.arms['single-pass'].passed, 0); assert.equal(baseline.arms['verifier-retry'].passed, 2); assert.equal(baseline.arms['best-of-n'].passed, 0)
+  const retries = report.runs.filter((r) => r.arm === 'verifier-retry'); assert.ok(retries.every((r) => r.retries === 1 && r.feedbackDeliveries === 1 && r.modelCalls === 2))
+})
+
 test('stage5 CLI is fail-closed without DEEPSEEK_API_KEY and --self-test exits 0', () => {
   const script = path.join(root, 'scripts', 'm4-stage5-orchestration-ab.mjs')
   const env = { ...process.env }; delete env.DEEPSEEK_API_KEY
