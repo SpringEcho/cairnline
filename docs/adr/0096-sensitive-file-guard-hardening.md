@@ -184,3 +184,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`[Environment]::GetEnvironmentVariable('OPENAI_API_KEY')`、`[System.Environment]::GetEnvironmentVariable("DEEPSEEK_API_KEY", 'User')`、`echo ${!OPENAI_API_KEY}`、`printf %s "${!GITHUB_TOKEN}"` 此前返回 allow。
 - 修复：ENV_READ_RES 新增 `GetEnvironmentVariable('NAME')` 与 `\${!NAME}` 模式，按 isSecretEnvName 过滤；`GetEnvironmentVariable('PATH')`、`echo ${!PATH}` 不误报；覆盖 shell/write/edit/apply_patch/subagent/send_message/workflow。
 - 测试：新增用例（4 deny + 2 allow）；守卫测试 30/30（hardening 26/26 + 原 4/4）。
+
+## 追加 28：Python os.environ.copy()/items()/keys()/values() 整体导出（2026-12-26）
+
+- 绕过面：`python -c "import os; print(os.environ.copy())"`、`list(os.environ.items())`、`keys()`、`values()` 此前因 ENV_DUMP_RE 排除 `os.environ.` 后续而 allow，可整体导出全部环境变量。
+- 修复：ENV_DUMP_RE 新增 `os\.environ\s*\.\s*(?:copy|items|keys|values)\s*\(` → environment-variables 审批；普通 `os.environ.get('NODE_ENV')` 仍 allow，`os.environ.get('OPENAI_API_KEY')` 仍由 ENV_READ_RES 命中。
+- 覆盖 shell 与 helper 代码内容（addEnvDumpText 复用 ENV_DUMP_RE）。
+- 测试：新增用例（4 deny + 1 allow + helper dump）；守卫测试 31/31（hardening 27/27 + 原 4/4）。

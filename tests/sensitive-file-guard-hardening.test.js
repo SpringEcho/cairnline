@@ -361,3 +361,11 @@ test('PowerShell Environment::GetEnvironmentVariable and bash indirect env secre
   for (const [tool, command] of [['pwsh', "[Environment]::GetEnvironmentVariable('PATH')"], ['bash', 'echo ${!PATH}']]) { const hits = findSensitiveFileAccess(tool, { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'pwsh', args: { command: "[Environment]::GetEnvironmentVariable('OPENAI_API_KEY')" }, callId: 'envapi1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('Python os.environ copy/items/keys/values dumps require approval while non-secret .get is allowed', async () => {
+  const denied = ['python -c "import os; print(os.environ.copy())"', 'python -c "import os; print(list(os.environ.items()))"', 'python -c "import os; print(list(os.environ.keys()))"', 'python -c "import os; print(list(os.environ.values()))"']
+  for (const command of denied) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  const allowed = findSensitiveFileAccess('bash', { command: 'python -c "import os; print(os.environ.get(\'NODE_ENV\'))"' }); assert.equal(allowed.length, 0)
+  const w = findSensitiveFileAccess('write', { file_path: 'dump.py', content: 'import os\nprint(os.environ.copy())\n' }); assert.ok(w.some((h) => h.category === 'environment-variables'))
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[0] }, callId: 'envcopy1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})

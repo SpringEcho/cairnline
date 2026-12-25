@@ -231,6 +231,8 @@
 
 - **Guard fix (Environment API / bash indirect expansion)**: ENV_READ_RES adds GetEnvironmentVariable(NAME) and ${!NAME}; [Environment]::GetEnvironmentVariable('OPENAI_API_KEY'), echo ${!OPENAI_API_KEY} hit environment-variables; PATH not flagged; guard tests 30/30; full suite 396/396 pass; check 206 JS modules; eval exit 0.
 
+- **Guard fix (os.environ.copy/items/keys/values)**: ENV_DUMP_RE adds mapping-wide dump methods; python -c os.environ.copy()/items()/keys()/values() hit environment-variables; os.environ.get('NODE_ENV') still allowed; guard tests 31/31; full suite 397/397 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
