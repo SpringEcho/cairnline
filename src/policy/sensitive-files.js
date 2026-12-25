@@ -35,6 +35,12 @@ const SENSITIVE_CREDENTIAL_STORES = [
 ]
 // Linux exposes every process's environment (including tokens) as a file.
 const SENSITIVE_ENV_FILES = [/(?:^|\/)proc\/(?:self|\d+|[^/]+)\/environ$/]
+// System / runtime credential stores (shadow databases, SSH host keys, Docker
+// secrets, Kubernetes service-account token).
+const SENSITIVE_SYSTEM_CREDENTIALS = [
+  /(?:^|\/)etc\/(?:shadow|gshadow|master\.passwd)$/, /(?:^|\/)etc\/ssh\/ssh_host_[^/]+_key$/,
+  /(?:^|\/)run\/secrets\/[^/]+$/, /(?:^|\/)var\/run\/secrets\/kubernetes\.io\/serviceaccount\/token$/,
+]
 
 /** @param {string} p */
 export function normalizePolicyPath(p) {
@@ -75,6 +81,7 @@ export function classifySensitivePath(p, options = {}) {
   for (const re of SENSITIVE_PATH_SEGMENTS) if (re.test(classifyNorm)) return { path: p, category: 'cloud-credentials' }
   for (const re of SENSITIVE_CREDENTIAL_STORES) if (re.test(classifyNorm)) return { path: p, category: 'os-credential-store' }
   for (const re of SENSITIVE_ENV_FILES) if (re.test(classifyNorm)) return { path: p, category: 'environment-variables' }
+  for (const re of SENSITIVE_SYSTEM_CREDENTIALS) if (re.test(classifyNorm)) return { path: p, category: 'system-credential' }
   const extraPaths = Array.isArray(options.extraPaths) ? options.extraPaths : []
   for (const rule of extraPaths) {
     try {
@@ -91,7 +98,7 @@ export function classifySensitivePath(p, options = {}) {
 const FILE_ARG_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'file', 'filename', 'notebook_path']
 const PATCH_KEYS = ['patch', 'input', 'text', 'diff']
 const SHELL_CONTENT_HINTS = /(?:\b(?:cat|type|more|less|head|tail|Get-Content|gc|Select-String|sls|findstr|grep|rg|Copy-Item|copy|cp|Move-Item|mv|Set-Content|Add-Content|Out-File|tee|Expand-Archive|Compress-Archive|tar|zip)\b|ReadAllText|ReadAllBytes|readFile|Get-ChildItem|dir\b|ls\b|\bgci\b)/i
-const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|\.vault-token|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc(?:\.yml)?|\.terraformrc|\.my\.cnf|\.s3cfg|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/](?:credentials|config)|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|\.config[\\/]containers[\\/]auth\.json|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|proc[\\/](?:self|\d+|[^\s\\/]+)[\\/]environ|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db))(?::[^\s'"`),;|&<>]*)?)(?=$|[\s'"`),;|&<>])/gi
+const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|\.vault-token|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc(?:\.yml)?|\.terraformrc|\.my\.cnf|\.s3cfg|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/](?:credentials|config)|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|\.config[\\/]containers[\\/]auth\.json|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|proc[\\/](?:self|\d+|[^\s\\/]+)[\\/]environ|etc[\\/](?:shadow|gshadow|master\.passwd)|etc[\\/]ssh[\\/]ssh_host_[^\s\\/]+_key|run[\\/]secrets[\\/][^\s\\/]+|var[\\/]run[\\/]secrets[\\/]kubernetes\.io[\\/]serviceaccount[\\/]token|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db))(?::[^\s'"`),;|&<>]*)?)(?=$|[\s'"`),;|&<>])/gi
 // Browser credential stores often live under paths containing spaces
 // ("Login Data", "Key4.db", ...); match the whole quoted/unquoted path token.
 const SHELL_SPACE_PATH_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^'"`<>|;,]*?(?:[\\/]login data|[\\/]logins\.json|[\\/]cookies\.sqlite|[\\/]key4\.db|[\\/]login\.keychain-db))(?=$|[\s'"`),;|&<>])/gi

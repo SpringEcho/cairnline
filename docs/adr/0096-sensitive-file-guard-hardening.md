@@ -90,3 +90,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 
 - `ENV_READ_RES` 新增 `/\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/gi`：PowerShell 合法写法 `${env:OPENAI_API_KEY}` 之前未被 `$env:` 模式匹配，现命中 environment-variables 审批（与 `$env:`、`${NAME}` 一致；`${env:PATH}` 仍不误报）。
 - 测试：secret env read 用命令列表加入 `echo ${env:OPENAI_API_KEY}`；守卫测试 17/17。
+
+## 追加 12：系统/运行时凭据库守卫（2026-12-26）
+
+- 新增 `SENSITIVE_SYSTEM_CREDENTIALS`（category `system-credential`）：`/etc/shadow`、`/etc/gshadow`、`/etc/master.passwd`、`/etc/ssh/ssh_host_*_key`、`/run/secrets/*`、`/var/run/secrets/kubernetes.io/serviceaccount/token`；普通 `/etc/passwd`、SSH host 公钥 `*.pub`、普通文件不命中。
+- `SHELL_TOKEN_RE` 同步覆盖 shell/helper/subagent/message 路径。
+- 测试：新增系统/运行时凭据库用例；守卫测试 18/18（hardening 14/14 + 原 4/4）。

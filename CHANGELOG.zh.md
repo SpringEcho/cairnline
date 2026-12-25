@@ -167,6 +167,8 @@
 
 - **守卫补充**：ENV_READ_RES 新增 PowerShell `${env:NAME}` 花括号变量读取模式（如 `${env:OPENAI_API_KEY}` 命中 environment-variables 审批，`${env:PATH}` 不误报）；守卫测试 17/17；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（系统/运行时凭据库）**：新增 system-credential：/etc/shadow、/etc/gshadow、/etc/master.passwd、/etc/ssh/ssh_host_*_key、/run/secrets/*、/var/run/secrets/kubernetes.io/serviceaccount/token；SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message；/etc/passwd 与 *.pub 不误报。守卫测试 18/18；全量 node --test **375/375 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

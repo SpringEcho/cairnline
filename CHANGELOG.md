@@ -167,6 +167,8 @@
 
 - **Guard addendum**: ENV_READ_RES adds PowerShell braced `${env:NAME}` reads (e.g. `${env:OPENAI_API_KEY}` hits environment-variables approval; `${env:PATH}` not flagged); guard tests 17/17; full suite 374/374 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum (system/runtime credential stores)**: added system-credential for /etc/shadow, /etc/gshadow, /etc/master.passwd, /etc/ssh/ssh_host_*_key, /run/secrets/*, /var/run/secrets/kubernetes.io/serviceaccount/token; SHELL_TOKEN_RE covers shell/helper/subagent/message; /etc/passwd and *.pub not flagged. Guard tests 18/18; full suite 375/375 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

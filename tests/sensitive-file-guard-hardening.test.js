@@ -226,3 +226,17 @@ test('Linux /proc/<pid>/environ reads are routed to environment-variable approva
   const r = await engine.evaluate({ tool: 'bash', args: { command: 'cat /proc/self/environ' }, callId: 'proc1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
   const ok = await engine.evaluate({ tool: 'bash', args: { command: 'cat /proc/self/status' }, callId: 'proc2' }); assert.equal(ok.decision, 'allow')
 })
+
+test('system/runtime credential stores (shadow, SSH host keys, docker/k8s secrets) are protected', async () => {
+  const expected = ['/etc/shadow', '/etc/gshadow', '/etc/master.passwd', '/etc/ssh/ssh_host_ed25519_key', '/run/secrets/db_password', '/var/run/secrets/kubernetes.io/serviceaccount/token']
+  for (const p of expected) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'system-credential', p) }
+  for (const p of ['/etc/passwd', '/etc/ssh/ssh_host_ed25519_key.pub', '/run/secret-notes.txt', 'README.md']) assert.equal(classifySensitivePath(p), null, p)
+  for (const command of ['cat /etc/shadow', 'Get-Content /run/secrets/db_password', 'cat /var/run/secrets/kubernetes.io/serviceaccount/token', 'cat /etc/ssh/ssh_host_rsa_key']) {
+    const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'system-credential', command)
+  }
+  assert.ok(findSensitiveFileAccess('read', { file_path: '/run/secrets/db_password' }).length === 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'cat /etc/passwd' }).length === 0)
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'bash', args: { command: 'cat /etc/shadow' }, callId: 'sys1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'system-credential')
+  const ok = await engine.evaluate({ tool: 'bash', args: { command: 'cat /etc/passwd' }, callId: 'sys2' }); assert.equal(ok.decision, 'allow')
+})
