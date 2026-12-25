@@ -179,6 +179,8 @@
 
 - **README/ADR 状态同步**：更新 README 中 Best-of-N 条目，移除"真实 provider 同预算 A/B 尚未跑"陈旧表述，补充六合成任务 p=1、两个真实 p<1 仓库任务（repo-bestofn/repo-guard）三臂结果与 MissionDriver.runBestOfN 真实验收；ADR-0094 追加状态更新。
 
+- **守卫补充（/proc/<pid>/cmdline）**：SENSITIVE_ENV_FILES 新增 /proc/<pid>/cmdline（命令行可能含密钥），与 environ 同归 environment-variables；SHELL_TOKEN_RE 同步；/proc/self/status 不误报；守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

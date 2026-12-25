@@ -158,7 +158,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 
 ## 2026-12-26 凌晨第二十八轮：Linux /proc/<pid>/environ 防护
 
-- 敏感文件守卫新增 /proc/self/environ、/proc/<pid>/environ → environment-variables（status/cmdline 不命中），shell/helper/subagent/message 同步；守卫测试 17/17；全量 **377/377 pass**，check 205 modules，eval exit 0。
+- 敏感文件守卫新增 /proc/self/environ、/proc/<pid>/environ → environment-variables（status 不命中（cmdline 后续亦纳入）），shell/helper/subagent/message 同步；守卫测试 17/17；全量 **377/377 pass**，check 205 modules，eval exit 0。
 
 ## 2026-12-26 凌晨第二十九轮：BestOfNExecutor 全局选优修复
 
@@ -199,3 +199,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第三十八轮：README/ADR 状态同步
 
 - 更新 README Best-of-N 条目（移除 A/B 未跑陈旧表述，补充真实 p<1 A/B 与 MissionDriver.runBestOfN 验收）与 ADR-0094 状态注记；全量 **377/377 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第三十九轮：/proc/<pid>/cmdline 读取防护
+
+- SENSITIVE_ENV_FILES 新增 /proc/<pid>/cmdline；SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 **377/377 pass**，check 205 modules，eval exit 0。

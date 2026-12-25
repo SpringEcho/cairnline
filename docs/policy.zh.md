@@ -44,7 +44,7 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 | `os-credential-store` | Windows `Microsoft/Credentials/*`、`Microsoft/Vault/*`、Linux `~/.local/share/keyrings/*` |
 | `browser-credential-store` | Chrome `Login Data`、Firefox `logins.json`、`key4.db`、`cookies.sqlite` |
 | `token-file` | `.vault-token` |
-| `environment-variables` | 导出进程环境的 shell 命令（`printenv`、裸 `env`、`Get-ChildItem/gci/Get-Item Env:`、`[Environment]::GetEnvironmentVariables()`、`export -p`、`declare -x`、裸 `set`、整体环境对象导出 `process.env`/`Bun.env`/`Deno.env`/`os.environ`）；或定向读取秘密命名环境变量（`$env:NAME`、`${NAME}`、`%NAME%`、`process.env.NAME`、`os.environ[...]`、`os.getenv(...)`，名字含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE） |
+| `environment-variables` | 导出进程环境的 shell 命令（`printenv`、裸 `env`、`Get-ChildItem/gci/Get-Item Env:`、`[Environment]::GetEnvironmentVariables()`、`export -p`、`declare -x`、裸 `set`、整体环境对象导出；`/proc/<pid>/environ` 与 `/proc/<pid>/cmdline` 读取 `process.env`/`Bun.env`/`Deno.env`/`os.environ`）；或定向读取秘密命名环境变量（`$env:NAME`、`${NAME}`、`%NAME%`、`process.env.NAME`、`os.environ[...]`、`os.getenv(...)`，名字含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE） |
 | `system-credential` | `/etc/shadow`、`/etc/gshadow`、`/etc/master.passwd`、`/etc/ssh/ssh_host_*_key`、`/run/secrets/*`、`/var/run/secrets/kubernetes.io/serviceaccount/token`, `C:\\Windows\\System32\\config\\SAM|SECURITY` |
 | `custom-sensitive` | 用户自定义 `policy.sensitiveFilesExtraPaths`（字面路径、basename、路径后缀，或程序化构造时的 RegExp） |
 

@@ -155,7 +155,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 
 ## Early morning 2026-12-26 — Round 28: Linux /proc/<pid>/environ guard
 
-- Sensitive guard adds /proc/self/environ and /proc/<pid>/environ -> environment-variables (status/cmdline not flagged), shell/helper/subagent/message updated; guard tests 17/17; full suite 377/377 pass, check 205 modules, eval exit 0.
+- Sensitive guard adds /proc/self/environ and /proc/<pid>/environ -> environment-variables (status not flagged (cmdline later added)), shell/helper/subagent/message updated; guard tests 17/17; full suite 377/377 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 29: BestOfNExecutor global score selection fix
 
@@ -196,3 +196,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 38: README/ADR status sync
 
 - Updated README best-of-N bullet (removed stale A/B not-run text; added real p<1 A/B and MissionDriver.runBestOfN acceptance) and ADR-0094 status note; full suite 377/377 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 39: /proc/<pid>/cmdline read guard
+
+- SENSITIVE_ENV_FILES adds /proc/<pid>/cmdline; SHELL_TOKEN_RE updated; guard tests 19/19; full suite 377/377 pass, check 205 modules, eval exit 0.
