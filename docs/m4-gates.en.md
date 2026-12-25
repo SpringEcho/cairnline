@@ -192,3 +192,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 37: whole environment object dump coverage
 
 - ENV_DUMP_RE adds bare process.env/Bun.env/Deno.env/os.environ dumps; process.env.NODE_ENV not flagged; guard tests 19/19; full suite 377/377 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 38: README/ADR status sync
+
+- Updated README best-of-N bullet (removed stale A/B not-run text; added real p<1 A/B and MissionDriver.runBestOfN acceptance) and ADR-0094 status note; full suite 377/377 pass, check 205 modules, eval exit 0.

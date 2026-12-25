@@ -177,6 +177,8 @@
 
 - **守卫补充（整体环境对象导出）**：ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象（后非 ./[）→ environment-variables 审批；process.env.NODE_ENV / os.environ["NODE_ENV"] 不误报。守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **README/ADR 状态同步**：更新 README 中 Best-of-N 条目，移除"真实 provider 同预算 A/B 尚未跑"陈旧表述，补充六合成任务 p=1、两个真实 p<1 仓库任务（repo-bestofn/repo-guard）三臂结果与 MissionDriver.runBestOfN 真实验收；ADR-0094 追加状态更新。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

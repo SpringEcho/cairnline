@@ -177,6 +177,8 @@
 
 - **Guard addendum (whole env object dumps)**: ENV_DUMP_RE adds bare process.env/Bun.env/Deno.env/os.environ (not followed by . or [) -> environment-variables approval; process.env.NODE_ENV / os.environ["NODE_ENV"] not flagged. Guard tests 19/19; full suite 377/377 pass; check 205 JS modules; eval exit 0.
 
+- **README/ADR status sync**: updated README best-of-N bullet, replacing the stale "real-provider same-budget A/B not yet run" statement with six synthetic p=1 tasks, two real p<1 repo tasks (repo-bestofn/repo-guard) three-arm results, and MissionDriver.runBestOfN real acceptance; ADR-0094 status update added.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

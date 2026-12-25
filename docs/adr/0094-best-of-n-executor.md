@@ -94,3 +94,7 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 - 风险：此前 `remove(worktreePath, {force:true})` 的强制 fs.rmSync 兜底可被传入任意路径（主仓库/父目录/worktreeDir 外）时误删。
 - 修复：`remove` 先将 target 解析为绝对路径并校验必须严格位于本 manager 的 `worktreeDir` 之内（不允许等于 worktreeDir/repoDir 或外部路径），否则直接返回 false；合法 worktree 仍走 git worktree remove + 兜底清理。
 - 测试：新增用例验证 remove(repo)、remove(worktreeDir root)、remove(外部目录)、remove(../outside) 均返回 false 且文件保留；合法 worktree 仍可删除；best-of-n + worktree-merge 11/11 通过。
+
+## 状态更新（2026-12-26）
+
+- 早期局限"真实 provider 同预算 A/B 尚未跑"已被后续证据取代：六个合成规范任务均饱和 p=1（ADR-0095 及校准）；两个真实仓库级 p<1 任务 repo-bestofn / repo-guard 完成同预算三臂 A/B（ADR-0097/0098：single-pass 0/2、verifier-retry 2/2、best-of-N 0/2）；MissionDriver.runBestOfN 真实 provider 验收通过（repo-interval，1 repeat，mission completed、attempts=1、evaluations=1、checkpoint 保留）。

@@ -195,3 +195,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第三十七轮：整体环境对象导出覆盖
 
 - ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象导出；process.env.NODE_ENV 不误报；守卫测试 19/19；全量 **377/377 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第三十八轮：README/ADR 状态同步
+
+- 更新 README Best-of-N 条目（移除 A/B 未跑陈旧表述，补充真实 p<1 A/B 与 MissionDriver.runBestOfN 验收）与 ADR-0094 状态注记；全量 **377/377 pass**，check 205 modules，eval exit 0。
