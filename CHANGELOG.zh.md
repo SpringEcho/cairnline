@@ -209,6 +209,8 @@
 
 - **守卫追加（.curlrc/.wgetrc）**：新增 cli-credentials（.curlrc/.wgetrc），SHELL_TOKEN_RE 同步；curl/wget --config 与 cat ~/.curlrc 命中；守卫测试 25/25；全量 node --test **387/387 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（shell 历史）**：新增 shell-history（.bash_history/.zsh_history/.python_history/ConsoleHost_history.txt），SHELL_TOKEN_RE 同步；守卫测试 26/26；全量 node --test **388/388 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

@@ -154,3 +154,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - SENSITIVE_EXACT 新增 `.curlrc`、`.wgetrc`（category `cli-credentials`）：可能含 -u user:pass、Authorization header、proxy 凭据等；普通 `src/curlrc.js` 不误报。
 - SHELL_TOKEN_RE 同步覆盖 `.curlrc`/`.wgetrc`；`curl --config .curlrc`、`wget --config .wgetrc`、`cat ~/.curlrc` 命中审批。
 - 测试：新增用例；守卫测试 25/25（hardening 21/21 + 原 4/4）。
+
+## 追加 23：Shell 历史文件凭据防护（2026-12-26）
+
+- SENSITIVE_EXACT 新增 `.bash_history`、`.zsh_history`、`.python_history`、`ConsoleHost_history.txt`（category `shell-history`）：历史命令可能含 token/密码；普通 `src/history.js`/docs 不误报。
+- SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message 的历史文件访问（`cat ~/.bash_history | grep TOKEN`、PowerShell PSReadLine 历史）。
+- 测试：新增用例；守卫测试 26/26（hardening 22/22 + 原 4/4）。

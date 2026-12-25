@@ -43,6 +43,7 @@ Protected path categories:
 | `cloud-credentials` | `.aws/credentials`, `.aws/config`, `.aws/sso/cache/*.json`, `.azure/accessTokens.json`, `.azure/msal_token_cache.json`, `gcloud/credentials.db`, `.config/gcloud/application_default_credentials.json`, `.config/gh/hosts.yml`, `.config/containers/auth.json`, `.terraform.d/credentials.tfrc.json`, `.s3cfg`, `.kube/config`, `.docker/config.json`, `.dockercfg` |
 | `os-credential-store` | Windows `Microsoft/Credentials/*`, `Microsoft/Vault/*`, Linux `~/.local/share/keyrings/*` |
 | `browser-credential-store` | Chrome `Login Data`, Firefox `logins.json`, `key4.db`, `cookies.sqlite` |
+| `shell-history` | `.bash_history`, `.zsh_history`, `.python_history`, `ConsoleHost_history.txt` |
 | `cli-credentials` | `.curlrc`, `.wgetrc` |
 | `token-file` | `.vault-token` |
 | `environment-variables` | Shell commands that dump the process environment (`printenv`, bare `env`, `Get-ChildItem/gci/Get-Item Env:`, `[Environment]::GetEnvironmentVariables()`, `export -p`, `declare -x`, bare `set`, whole-environment object dumps; `/proc/<pid>/environ` and `/proc/<pid>/cmdline` reads `process.env`/`Bun.env`/`Deno.env`/`os.environ`); reading a secret-named env var (`$env:NAME`, `${NAME}`, `%NAME%`, `process.env.NAME`, `os.environ[...]`, `os.getenv(...)`) when the name contains TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE |
@@ -84,5 +85,5 @@ Additional behavior:
 
 - `tests/shell-ssrf-guard.test.js` (9 tests: URLs, IPv4/IPv6 obfuscation, DNS, heuristics, encoded payloads, encoded PowerShell/decoder-to-shell, plugin wiring)
 - `tests/sensitive-file-guard.test.js` (4 tests)
-- `tests/sensitive-file-guard-hardening.test.js` (21 tests: extended stores, extraPaths, OS credential stores, ADS, environment dumps, policy engine modes)
+- `tests/sensitive-file-guard-hardening.test.js` (22 tests: extended stores, extraPaths, OS credential stores, ADS, environment dumps, policy engine modes)
 - Related ADRs: [0091](adr/0091-shell-network-ssrf-guard.md), [0092](adr/0092-sensitive-file-guard.md), [0096](adr/0096-sensitive-file-guard-hardening.md)

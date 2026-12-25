@@ -209,6 +209,8 @@
 
 - **Guard addendum (.curlrc/.wgetrc)**: added cli-credentials (.curlrc/.wgetrc), SHELL_TOKEN_RE updated; curl/wget --config and cat ~/.curlrc hit approval; guard tests 25/25; full suite 387/387 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum (shell history)**: added shell-history (.bash_history/.zsh_history/.python_history/ConsoleHost_history.txt), SHELL_TOKEN_RE updated; guard tests 26/26; full suite 388/388 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

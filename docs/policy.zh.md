@@ -43,6 +43,7 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 | `cloud-credentials` | `.aws/credentials`、`.aws/config`、`.aws/sso/cache/*.json`、`.azure/accessTokens.json`、`.azure/msal_token_cache.json`、`gcloud/credentials.db`、`.config/gcloud/application_default_credentials.json`、`.config/gh/hosts.yml`、`.config/containers/auth.json`、`.terraform.d/credentials.tfrc.json`、`.s3cfg`、`.kube/config`、`.docker/config.json`、`.dockercfg` |
 | `os-credential-store` | Windows `Microsoft/Credentials/*`、`Microsoft/Vault/*`、Linux `~/.local/share/keyrings/*` |
 | `browser-credential-store` | Chrome `Login Data`、Firefox `logins.json`、`key4.db`、`cookies.sqlite` |
+| `shell-history` | `.bash_history`、`.zsh_history`、`.python_history`、`ConsoleHost_history.txt` |
 | `cli-credentials` | `.curlrc`、`.wgetrc` |
 | `token-file` | `.vault-token` |
 | `environment-variables` | 导出进程环境的 shell 命令（`printenv`、裸 `env`、`Get-ChildItem/gci/Get-Item Env:`、`[Environment]::GetEnvironmentVariables()`、`export -p`、`declare -x`、裸 `set`、整体环境对象导出；`/proc/<pid>/environ` 与 `/proc/<pid>/cmdline` 读取 `process.env`/`Bun.env`/`Deno.env`/`os.environ`）；或定向读取秘密命名环境变量（`$env:NAME`、`${NAME}`、`%NAME%`、`process.env.NAME`、`os.environ[...]`、`os.getenv(...)`，名字含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE） |
@@ -84,5 +85,5 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 
 - `tests/shell-ssrf-guard.test.js`（9 tests：URL、IPv4/IPv6 混淆、DNS、启发式、编码载荷、编码 PowerShell/解码→解释器、插件接线）
 - `tests/sensitive-file-guard.test.js`（4 tests）
-- `tests/sensitive-file-guard-hardening.test.js`（21 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
+- `tests/sensitive-file-guard-hardening.test.js`（22 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
 - 相关 ADR：[0091](adr/0091-shell-network-ssrf-guard.md)、[0092](adr/0092-sensitive-file-guard.md)、[0096](adr/0096-sensitive-file-guard-hardening.md)

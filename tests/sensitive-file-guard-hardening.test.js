@@ -313,3 +313,11 @@ test('.curlrc and .wgetrc config files are protected cli credentials', async () 
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   const r = await engine.evaluate({ tool: 'bash', args: { command: 'cat .wgetrc' }, callId: 'rc1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'cli-credentials')
 })
+
+test('shell history files are protected as shell-history credentials', async () => {
+  for (const p of ['~/.bash_history', '/home/alice/.zsh_history', '.python_history', 'C:\\Users\\alice\\AppData\\Roaming\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt']) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'shell-history', p) }
+  for (const p of ['src/history.js', 'README.md', 'docs/bash_history.md']) assert.equal(classifySensitivePath(p), null, p)
+  for (const command of ['cat ~/.bash_history | grep TOKEN', 'Get-Content C:\\Users\\alice\\AppData\\Roaming\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'shell-history', command) }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: '~/.bash_history' }, callId: 'hist1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'shell-history')
+})
