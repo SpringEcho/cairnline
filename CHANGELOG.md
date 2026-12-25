@@ -99,6 +99,12 @@
 - Real result (18 runs): all arms 6/6 (100%). single-pass 1.0 call, cost 153,236 micro-CNY, 25,539 per solved, 30,487ms; verifier-retry 1.0 call (0 retries triggered), 150,865, 25,144, 29,436ms; best-of-N 2.0 calls (first candidate failed, second passed early-stop), 302,456, 50,409, 38,494ms. All three tasks were saturated (p=1): no p<1 task found; on saturated tasks orchestration gives no success gain and only adds cost (best-of-N ~2x) and latency (+26%). Next: switch to real engineering tasks and calibrate a p≈0.3–0.7 set.
 - Limits: synthetic tasks, 2 repeats, PriceTable estimates, tokens from --json status/step_end usage, best-of-N cost cap is candidate/batch-based not real-time ledger.
 
+#### Round 7: sensitive-file guard hardening (ADR-0096) + stage5 task calibration
+
+- Guard hardening: src/policy/sensitive-files.js now covers .envrc, .yarnrc.yml, .aws/sso/cache/*.json, .azure/accessTokens.json, .azure/msal_token_cache.json, .config/gcloud/application_default_credentials.json, .config/gh/hosts.yml, .keychain-db, Chrome Login Data / Firefox logins.json/key4.db/cookies.sqlite; shell/helper-script/subagent/message delegation paths included via new space-containing browser path regex; default remains ask, examples and ordinary source remain allowed.
+- Tests: new tests/sensitive-file-guard-hardening.test.js 3/3; existing guard tests 4/4 (7/7 total); full suite 353/353 pass, check 202 modules, eval exit 0.
+- stage5 calibration: added parse-csv (36 hidden cases) and eval-expr-deep (53 hidden cases incl. 20k nested parens / 10k unary chains <=3s, no stack overflow); 2-repeat real pilots all arms 2/2 on both. All 5 synthetic tasks saturated p=1; p<1 requires real engineering repo tasks calibrated to p≈0.3-0.7.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

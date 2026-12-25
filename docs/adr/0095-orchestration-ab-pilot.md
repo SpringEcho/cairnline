@@ -46,3 +46,10 @@ ADR-0093 实现了自适应路由、ADR-0094 实现了 best-of-N 执行器，但
 
 - 18/18 runs 全过：three synthetic tasks（parse-duration 51 隐藏用例、eval-expr 48、semver 53）对 DeepSeek 全部饱和（p=1），**没有触发 verifier-retry 的任何一次重试**（verifier-retry 每 run 均 1 call；与 single-pass 成功率相同，成本/耗时差异来自采样波动）。best-of-N 每 run 都用了 2 个候选才早停通过，因此模型调用 2x、成本约 2x（302,456 vs 153,236 µCNY）、耗时 +26%。
 - **结论：在饱和任务上编排没有成功率收益，只增加成本；本轮未获得 p<1 任务。** 下一步必须换成真实工程任务（带隐藏测试的多文件修复/重构等，先校准筛选出 p≈0.3–0.7 的任务集）再做同预算 A/B；否则只会重复 no-gap + 开销的结论。
+
+## 扩展校准：新增任务仍饱和（2026-12-26 00:55）
+
+- 新增任务 1：parse-csv（36 隐藏用例：BOM、LF/CRLF/裸 CR 拒绝、引号内逗号/换行/CR/双引号转义、空字段、空行、闭合引号后非法字符、未闭合引号）。
+- 新增任务 2：eval-expr-deep（53 隐藏用例：在 eval-expr 基础上要求 20,000 层嵌套括号、5,001 个连续一元负号、5,000 个一元正号、5,000 次加法链与 2,500 层括号内幂运算，每个 ≤3s 不栈溢出）。
+- 真实 pilot（各 2 repeats × 3 臂）：parse-csv 三臂均 2/2（single-pass 1 call / 45,740 µCNY；verifier-retry 1 call / 47,779；best-of-N 2 calls / 125,203）；eval-expr-deep 三臂均 2/2（single-pass 1 call / 89,194 µCNY；verifier-retry 1 call / 121,867；best-of-N 2 calls / 252,257）。DeepSeek 在显式鲁棒性要求下仍直接写出了迭代/非递归求值器。
+- 结论：5 个合成可验证任务（解析器/表达式/语义版本/CSV/深嵌套鲁棒性）对当前模型全部 p=1；探索确认"自包含小规范任务"已饱和，不能用来证明 verifier-retry/best-of-N 的成功率收益。后续 p<1 任务必须来自真实工程仓库（多文件 bug 修复、真实测试套件、跨文件一致性重构），并先以 pass@1 校准筛选。

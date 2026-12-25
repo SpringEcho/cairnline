@@ -99,6 +99,12 @@
 - **真实结果（18 runs）**：三臂均 6/6（100%）；single-pass 1.0 call、成本 153,236 µCNY、每解决 25,539、耗时 30,487ms；verifier-retry 1.0 call（0 次重试触发）、成本 150,865、每解决 25,144、29,436ms；best-of-N 2.0 calls（首候选失败、第二候选通过早停）、成本 302,456、每解决 50,409、38,494ms。**三个任务对当前模型全部饱和 p=1，没有找到 p<1 的任务；结论是饱和任务上编排无成功率收益，只增加成本（best-of-N 约 2x）、耗时 +26%。** 下一步需换成真实工程任务并校准筛选 p≈0.3–0.7 任务集。
 - 局限：合成任务不代表真实仓库；2 repeats；成本为 PriceTable 估算；tokens 来自 `--json` status/step_end usage（不含 session-title）；best-of-n 成本上限仍是候选数/批次后检查，非实时 ledger 硬中止。
 
+#### 第七轮：敏感文件守卫加固（ADR-0096）+ stage5 任务扩展校准
+
+- **守卫加固（ADR-0096）**：src/policy/sensitive-files.js 扩展 .envrc、.yarnrc.yml、.aws/sso/cache/*.json、.azure/accessTokens.json、.azure/msal_token_cache.json、.config/gcloud/application_default_credentials.json、.config/gh/hosts.yml、.keychain-db、Chrome Login Data / Firefox logins.json/key4.db/cookies.sqlite（browser-credential-store）；shell/helper 脚本/subagent/message 委派文本同步覆盖，新增含空格浏览器路径匹配；默认仍 ask，.env.example 等模板与普通源码仍 allow。
+- **测试**：新增 tests/sensitive-file-guard-hardening.test.js 3/3；原 tests/sensitive-file-guard.test.js 4/4；两者 7/7。全量 node --test **353/353 pass**；check.mjs **202 JS modules**；eval.mjs exit 0。
+- **stage5 扩展校准**：新增 parse-csv（36 隐藏用例）与 eval-expr-deep（53 隐藏用例，20k 嵌套括号/10k 一元链 <=3s 不栈溢出）；各 2 repeats 真实 pilot 三臂均 2/2（parse-csv single-pass 1 call/45,740 uCNY，best-of-N 2 calls/125,203；eval-expr-deep single-pass 1 call/89,194，best-of-N 2 calls/252,257）。5 个合成任务全饱和 p=1，进一步确认需真实工程任务集校准 p≈0.3-0.7。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

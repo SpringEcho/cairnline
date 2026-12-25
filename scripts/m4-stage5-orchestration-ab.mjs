@@ -47,6 +47,21 @@ const TASKS = [
     ].join('\n'),
   },
   {
+    id: 'parse-csv',
+    goal: 'Implement parseCsv(text) in solution.mjs per the RFC-4180-like contract; run no network calls.',
+    prompt: [
+      'Create a file named solution.mjs in the current working directory. It must be an ES module exporting a function parseCsv(text).',
+      'Contract:',
+      '- If text is not a string, throw an Error. If text starts with a single UTF-8 BOM (U+FEFF), strip it. Empty input returns [].',
+      '- Return an array of records; each record is an array of string fields. Records are separated by LF (\\n) or CRLF (\\r\\n); the final record may be unterminated and a single trailing record separator does not create an extra record.',
+      '- Fields are separated by commas. Preserve spaces and empty fields (e.g. "a,,b" => ["a","","b"]; "," => ["",""]). A blank line between records is a record with one empty field: "a\\n\\nb" => [["a"],[""],["b"]].',
+      '- A field that starts with a double quote is quoted. Inside quotes, "" represents a literal double quote; commas, LF, CRLF and bare CR are literal characters. The closing quote must be followed immediately by a comma, LF, CRLF, or end of input; otherwise throw an Error.',
+      '- An unquoted field may not contain a double quote; a bare CR not followed by LF outside quotes is invalid; an unterminated quoted field is invalid; all such cases throw an Error.',
+      '- No trimming: spaces around fields are preserved. Examples: a quoted field containing a comma becomes one field; doubled quotes inside a quoted field become one literal double quote; a quoted field may contain LF or CRLF.',
+      'After creating the file, reply with one word: done.',
+    ].join('\n'),
+  },
+  {
     id: 'semver',
     goal: 'Implement parseSemver and compareSemver in solution.mjs per SemVer 2.0.0 rules; run no network calls.',
     prompt: [
@@ -58,6 +73,25 @@ const TASKS = [
       '- parseSemver(v): if v is not a string or invalid, throw an Error. Otherwise return { major, minor, patch, prerelease: string[], build: string[] } with identifiers preserved as strings (empty arrays when absent).',
       '- compareSemver(a, b): parse both (invalid/non-string throws); return -1, 0 or 1. Build metadata is ignored. Compare major/minor/patch numerically. A version without prerelease has higher precedence than one with prerelease. Prerelease identifiers are compared left-to-right: numeric vs numeric numerically; numeric has lower precedence than alphanumeric; alphanumeric compared lexically in ASCII order; if all compared identifiers are equal, the one with fewer identifiers has lower precedence.',
       'Examples: 1.0.0-alpha < 1.0.0-alpha.1 < 1.0.0-alpha.beta < 1.0.0-beta < 1.0.0-beta.2 < 1.0.0-beta.11 < 1.0.0-rc.1 < 1.0.0. compareSemver("1.0.0+1", "1.0.0+2") is 0. "1.2", "01.2.3", "1.2.3-01", "1.2.3-" and "v1.2.3" are invalid.',
+      'After creating the file, reply with one word: done.',
+    ].join('\n'),
+  },
+  {
+    id: 'eval-expr-deep',
+    goal: 'Implement evaluate(expr) in solution.mjs: arithmetic parser/evaluator per grammar, robust to deep nesting (20k parentheses / 10k unary chains); run no network calls.',
+    prompt: [
+      'Create a file named solution.mjs in the current working directory. It must be an ES module exporting a function evaluate(expr).',
+      'If expr is not a string, throw an Error. Evaluate the arithmetic expression and return a finite JavaScript number; throw an Error for invalid input, division/modulo by zero, leftover tokens, or non-finite results.',
+      'Grammar (spaces, tabs and newlines are allowed anywhere between tokens):',
+      '  expr := term (("+" | "-") term)*',
+      '  term := unary (("*" | "/" | "%") unary)*',
+      '  unary := ("+" | "-") unary | power',
+      '  power := primary ("^" unary)?        // right-associative; binds tighter than unary minus: -2^2 = -4, 2^-3 = 0.125, 2^3^2 = 512',
+      '  primary := number | "(" expr ")"',
+      '  number := digits ("." digits)? | "." digits     // no exponent notation, no signs inside number',
+      '+ - * / are standard; % is JavaScript remainder (sign follows dividend); / and % by zero throw; + - * / are left-associative.',
+      'Examples: "1+2*3" -> 7; "(1+2)*3" -> 9; "2^3^2" -> 512; "-2^2" -> -4; "2^-3" -> 0.125; "1--2" -> 3; "8%3" -> 2; "-8%3" -> -2; ".5+.5" -> 1; "1/0" throws; "2(3)" throws; "1e3" throws; "1+" throws.',
+      'Robustness requirement: must handle expressions with up to 20,000 nested parentheses and up to 10,000 chained unary +/- signs within 2 seconds per expression, without crashing, throwing stack overflow, or returning wrong results.',
       'After creating the file, reply with one word: done.',
     ].join('\n'),
   },
@@ -173,9 +207,65 @@ export async function verifySemver(dir) {
   return { pass: failures.length === 0, failures }
 }
 
+export const CSV_CASES = [
+  { input: '', expected: [] }, { input: 'a,b', expected: [['a', 'b']] }, { input: 'a,b\n', expected: [['a', 'b']] }, { input: 'a,b\r\n', expected: [['a', 'b']] },
+  { input: 'a,b\nc,d', expected: [['a', 'b'], ['c', 'd']] }, { input: 'a,b\r\nc,d\r\n', expected: [['a', 'b'], ['c', 'd']] },
+  { input: 'a,,b', expected: [['a', '', 'b']] }, { input: ',', expected: [['', '']] }, { input: '""', expected: [['']] }, { input: '"a,b",c', expected: [['a,b', 'c']] },
+  { input: '"a""b",c', expected: [['a"b', 'c']] }, { input: '"line1\nline2",x', expected: [['line1\nline2', 'x']] },
+  { input: '"line1\r\nline2",x', expected: [['line1\r\nline2', 'x']] }, { input: 'a\n\nb', expected: [['a'], [''], ['b']] },
+  { input: '\uFEFFa,b', expected: [['a', 'b']] }, { input: ' a , b ', expected: [[' a ', ' b ']] }, { input: '"",x', expected: [['', 'x']] },
+  { input: 'a,"b\r\nc",d\ne', expected: [['a', 'b\r\nc', 'd'], ['e']] }, { input: '"a""""b"', expected: [['a""b']] },
+  { input: 'a,"",b\n', expected: [['a', '', 'b']] }, { input: 'a,"b\n",c', expected: [['a', 'b\n', 'c']] }, { input: '"",""', expected: [['', '']] },
+  { input: 'a, "b"', throws: true }, { input: 'a"b', throws: true }, { input: '"a"b', throws: true }, { input: '"a""', throws: true },
+  { input: '"a', throws: true }, { input: 'a,"b', throws: true }, { input: 'a\rb', throws: true }, { input: 'a,b\r', throws: true },
+  { input: '"a" ,b', throws: true }, { input: 'a,"b"c', throws: true }, { input: 'a,"b",c\n"d', throws: true }, { input: 'a,"b""c",d', expected: [['a', 'b"c', 'd']] },
+  { input: 'x,"y\rz",w', expected: [['x', 'y\rz', 'w']] }, { input: 'a,b\r\n\r\nc', expected: [['a', 'b'], [''], ['c']] },
+]
+export async function verifyCsv(dir) {
+  const file = path.join(dir, 'solution.mjs')
+  if (!fs.existsSync(file)) return { pass: false, failures: ['solution.mjs was not created'] }
+  let fn
+  try { const mod = await import(pathToFileURL(file).href + '?t=' + Date.now() + Math.random()); fn = mod.parseCsv } catch (error) { return { pass: false, failures: ['load failed: ' + String(error?.message ?? error).slice(0, 200)] } }
+  if (typeof fn !== 'function') return { pass: false, failures: ['parseCsv is not exported as a function'] }
+  const failures = []
+  for (const c of CSV_CASES) {
+    let actual; let threw = false
+    try { actual = fn(c.input) } catch { threw = true }
+    const ok = c.throws ? threw : (!threw && JSON.stringify(actual) === JSON.stringify(c.expected))
+    if (!ok) { failures.push(JSON.stringify(c.input) + ' expected ' + (c.throws ? 'throw' : JSON.stringify(c.expected)) + ', got ' + (threw ? 'THREW' : JSON.stringify(actual))); if (failures.length >= 8) break }
+  }
+  return { pass: failures.length === 0, failures }
+}
+
+export async function verifyExpressionDeep(dir) {
+  const base = await verifyExpression(dir)
+  if (!base.pass) return base
+  const file = path.join(dir, 'solution.mjs')
+  let fn
+  try { const mod = await import(pathToFileURL(file).href + '?t=' + Date.now() + Math.random()); fn = mod.evaluate } catch (error) { return { pass: false, failures: ['load failed: ' + String(error?.message ?? error).slice(0, 200)] } }
+  const deepCases = [
+    { input: '('.repeat(20000) + '1' + ')'.repeat(20000), expected: 1 },
+    { input: '-'.repeat(5001) + '1', expected: -1 },
+    { input: '+'.repeat(5000) + '2*3', expected: 6 },
+    { input: '1+'.repeat(5000) + '1', expected: 5001 },
+    { input: '('.repeat(2500) + '2^3^2' + ')'.repeat(2500), expected: 512 },
+  ]
+  const failures = []
+  for (const c of deepCases) {
+    const started = Date.now(); let actual; let threw = null
+    try { actual = fn(c.input) } catch (error) { threw = String(error?.message ?? error).slice(0, 120) }
+    const ms = Date.now() - started
+    const ok = threw === null && typeof actual === 'number' && actual === c.expected && ms <= 3000
+    if (!ok) { failures.push('deep case ' + JSON.stringify(c.input.slice(0, 24)) + '... expected ' + c.expected + ' in <=3000ms, got ' + (threw ? 'THREW ' + threw : JSON.stringify(actual)) + ' in ' + ms + 'ms'); if (failures.length >= 4) break }
+  }
+  return { pass: failures.length === 0, failures }
+}
+
 export async function verifySolution(dir, taskId = 'parse-duration') {
   if (taskId === 'eval-expr') return verifyExpression(dir)
   if (taskId === 'semver') return verifySemver(dir)
+  if (taskId === 'parse-csv') return verifyCsv(dir)
+  if (taskId === 'eval-expr-deep') return verifyExpressionDeep(dir)
   const file = path.join(dir, 'solution.mjs')
   if (!fs.existsSync(file)) return { pass: false, failures: ['solution.mjs was not created'] }
   let fn
@@ -301,7 +391,7 @@ async function main() {
   } finally { try { fs.rmSync(baseDir, { recursive: true, force: true }) } catch {} }
   const summarize = (arm) => { const rr = runs.filter((r) => r.arm === arm); const n = rr.length; const passed = rr.filter((r) => r.pass).length; const sum = (f) => rr.reduce((a, r) => a + (f(r) || 0), 0); return { runs: n, passed, successRate: n ? passed / n : 0, meanModelCalls: n ? sum((r) => r.modelCalls) / n : 0, totalModelCalls: sum((r) => r.modelCalls), totalTokensIn: sum((r) => r.usage.inputTokens), totalTokensOut: sum((r) => r.usage.outputTokens), totalTokens: sum((r) => r.usage.inputTokens + r.usage.outputTokens), totalCostMicros: sum((r) => r.costMicros), costPerSolvedMicros: passed ? Math.round(sum((r) => r.costMicros) / passed) : null, meanDurationMs: n ? Math.round(sum((r) => r.durationMs) / n) : null } }
   const arms = { 'single-pass': summarize('single-pass'), 'verifier-retry': summarize('verifier-retry'), 'best-of-n': summarize('best-of-n') }
-  const report = { generatedAt: new Date().toISOString(), kind: 'm4-stage5-orchestration-ab', realProvider: true, provider: { name: 'DeepSeek chat', baseUrl: 'https://api.deepseek.com/anthropic', credentialSource: 'environment only (not persisted)' }, dshVersion, node: process.version, repeats, callBudget: MAX_CALLS, tasks: tasksToRun.map((t) => ({ id: t.id, goal: t.goal, hiddenCases: t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : DURATION_CASES.length })), arms, runs, caveat: `Pilot: ${tasksToRun.length} synthetic verifiable tasks (${tasksToRun.map((t) => t.id + ':' + (t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : DURATION_CASES.length)).join(', ')}), ${repeats} repeats per arm, one model/day. Arms share a ${MAX_CALLS}-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to ${MAX_CALLS} sequential attempts with hidden-test failure evidence fed back; best-of-N up to ${MAX_CALLS} isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim.` }
+  const report = { generatedAt: new Date().toISOString(), kind: 'm4-stage5-orchestration-ab', realProvider: true, provider: { name: 'DeepSeek chat', baseUrl: 'https://api.deepseek.com/anthropic', credentialSource: 'environment only (not persisted)' }, dshVersion, node: process.version, repeats, callBudget: MAX_CALLS, tasks: tasksToRun.map((t) => ({ id: t.id, goal: t.goal, hiddenCases: t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : DURATION_CASES.length })), arms, runs, caveat: `Pilot: ${tasksToRun.length} synthetic verifiable tasks (${tasksToRun.map((t) => t.id + ':' + (t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : DURATION_CASES.length)).join(', ')}), ${repeats} repeats per arm, one model/day. Arms share a ${MAX_CALLS}-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to ${MAX_CALLS} sequential attempts with hidden-test failure evidence fed back; best-of-N up to ${MAX_CALLS} isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim.` }
   fs.mkdirSync(path.dirname(outJson), { recursive: true }); fs.writeFileSync(outJson, JSON.stringify(report, null, 2) + '\n', 'utf8')
   const md = ['# M4 stage-5 real-provider same-budget orchestration A/B pilot', '', `- generated: ${report.generatedAt}`, `- DSH ${dshVersion}; Node ${process.version}; provider DeepSeek chat; repeats/arm: ${repeats}; call budget ceiling: ${MAX_CALLS}`, '', '| Arm | Passed / runs | Success rate | Mean model calls | Tokens in | Tokens out | Cost (micro-CNY) | Cost per solved (micro-CNY) | Mean duration ms |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|', ...Object.entries(arms).map(([name, a]) => `| ${name} | ${a.passed}/${a.runs} | ${a.successRate} | ${a.meanModelCalls} | ${a.totalTokensIn} | ${a.totalTokensOut} | ${a.totalCostMicros} | ${a.costPerSolvedMicros ?? 'n/a'} | ${a.meanDurationMs} |`), '', '## Per-run detail', '', '| Arm | r | pass | calls | tokens in/out | cost micro-CNY | ms | first failure |', '|---|---:|---|---:|---|---:|---:|---|', ...runs.map((r) => `| ${r.arm} | ${r.repeat} | ${r.pass} | ${r.modelCalls} | ${r.usage.inputTokens}/${r.usage.outputTokens} | ${r.costMicros} | ${r.durationMs} | ${(r.failures?.[0] ?? '').replace(/\|/g, '\\|').slice(0, 120)} |`), '', '> ' + report.caveat, ''].join('\n')
   fs.writeFileSync(outMd, md, 'utf8'); console.log(md)

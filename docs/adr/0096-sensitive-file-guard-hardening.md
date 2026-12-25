@@ -1,0 +1,29 @@
+# ADR-0096：敏感文件守卫加固（更多凭据位置与浏览器/云 CLI 缓存）
+
+状态：Accepted；日期：2026-12-26；里程碑：M4 `0.4.0-alpha.0`
+
+## 背景
+
+ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc`、`.netrc`、`.git-credentials`、云 credentials 等 `ask`。但实际开发机上还有一类凭据位置未被覆盖：direnv 的 `.envrc`、Yarn Berry 的 `.yarnrc.yml`、AWS SSO token cache、Azure CLI/MSAL token cache、gcloud ADC 文件、GitHub CLI `hosts.yml`、macOS keychain、以及浏览器保存的 cookies/passwords（Chrome `Login Data`、Firefox `logins.json`/`key4.db`/`cookies.sqlite`）。harness 声称"守卫秘密"时，这些位置不应静默可读。
+
+## 决策
+
+在 `src/policy/sensitive-files.js` 扩展：
+
+- `SENSITIVE_EXACT`：`.envrc`（dotenv）、`.yarnrc.yml`（package-registry-token）、`login data`/`logins.json`/`cookies.sqlite`/`key4.db`（browser-credential-store）。
+- `SENSITIVE_SUFFIXES`：新增 `.keychain-db`（key-material）。
+- `SENSITIVE_PATH_SEGMENTS`：新增 `.aws/sso/cache/*.json`、`.azure/accessTokens.json`、`.azure/msal_token_cache.json`、`.config/gcloud/application_default_credentials.json`、`.config/gh/hosts.yml`（cloud-credentials）。
+- `SHELL_TOKEN_RE` 增加对应 dotfile/路径模式（`.envrc`、`.yarnrc.yml`、AWS SSO cache、Azure token cache、gcloud ADC、gh hosts、keychain）；新增 `SHELL_SPACE_PATH_RE` 处理含空格路径的浏览器凭据库（Chrome `Login Data` 等），用于 shell 命令、写入 helper 脚本内容与 subagent/message 委派文本。
+- 默认行为保持 `ask`（`sensitiveFiles.mode: 'deny'`/`enabled:false`/`allow` 语义不变）；`.env.example` 等示例模板与普通源码仍 allow。
+
+## 证据
+
+- `tests/sensitive-file-guard-hardening.test.js` 3/3：分类与安全误报（`.env.example`、`src/login.js`、`cookies.sqlite-wal` 仍安全）、file/shell/helper/subagent/message 各路径命中、PolicyEngine 默认 ask + allow/deny/disable + `.env.example` allow。
+- 原 `tests/sensitive-file-guard.test.js` 4/4 保持通过（共 7/7）。
+- 全量 `node --test`（本轮）**353/353 pass**；`check.mjs` **203 JS modules**；`eval.mjs` exit 0（以最终报告为准）。
+
+## 局限
+
+- 浏览器凭据库确实也可能被恶意程序按普通文件读取；`ask` 是审批门槛而非加密/DLP，不能防住已被允许的命令或用户主动批准的读取。
+- 分类基于路径/文件名启发式，不扫描文件内容（避免读取秘密本身）；可能漏掉被重命名的凭据文件或新出现的工具；后续可增加用户自定义 `sensitiveFiles.extraPaths` 配置。
+- `SHELL_SPACE_PATH_RE` 可能对含 "login data"/"logins.json" 等字样的非凭据路径产生更多 `ask`（保守方向，不会静默 allow）；用户可通过 allow 规则放行。

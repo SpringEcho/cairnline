@@ -12,13 +12,19 @@ const SENSITIVE_EXACT = [
   { name: 'id_rsa', category: 'private-key' }, { name: 'id_dsa', category: 'private-key' },
   { name: 'id_ecdsa', category: 'private-key' }, { name: 'id_ed25519', category: 'private-key' },
   { name: '.netrc', category: 'netrc' }, { name: '_netrc', category: 'netrc' },
+  { name: '.envrc', category: 'dotenv' },
   { name: '.git-credentials', category: 'git-credentials' }, { name: '.pypirc', category: 'package-registry-token' },
-  { name: '.npmrc', category: 'package-registry-token' }, { name: '.pgpass', category: 'database-password' },
+  { name: '.npmrc', category: 'package-registry-token' }, { name: '.yarnrc.yml', category: 'package-registry-token' },
+  { name: '.pgpass', category: 'database-password' },
   { name: '.htpasswd', category: 'password-file' }, { name: '.dockercfg', category: 'registry-credentials' },
+  { name: 'login data', category: 'browser-credential-store' }, { name: 'logins.json', category: 'browser-credential-store' },
+  { name: 'cookies.sqlite', category: 'browser-credential-store' }, { name: 'key4.db', category: 'browser-credential-store' },
 ]
-const SENSITIVE_SUFFIXES = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx']
+const SENSITIVE_SUFFIXES = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx', '.keychain-db']
 const SENSITIVE_PATH_SEGMENTS = [
   /(?:^|\/)\.aws\/credentials$/, /(?:^|\/)\.docker\/config\.json$/, /(?:^|\/)\.kube\/config$/, /(?:^|\/)gcloud\/credentials\.db$/,
+  /(?:^|\/)\.aws\/sso\/cache\/[^/]+\.json$/, /(?:^|\/)\.azure\/accesstokens\.json$/, /(?:^|\/)\.azure\/msal_token_cache\.json$/,
+  /(?:^|\/)\.config\/gcloud\/application_default_credentials\.json$/, /(?:^|\/)\.config\/gh\/hosts\.yml$/,
 ]
 
 /** @param {string} p */
@@ -55,7 +61,10 @@ export function classifySensitivePath(p, options = {}) {
 const FILE_ARG_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'file', 'filename', 'notebook_path']
 const PATCH_KEYS = ['patch', 'input', 'text', 'diff']
 const SHELL_CONTENT_HINTS = /(?:\b(?:cat|type|more|less|head|tail|Get-Content|gc|Select-String|sls|findstr|grep|rg|Copy-Item|copy|cp|Move-Item|mv|Set-Content|Add-Content|Out-File|tee|Expand-Archive|Compress-Archive|tar|zip)\b|ReadAllText|ReadAllBytes|readFile|Get-ChildItem|dir\b|ls\b|\bgci\b)/i
-const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/]credentials|\.docker[\\/]config\.json|\.kube[\\/]config|gcloud[\\/]credentials\.db|\.(?:pem|key|p12|pfx|jks|keystore|kdbx)))(?=$|[\s'"`),;|&<>])/gi
+const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc\.yml|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/]credentials|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db)))(?=$|[\s'"`),;|&<>])/gi
+// Browser credential stores often live under paths containing spaces
+// ("Login Data", "Key4.db", ...); match the whole quoted/unquoted path token.
+const SHELL_SPACE_PATH_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^'"`<>|;,]*?(?:[\\/]login data|[\\/]logins\.json|[\\/]cookies\.sqlite|[\\/]key4\.db|[\\/]login\.keychain-db))(?=$|[\s'"`),;|&<>])/gi
 const FILE_TOOLS = new Set(['read', 'write', 'edit', 'apply_patch', 'grep'])
 const SHELL_TOOLS = new Set(['pwsh', 'powershell', 'bash', 'sh', 'zsh', 'fish', 'cmd', 'cmd.exe', 'shell', 'terminal', 'run_command', 'exec_command', 'execute_command'])
 // Tools whose free-text payload can delegate/encode a credential read (helper
@@ -74,7 +83,7 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
   const a = args && typeof args === 'object' ? /** @type {any} */ (args) : {}
   const hits = []; const seen = new Set()
   const add = (p) => { if (typeof p !== 'string') return; const c = classifySensitivePath(p, options); if (c && !seen.has(c.path + '\u0000' + c.category)) { seen.add(c.path + '\u0000' + c.category); hits.push(c) } }
-  const addMentions = (text) => { for (const m of String(text ?? '').matchAll(SHELL_TOKEN_RE)) add(m[1]) }
+  const addMentions = (text) => { const s = String(text ?? ''); for (const m of s.matchAll(SHELL_TOKEN_RE)) add(m[1]); for (const m of s.matchAll(SHELL_SPACE_PATH_RE)) add(m[1]) }
   if (FILE_TOOLS.has(tool)) {
     for (const key of FILE_ARG_KEYS) { if (typeof a[key] === 'string') add(a[key]) }
     // Writing a helper script/config that mentions a credential file (e.g. a
@@ -99,6 +108,7 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     if (cmd) {
       const mentions = []
       for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
+      for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       // Touching a credential file from a shell command is suspicious; if the
       // command also performs content/copy/delete operations, treat it as access.
       // Even without a content hint an exact `.env`-style token is still routed

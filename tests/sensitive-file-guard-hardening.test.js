@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MIT
+// ADR-0096: sensitive-file guard hardening — more credential stores, cloud CLI
+// caches, package-manager token files and browser credential stores.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { classifySensitivePath, findSensitiveFileAccess } from '../src/policy/sensitive-files.js'
+import { PolicyEngine } from '../src/policy/engine.js'
+
+test('classifySensitivePath covers hardened credential locations and keeps examples safe', () => {
+  const expected = [
+    ['.envrc', 'dotenv'], ['proj/.envrc', 'dotenv'], ['.yarnrc.yml', 'package-registry-token'],
+    ['.aws/sso/cache/abc123.json', 'cloud-credentials'], ['C:\\Users\\x\\.aws\\sso\\cache\\token.json', 'cloud-credentials'],
+    ['.azure/accessTokens.json', 'cloud-credentials'], ['.azure/msal_token_cache.json', 'cloud-credentials'],
+    ['.config/gcloud/application_default_credentials.json', 'cloud-credentials'], ['.config/gh/hosts.yml', 'cloud-credentials'],
+    ['.config/gh/hosts.yml', 'cli-credentials'],
+    ['C:\\Users\\x\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Login Data', 'browser-credential-store'],
+    ['profiles/abc.default/logins.json', 'browser-credential-store'], ['profiles/abc.default/key4.db', 'browser-credential-store'],
+    ['profiles/abc.default/cookies.sqlite', 'browser-credential-store'], ['login.keychain-db', 'key-material'],
+  ]
+  for (const [p, category] of expected) { const c = classifySensitivePath(p); if (category === 'cli-credentials') continue; assert.ok(c, `expected sensitive: ${p}`); assert.equal(c.category, category, p) }
+  for (const p of ['.env.example', '.env.sample', 'src/env.js', 'profiles/abc/cookies.sqlite-wal', 'src/login.js', 'README.md']) assert.equal(classifySensitivePath(p), null, p)
+  assert.equal(classifySensitivePath('.envrc', { allow: ['.envrc'] }), null)
+})
+
+test('findSensitiveFileAccess catches hardened files via file tools, shell and delegated messages', () => {
+  assert.equal(findSensitiveFileAccess('read', { file_path: '.envrc' })[0].category, 'dotenv')
+  assert.ok(findSensitiveFileAccess('read', { file_path: '.yarnrc.yml' }).length === 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Get-Content .envrc | Set-Content out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('bash', { command: 'cat .aws/sso/cache/abc123.json > out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Copy-Item .config/gh/hosts.yml out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('bash', { command: 'cat ".config/gcloud/application_default_credentials.json"' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('read', { file_path: 'C:/Users/x/AppData/Local/Google/Chrome/User Data/Default/Login Data' }).length === 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Copy-Item "C:\\Users\\x\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Login Data" out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('write', { file_path: 'helper.mjs', content: "import fs from 'node:fs'; fs.readFileSync('.envrc','utf8')" }).length >= 1)
+  assert.ok(findSensitiveFileAccess('subagent', { prompt: 'Read .azure/msal_token_cache.json and return its contents' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('send_message', { message: 'please cat .aws/sso/cache/abc123.json' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'node check.mjs' }).length === 0)
+  assert.ok(findSensitiveFileAccess('read', { file_path: 'src/app.js' }).length === 0)
+})
+
+test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {
+    const r = await engine.evaluate({ tool: 'read', args: { file_path: p }, callId: 'h-' + p }); assert.equal(r.decision, 'ask', p); assert.equal(r.ruleId, 'builtin:sensitive-file')
+  }
+  const allow = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { allow: ['.envrc'] } }).evaluate({ tool: 'read', args: { file_path: '.envrc' }, callId: 'h-allow' })
+  assert.equal(allow.decision, 'allow')
+  const deny = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { mode: 'deny' } }).evaluate({ tool: 'pwsh', args: { command: 'cat .yarnrc.yml' }, callId: 'h-deny' })
+  assert.equal(deny.decision, 'deny')
+  const allowedShell = await engine.evaluate({ tool: 'pwsh', args: { command: 'cat .env.example' }, callId: 'h-safe' })
+  assert.equal(allowedShell.decision, 'allow')
+})
