@@ -75,8 +75,12 @@ export class WorktreeManager {
 
   remove(worktreePath, { force = true } = {}) {
     const r = git(this.repoDir, ['worktree', 'remove', ...(force ? ['--force'] : []), worktreePath], { allowFail: true })
+    // Some git versions leave the directory (or refuse a dirty worktree remove)
+    // even with --force; fall back to removing the directory and pruning admin
+    // files so cleanup is reliable across platforms.
+    if (r.status !== 0 && force) { try { fs.rmSync(worktreePath, { recursive: true, force: true }) } catch { /* best-effort */ } }
     git(this.repoDir, ['worktree', 'prune'], { allowFail: true })
-    return r.status === 0
+    return r.status === 0 || !fs.existsSync(worktreePath)
   }
 
   /**

@@ -51,3 +51,7 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 - 非赢家 worktree 被移除，但对应 git 分支保留（审计）；大量 best-of-N 需定期清理分支。
 - 候选是并行批次而非滑动任务池：一个慢候选会拖住整批；`stopOnPass` 只在整批完成后生效。
 - 尚未用真实 provider 做 `single-pass vs verifier retry vs best-of-N` 的同预算 A/B（下一步）；示例中 worker 仅写文件，真实 subagent 候选仍需用真实 p<1 任务验证收益与成本。
+
+## 追加修复（2026-12-26 00:0x，Ubuntu CI 暴露）
+
+- Ubuntu CI 上 `BestOfNExecutor` 用例的"losing candidate worktree removed"断言失败：`git worktree remove --force` 在 Linux Git 版本下可能拒绝/残留目录。`WorktreeManager.remove` 现在在 `--force` 且命令非零退出时用 `fs.rmSync(worktreePath,{recursive:true,force:true})` 兜底并 `git worktree prune`，返回值改为命令成功或目录已不存在。`tests/best-of-n.test.js` + `tests/worktree-merge.test.js` 本地 9/9 通过；此前 Windows CI 通过、Ubuntu 仅此一处失败。
