@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MIT
+// ADR-0095: stage-5 same-budget orchestration A/B harness offline self-test.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { selfTest, verifySolution, DURATION_CASES, EXPR_CASES, SEMVER_VALID, SEMVER_INVALID, SEMVER_ORDER } from '../scripts/m4-stage5-orchestration-ab.mjs'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+test('stage5 selfTest passes offline (reference solutions pass, partial/wrong fail, case tables present)', async () => {
+  assert.ok(DURATION_CASES.length >= 45); assert.ok(EXPR_CASES.length >= 40); assert.ok(SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length >= 45)
+  const r = await selfTest(); assert.equal(r.pass, true, JSON.stringify(r.checks.filter((c) => !c.pass)))
+  assert.ok(r.checks.length >= 6)
+})
+
+test('stage5 verifier rejects missing solution and malformed module', async (t) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-s5-')); t.after(() => { try { fs.rmSync(d, { recursive: true, force: true }) } catch {} })
+  for (const id of ['parse-duration', 'eval-expr', 'semver']) { const v = await verifySolution(d, id); assert.equal(v.pass, false); assert.match(v.failures[0], /not created/) }
+  fs.writeFileSync(path.join(d, 'solution.mjs'), 'export const x = 1\n')
+  assert.equal((await verifySolution(d, 'parse-duration')).pass, false)
+  assert.equal((await verifySolution(d, 'eval-expr')).pass, false)
+  assert.equal((await verifySolution(d, 'semver')).pass, false)
+})
+
+test('stage5 CLI is fail-closed without DEEPSEEK_API_KEY and --self-test exits 0', () => {
+  const script = path.join(root, 'scripts', 'm4-stage5-orchestration-ab.mjs')
+  const env = { ...process.env }; delete env.DEEPSEEK_API_KEY
+  const r = spawnSync(process.execPath, [script], { cwd: root, env, encoding: 'utf8', timeout: 30000 })
+  if (r.error?.code === 'EPERM') return // sandbox blocks spawn
+  assert.equal(r.status, 2, r.stderr); assert.match(r.stderr, /DEEPSEEK_API_KEY missing/)
+  const st = spawnSync(process.execPath, [script, '--self-test'], { cwd: root, env, encoding: 'utf8', timeout: 30000 })
+  assert.equal(st.status, 0, st.stderr); assert.match(st.stdout, /self-test PASS \(6\/6\)/)
+})

@@ -51,6 +51,7 @@ jobs:
         run: |
           node scripts/m4-stage4-security-ab.mjs --self-test
           node scripts/m4-stage4-longcontext-ab.mjs --self-test
+          node scripts/m4-stage5-orchestration-ab.mjs --self-test
       - name: Upload eval reports
         if: always()
         uses: actions/upload-artifact@v6

@@ -88,10 +88,16 @@
 - **执行器**：新增 `src/mission/best-of-n.js` 的 `BestOfNExecutor`：N 个候选在独立 `WorktreeManager` worktree/branch（`cairnline/bon-<attempt>`）运行，worker 输入带 cwd/worktreePath/branch；每候选由独立 evaluator 判定；按 `concurrency` 分批，`stopOnPass=true` 在批次出现 pass 时早停，pass 中按 evaluator 数字 `score` 降序选优（无分数取最早）；`budget.maxCandidates`/`maxCostMicros` 上限（实测成本字段），超限 `cost-cap` 停止；非赢家 worktree 清理、赢家保留；失败轮清理全部候选。
 - **MissionDriver.runBestOfN**：选首个 ready task，带 handoff/verificationFeedback 跑候选；选中候选作为唯一权威 attempt（`claimTask`→`submitAttempt`→`recordEvaluation`），output 带 branch/commit/worktreePath；返回 `selected/passing/trials/candidatesStarted/spentCostMicros/stopReason/cleaned/feedbackDeliveries/...`；失败时按 runtime 规则回到 ready 或 failed。
 - **AutoPilotRunner.runBestOfN**：复用 DSH subagent worker/evaluator 适配器与 WorktreeManager/MergeQueue；候选为虚拟 attempt（不绑定 runtime session），赢家分支入 MergeQueue 并 drain 到目标分支，主工作区只出现赢家改动；配置 `bestOfNCandidates`/`bestOfNConcurrency`/`bestOfNBudget`/`bestOfNRounds`。
-- **验证**：新增 `tests/best-of-n.test.js` 5/5（真实 git worktree：早停、score 选优、cost-cap、driver 权威记录、失败证据回灌、AutoPilotRunner 合并赢家分支）。全量 `node --test` **347/347 pass**；`check.mjs` **200 JS modules**；`eval.mjs` exit 0。
+- **验证**：新增 `tests/best-of-n.test.js` 5/5（真实 git worktree：早停、score 选优、cost-cap、driver 权威记录、失败证据回灌、AutoPilotRunner 合并赢家分支）。全量 `node --test` **350/350 pass**；`check.mjs` **202 JS modules**；`eval.mjs` exit 0。
 - **局限**：成本上限依赖 worker/evaluator 返回 cost 字段；按批次而非滑动池；非赢家分支保留待清理；尚未做真实 provider 同预算 A/B（single-pass vs verifier retry vs best-of-N）。
 
 - **CI 稳定性与告警修复**：Ubuntu CI 失败原因是 `npm ci` 中 `onnxruntime-node` postinstall 下载原生二进制时 CDN `ETIMEDOUT/ENETUNREACH`（与代码无关，Windows 通过）；`ci.yml` 的安装步骤与 `m4-benchmark.yml` 的 `npm ci` 现带最多 3 次重试（间隔 10s，重试时发 warning 注释）。`actions/upload-artifact` 从 v5（Node 20 目标、被迫跑在 Node 24 产生 deprecation warning）升级到 **v6**，消除该告警。
+
+#### 第六轮：同预算编排 A/B pilot（ADR-0095）
+
+- 新增 `scripts/m4-stage5-orchestration-ab.mjs`：真实 DSH headless + DeepSeek chat，三臂（single-pass / verifier-retry 走 MissionDriver+verificationFeedback / best-of-N 走 BestOfNExecutor+隔离 worktree）在 3 个可验证合成任务（parse-duration 51 隐藏用例、eval-expr 48、semver 53）上同预算（3 call ceiling）A/B，2 repeats/任务/臂，确定性隐藏测试作 verifier。`tests/m4-stage5-orchestration-ab.test.js` 3/3；`--self-test` 6/6。
+- **真实结果（18 runs）**：三臂均 6/6（100%）；single-pass 1.0 call、成本 153,236 µCNY、每解决 25,539、耗时 30,487ms；verifier-retry 1.0 call（0 次重试触发）、成本 150,865、每解决 25,144、29,436ms；best-of-N 2.0 calls（首候选失败、第二候选通过早停）、成本 302,456、每解决 50,409、38,494ms。**三个任务对当前模型全部饱和 p=1，没有找到 p<1 的任务；结论是饱和任务上编排无成功率收益，只增加成本（best-of-N 约 2x）、耗时 +26%。** 下一步需换成真实工程任务并校准筛选 p≈0.3–0.7 任务集。
+- 局限：合成任务不代表真实仓库；2 repeats；成本为 PriceTable 估算；tokens 来自 `--json` status/step_end usage（不含 session-title）；best-of-n 成本上限仍是候选数/批次后检查，非实时 ledger 硬中止。
 
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 

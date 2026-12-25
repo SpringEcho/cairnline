@@ -113,7 +113,8 @@
     "benchmark:m4-stage4-report": "node scripts/m4-stage4-report.mjs",
     "onboard": "node bin/cairnline.mjs onboard",
     "doctor": "node bin/cairnline.mjs doctor",
-    "release:community": "node scripts/package-community-release.mjs"
+    "release:community": "node scripts/package-community-release.mjs",
+    "benchmark:m4-stage5-orchestration": "node scripts/m4-stage5-orchestration-ab.mjs --repeats 2 --out evals/reports/m4-stage5-orchestration-ab.json"
   },
   "keywords": [
     "deepseek-harness",

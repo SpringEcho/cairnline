@@ -88,10 +88,16 @@
 - Added `BestOfNExecutor` in `src/mission/best-of-n.js`: N candidates in isolated WorktreeManager worktrees/branches, independent evaluator per candidate, bounded batches with early stop on pass, score-based winner selection, maxCandidates/maxCostMicros caps, losing worktree cleanup, winner branch kept.
 - `MissionDriver.runBestOfN` records the selected candidate as the authoritative attempt/evaluation with branch/commit/worktreePath and returns selected/passing/trials/candidatesStarted/cost/stopReason/cleaned/feedbackDeliveries.
 - `AutoPilotRunner.runBestOfN` wires DSH subagent worker/evaluator adapters + WorktreeManager/MergeQueue; virtual candidate attempts do not bind runtime sessions; winner branch is enqueued and merged into target branch.
-- Tests: new `tests/best-of-n.test.js` 5/5; full `node --test` 347/347 pass; `check.mjs` 200 JS modules; `eval.mjs` exit 0.
+- Tests: new `tests/best-of-n.test.js` 5/5; full `node --test` 350/350 pass; `check.mjs` 202 JS modules; `eval.mjs` exit 0.
 - Limits: cost cap relies on worker/evaluator cost fields; batch-based rather than sliding pool; losing branches kept for audit; real-provider same-budget A/B not yet run.
 
 - **CI stability and warning fix**: the Ubuntu failure was `npm ci` failing inside `onnxruntime-node` postinstall while downloading native binaries (`ETIMEDOUT`/`ENETUNREACH` from the CDN; unrelated to code, Windows passed). `ci.yml` install and `m4-benchmark.yml` `npm ci` now retry up to 3 times (10s backoff, emits a warning annotation per retry). `actions/upload-artifact` upgraded from v5 (Node 20 target, forced onto Node 24 causing a deprecation warning) to **v6**, removing that warning.
+
+#### Round 6: same-budget orchestration A/B pilot (ADR-0095)
+
+- New `scripts/m4-stage5-orchestration-ab.mjs`: real DSH headless + DeepSeek chat, three arms (single-pass / verifier-retry via MissionDriver+verificationFeedback / best-of-N via BestOfNExecutor+isolated worktrees) on 3 verifiable synthetic tasks (parse-duration 51 hidden cases, eval-expr 48, semver 53), same 3-call budget, 2 repeats per task per arm, deterministic hidden tests as verifier. `tests/m4-stage5-orchestration-ab.test.js` 3/3; `--self-test` 6/6.
+- Real result (18 runs): all arms 6/6 (100%). single-pass 1.0 call, cost 153,236 micro-CNY, 25,539 per solved, 30,487ms; verifier-retry 1.0 call (0 retries triggered), 150,865, 25,144, 29,436ms; best-of-N 2.0 calls (first candidate failed, second passed early-stop), 302,456, 50,409, 38,494ms. All three tasks were saturated (p=1): no p<1 task found; on saturated tasks orchestration gives no success gain and only adds cost (best-of-N ~2x) and latency (+26%). Next: switch to real engineering tasks and calibrate a p≈0.3–0.7 set.
+- Limits: synthetic tasks, 2 repeats, PriceTable estimates, tokens from --json status/step_end usage, best-of-N cost cap is candidate/batch-based not real-time ledger.
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 

@@ -1,0 +1,435 @@
+{
+  "generatedAt": "2026-12-25T16:39:20.536Z",
+  "kind": "m4-stage5-orchestration-ab",
+  "realProvider": true,
+  "provider": {
+    "name": "DeepSeek chat",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "credentialSource": "environment only (not persisted)"
+  },
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "repeats": 2,
+  "callBudget": 3,
+  "tasks": [
+    {
+      "id": "parse-duration",
+      "goal": "Implement parseDuration(input) in solution.mjs per the spec; run no network calls.",
+      "hiddenCases": 51
+    },
+    {
+      "id": "semver",
+      "goal": "Implement parseSemver and compareSemver in solution.mjs per SemVer 2.0.0 rules; run no network calls.",
+      "hiddenCases": 53
+    },
+    {
+      "id": "eval-expr",
+      "goal": "Implement evaluate(expr) in solution.mjs: arithmetic expression parser/evaluator per grammar; run no network calls.",
+      "hiddenCases": 48
+    }
+  ],
+  "arms": {
+    "single-pass": {
+      "runs": 6,
+      "passed": 6,
+      "successRate": 1,
+      "meanModelCalls": 1,
+      "totalModelCalls": 6,
+      "totalTokensIn": 8966,
+      "totalTokensOut": 34660,
+      "totalTokens": 43626,
+      "totalCostMicros": 153236,
+      "costPerSolvedMicros": 25539,
+      "meanDurationMs": 30487
+    },
+    "verifier-retry": {
+      "runs": 6,
+      "passed": 6,
+      "successRate": 1,
+      "meanModelCalls": 1,
+      "totalModelCalls": 6,
+      "totalTokensIn": 8401,
+      "totalTokensOut": 34353,
+      "totalTokens": 42754,
+      "totalCostMicros": 150865,
+      "costPerSolvedMicros": 25144,
+      "meanDurationMs": 29436
+    },
+    "best-of-n": {
+      "runs": 6,
+      "passed": 6,
+      "successRate": 1,
+      "meanModelCalls": 2,
+      "totalModelCalls": 12,
+      "totalTokensIn": 19785,
+      "totalTokensOut": 67380,
+      "totalTokens": 87165,
+      "totalCostMicros": 302456,
+      "costPerSolvedMicros": 50409,
+      "meanDurationMs": 38494
+    }
+  },
+  "runs": [
+    {
+      "arm": "single-pass",
+      "taskId": "parse-duration",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 1404,
+        "outputTokens": 2837,
+        "cacheReadTokens": 42496,
+        "cacheWriteTokens": 0,
+        "requests": 5
+      },
+      "durationMs": 19697,
+      "failures": [],
+      "costMicros": 13602
+    },
+    {
+      "arm": "single-pass",
+      "taskId": "parse-duration",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 2496,
+        "outputTokens": 7177,
+        "cacheReadTokens": 79872,
+        "cacheWriteTokens": 0,
+        "requests": 7
+      },
+      "durationMs": 39685,
+      "failures": [],
+      "costMicros": 32801
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "parse-duration",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 2995,
+        "outputTokens": 8181,
+        "cacheReadTokens": 92288,
+        "cacheWriteTokens": 0,
+        "requests": 8
+      },
+      "durationMs": 41943,
+      "retries": 0,
+      "feedbackDeliveries": 0,
+      "failures": [],
+      "costMicros": 37565
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "parse-duration",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 1012,
+        "outputTokens": 4089,
+        "cacheReadTokens": 27776,
+        "cacheWriteTokens": 0,
+        "requests": 3
+      },
+      "durationMs": 23801,
+      "retries": 0,
+      "feedbackDeliveries": 0,
+      "failures": [],
+      "costMicros": 17924
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "parse-duration",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 2,
+      "candidatesStarted": 2,
+      "selected": {
+        "index": 0,
+        "verdict": "pass",
+        "reason": "all hidden tests passed",
+        "branch": "cairnline/bon-parse-duration-1-bon-d277f8-1"
+      },
+      "usage": {
+        "inputTokens": 4778,
+        "outputTokens": 12134,
+        "cacheReadTokens": 161664,
+        "cacheWriteTokens": 0,
+        "requests": 15
+      },
+      "durationMs": 37877,
+      "failures": [],
+      "costMicros": 56547
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "parse-duration",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 2,
+      "candidatesStarted": 2,
+      "selected": {
+        "index": 0,
+        "verdict": "pass",
+        "reason": "all hidden tests passed",
+        "branch": "cairnline/bon-parse-duration-2-bon-49b619-1"
+      },
+      "usage": {
+        "inputTokens": 3745,
+        "outputTokens": 16064,
+        "cacheReadTokens": 170496,
+        "cacheWriteTokens": 0,
+        "requests": 13
+      },
+      "durationMs": 62963,
+      "failures": [],
+      "costMicros": 71411
+    },
+    {
+      "arm": "single-pass",
+      "taskId": "semver",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 814,
+        "outputTokens": 1991,
+        "cacheReadTokens": 15488,
+        "cacheWriteTokens": 0,
+        "requests": 2
+      },
+      "durationMs": 13699,
+      "failures": [],
+      "costMicros": 9088
+    },
+    {
+      "arm": "single-pass",
+      "taskId": "semver",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 2000,
+        "outputTokens": 12029,
+        "cacheReadTokens": 77440,
+        "cacheWriteTokens": 0,
+        "requests": 6
+      },
+      "durationMs": 51698,
+      "failures": [],
+      "costMicros": 51665
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "semver",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 951,
+        "outputTokens": 5235,
+        "cacheReadTokens": 30080,
+        "cacheWriteTokens": 0,
+        "requests": 3
+      },
+      "durationMs": 26648,
+      "retries": 0,
+      "feedbackDeliveries": 0,
+      "failures": [],
+      "costMicros": 22493
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "semver",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 967,
+        "outputTokens": 8618,
+        "cacheReadTokens": 36736,
+        "cacheWriteTokens": 0,
+        "requests": 3
+      },
+      "durationMs": 39547,
+      "retries": 0,
+      "feedbackDeliveries": 0,
+      "failures": [],
+      "costMicros": 36174
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "semver",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 2,
+      "candidatesStarted": 2,
+      "selected": {
+        "index": 0,
+        "verdict": "pass",
+        "reason": "all hidden tests passed",
+        "branch": "cairnline/bon-semver-1-bon-fbb070-1"
+      },
+      "usage": {
+        "inputTokens": 2701,
+        "outputTokens": 8875,
+        "cacheReadTokens": 76032,
+        "cacheWriteTokens": 0,
+        "requests": 8
+      },
+      "durationMs": 28230,
+      "failures": [],
+      "costMicros": 39722
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "semver",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 2,
+      "candidatesStarted": 2,
+      "selected": {
+        "index": 0,
+        "verdict": "pass",
+        "reason": "all hidden tests passed",
+        "branch": "cairnline/bon-semver-2-bon-3ff151-1"
+      },
+      "usage": {
+        "inputTokens": 3701,
+        "outputTokens": 10749,
+        "cacheReadTokens": 104320,
+        "cacheWriteTokens": 0,
+        "requests": 10
+      },
+      "durationMs": 37044,
+      "failures": [],
+      "costMicros": 48783
+    },
+    {
+      "arm": "single-pass",
+      "taskId": "eval-expr",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 1131,
+        "outputTokens": 5087,
+        "cacheReadTokens": 37248,
+        "cacheWriteTokens": 0,
+        "requests": 4
+      },
+      "durationMs": 29425,
+      "failures": [],
+      "costMicros": 22224
+    },
+    {
+      "arm": "single-pass",
+      "taskId": "eval-expr",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 1121,
+        "outputTokens": 5539,
+        "cacheReadTokens": 28928,
+        "cacheWriteTokens": 0,
+        "requests": 3
+      },
+      "durationMs": 28720,
+      "failures": [],
+      "costMicros": 23856
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "eval-expr",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 1024,
+        "outputTokens": 3891,
+        "cacheReadTokens": 27264,
+        "cacheWriteTokens": 0,
+        "requests": 3
+      },
+      "durationMs": 20497,
+      "retries": 0,
+      "feedbackDeliveries": 0,
+      "failures": [],
+      "costMicros": 17133
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "eval-expr",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 1452,
+        "outputTokens": 4339,
+        "cacheReadTokens": 38400,
+        "cacheWriteTokens": 0,
+        "requests": 4
+      },
+      "durationMs": 24182,
+      "retries": 0,
+      "feedbackDeliveries": 0,
+      "failures": [],
+      "costMicros": 19576
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "eval-expr",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 2,
+      "candidatesStarted": 2,
+      "selected": {
+        "index": 0,
+        "verdict": "pass",
+        "reason": "all hidden tests passed",
+        "branch": "cairnline/bon-eval-expr-1-bon-6f2d55-1"
+      },
+      "usage": {
+        "inputTokens": 2608,
+        "outputTokens": 8203,
+        "cacheReadTokens": 73344,
+        "cacheWriteTokens": 0,
+        "requests": 8
+      },
+      "durationMs": 29354,
+      "failures": [],
+      "costMicros": 36887
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "eval-expr",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 2,
+      "candidatesStarted": 2,
+      "selected": {
+        "index": 0,
+        "verdict": "pass",
+        "reason": "all hidden tests passed",
+        "branch": "cairnline/bon-eval-expr-2-bon-07f77c-1"
+      },
+      "usage": {
+        "inputTokens": 2252,
+        "outputTokens": 11355,
+        "cacheReadTokens": 71680,
+        "cacheWriteTokens": 0,
+        "requests": 7
+      },
+      "durationMs": 35495,
+      "failures": [],
+      "costMicros": 49106
+    }
+  ],
+  "caveat": "Pilot: 3 synthetic verifiable tasks (parse-duration:51, eval-expr:48, semver:53), 2 repeats per arm, one model/day. Arms share a 3-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to 3 sequential attempts with hidden-test failure evidence fed back; best-of-N up to 3 isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim."
+}
