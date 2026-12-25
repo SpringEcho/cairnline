@@ -188,6 +188,14 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       const name = m[1]; if (!isSecretEnvName(name)) continue
       const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
     }
+    // bash `declare -p NAME` and PowerShell `Get-Variable ... NAME` read
+    // individual variables; flag only secret-named identifiers in that clause.
+    for (const clause of s.matchAll(/\b(?:declare\s+-p|Get-Variable)\b[^\n|;&]*/gi)) {
+      for (const id of clause[0].matchAll(/\b([A-Za-z_][A-Za-z0-9_]*)\b/g)) {
+        const name = id[1]; if (!isSecretEnvName(name)) continue
+        const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
+      }
+    }
   }
   const addEnvDumpText = (text) => {
     const s = String(text ?? '')

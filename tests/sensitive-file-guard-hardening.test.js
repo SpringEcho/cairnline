@@ -390,3 +390,10 @@ test('XDG git credentials file is protected as git credentials', async () => {
   for (const command of ['cat ~/.config/git/credentials', 'Get-Content C:\\Users\\alice\\.config\\git\\credentials']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'package-registry-token', command) }
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'read', args: { file_path: '~/.config/git/credentials' }, callId: 'gitcred1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'package-registry-token')
 })
+
+test('bash declare -p and PowerShell Get-Variable targeted secret reads require approval', async () => {
+  const denied = [['bash', 'declare -p OPENAI_API_KEY'], ['bash', 'declare -p -x AWS_SECRET_ACCESS_KEY'], ['pwsh', 'Get-Variable -Name OPENAI_API_KEY'], ['pwsh', 'Get-Variable DEEPSEEK_API_KEY -ValueOnly']]
+  for (const [tool, command] of denied) { const hits = findSensitiveFileAccess(tool, { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  for (const [tool, command] of [['bash', 'declare -p PATH'], ['pwsh', 'Get-Variable PATH'], ['pwsh', 'Get-Variable -Name HOME']]) { const hits = findSensitiveFileAccess(tool, { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'declare -p OPENAI_API_KEY' }, callId: 'decl1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})

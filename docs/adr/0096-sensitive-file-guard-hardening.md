@@ -209,3 +209,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - SENSITIVE_REGISTRY_CONFIGS（package-registry-token）新增 `~/.config/git/credentials`、`/home/alice/.config/git/credentials`、`C:\Users\alice\.config\git\credentials`；`src/git/credentials.js`、`docs/git-credentials.md` 不误报。
 - SHELL_TOKEN_RE 同步覆盖 `cat ~/.config/git/credentials`、`Get-Content ...\.config\git\credentials` 等 shell/helper/subagent/message 访问。
 - 测试：新增用例；守卫测试 34/34（hardening 30/30 + 原 4/4）。
+
+## 追加 32：bash declare -p / PowerShell Get-Variable 定向秘密变量读取（2026-12-26）
+
+- 绕过面：`declare -p OPENAI_API_KEY`、`declare -p -x AWS_SECRET_ACCESS_KEY`、`Get-Variable -Name OPENAI_API_KEY`、`Get-Variable DEEPSEEK_API_KEY -ValueOnly` 此前返回 allow。
+- 修复：addEnvReads 新增对 `declare -p` / `Get-Variable` 子句内标识符的扫描，按 isSecretEnvName 命中 environment-variables；`declare -p PATH`、`Get-Variable PATH`、`Get-Variable -Name HOME` 不误报。
+- 覆盖 shell/write/edit/apply_patch/subagent/send_message/workflow；测试：新增用例（4 deny + 3 allow）；守卫测试 35/35（hardening 31/31 + 原 4/4）。
