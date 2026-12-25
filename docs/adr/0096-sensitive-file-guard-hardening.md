@@ -136,3 +136,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 
 - addEnvObjectDump 升级为 addEnvDumpText，使用完整 ENV_DUMP_RE：代码文件 write/edit/apply_patch 内容与 subagent/send_message/workflow 文本中除裸 process.env/os.environ 外，`printenv`、`Get-ChildItem Env:`、`[Environment]::GetEnvironmentVariables()`、裸 `env`/`set`、`export -p`、`declare -x` 等也命中 environment-variables 审批。
 - 测试：write helper 中 `execSync('printenv')`、subagent prompt `run printenv` 命中；README.md 提及 `printenv` 仍不误报；守卫测试 22/22。
+
+## 追加 20：本地容器运行时 socket 防护（2026-12-26）
+
+- 新增 `SENSITIVE_LOCAL_SOCKETS`（category `local-service-socket`）：`/var/run/docker.sock`、`/run/docker.sock`、`/run/containerd/containerd.sock`、`/var/run/podman/podman.sock`、`/run/crio/crio.sock` 等；普通 `/run/app.sock` 不命中。
+- `SHELL_TOKEN_RE` 同步覆盖 `curl --unix-socket /var/run/docker.sock ...`、`socat - UNIX-CONNECT:/run/containerd.sock` 等 shell/helper/subagent/message 访问；PolicyEngine 文件读取 ask、shell SSRF 对 loopback 目标 deny。
+- 测试：新增 socket 用例；守卫测试 23/23（hardening 19/19 + 原 4/4）。

@@ -288,3 +288,12 @@ test('whole-env object dumps in helper code and delegated prompts require approv
   assert.equal(findSensitiveFileAccess('write', { file_path: 'docs.md', content: 'Mention process.env in the docs.\n' }).length, 0)
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.mjs', content: 'export default () => process.env\n' }, callId: 'envobj1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('local container-runtime sockets require approval', async () => {
+  for (const p of ['/var/run/docker.sock', '/run/docker.sock', '/run/containerd/containerd.sock', '/var/run/podman/podman.sock', '/run/crio/crio.sock']) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'local-service-socket', p) }
+  assert.equal(classifySensitivePath('/run/app.sock'), null)
+  for (const command of ['curl --unix-socket /var/run/docker.sock http://localhost/version', 'Get-ChildItem /run/docker.sock', 'socat - UNIX-CONNECT:/run/containerd.sock']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.ok(hits.some((h) => h.category === 'local-service-socket'), command) }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'bash', args: { command: 'curl --unix-socket /var/run/docker.sock http://127.0.0.1/version' }, callId: 'sock1' }); assert.equal(r.decision, 'deny'); assert.equal(r.ruleId, 'builtin:ssrf-shell')
+  const r2 = await engine.evaluate({ tool: 'read', args: { file_path: '/var/run/docker.sock' }, callId: 'sock2' }); assert.equal(r2.decision, 'ask'); assert.equal(r2.category, 'local-service-socket')
+})

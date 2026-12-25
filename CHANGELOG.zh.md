@@ -199,6 +199,8 @@
 
 - **文档计数同步**：docs/STRONGER（中英）验证快照 367→**383 tests**；docs/policy.md hardening 测试数 8→**18**（policy.zh 已为 18）。
 
+- **守卫追加（本地容器运行时 socket）**：新增 local-service-socket（/var/run/docker.sock、/run/docker.sock、/run/containerd/containerd.sock、/var/run/podman/podman.sock、/run/crio/crio.sock），SHELL_TOKEN_RE 同步；普通 /run/app.sock 不误报；守卫测试 23/23；全量 node --test **384/384 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

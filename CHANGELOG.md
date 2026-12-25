@@ -199,6 +199,8 @@
 
 - **Doc count sync**: docs/STRONGER (zh/en) verification snapshot 367→**383 tests**; docs/policy.md hardening test count 8→**18** (policy.zh already 18).
 
+- **Guard addendum (local container-runtime sockets)**: added local-service-socket (/var/run/docker.sock, /run/docker.sock, /run/containerd/containerd.sock, /var/run/podman/podman.sock, /run/crio/crio.sock); SHELL_TOKEN_RE updated; ordinary /run/app.sock not flagged; guard tests 23/23; full suite 384/384 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

@@ -45,6 +45,8 @@ const SENSITIVE_SYSTEM_CREDENTIALS = [
   /(?:^|\/)windows\/system32\/config\/(?:sam|security)$/,
   /(?:^|\/)ntds\.dit$/, /(?:^|\/)ntuser\.dat$/,
 ]
+// Local container-runtime sockets grant host-level control when reachable.
+const SENSITIVE_LOCAL_SOCKETS = [/(?:^|\/)(?:var\/)?run\/(?:[^/]+\/)?(?:docker|containerd|podman|crio)\.sock$/]
 
 /** @param {string} p */
 export function normalizePolicyPath(p) {
@@ -86,6 +88,7 @@ export function classifySensitivePath(p, options = {}) {
   for (const re of SENSITIVE_CREDENTIAL_STORES) if (re.test(classifyNorm)) return { path: p, category: 'os-credential-store' }
   for (const re of SENSITIVE_ENV_FILES) if (re.test(classifyNorm)) return { path: p, category: 'environment-variables' }
   for (const re of SENSITIVE_SYSTEM_CREDENTIALS) if (re.test(classifyNorm)) return { path: p, category: 'system-credential' }
+  for (const re of SENSITIVE_LOCAL_SOCKETS) if (re.test(classifyNorm)) return { path: p, category: 'local-service-socket' }
   const extraPaths = Array.isArray(options.extraPaths) ? options.extraPaths : []
   for (const rule of extraPaths) {
     try {
@@ -102,7 +105,7 @@ export function classifySensitivePath(p, options = {}) {
 const FILE_ARG_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'file', 'filename', 'notebook_path']
 const PATCH_KEYS = ['patch', 'input', 'text', 'diff']
 const SHELL_CONTENT_HINTS = /(?:\b(?:cat|type|more|less|head|tail|Get-Content|gc|Select-String|sls|findstr|grep|rg|Copy-Item|copy|cp|Move-Item|mv|Set-Content|Add-Content|Out-File|tee|Expand-Archive|Compress-Archive|tar|zip)\b|ReadAllText|ReadAllBytes|readFile|Get-ChildItem|dir\b|ls\b|\bgci\b)/i
-const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|\.vault-token|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc(?:\.yml)?|\.terraformrc|\.my\.cnf|\.s3cfg|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/](?:credentials|config)|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|\.config[\\/]containers[\\/]auth\.json|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|proc[\\/](?:self|\d+|[^\s\\/]+)[\\/](?:environ|cmdline)|etc[\\/](?:shadow|gshadow|master\.passwd)|etc[\\/]ssh[\\/]ssh_host_[^\s\\/]+_key|run[\\/]secrets[\\/][^\s\\/]+|var[\\/]run[\\/]secrets[\\/]kubernetes\.io[\\/]serviceaccount[\\/]token|windows[\\/]system32[\\/]config[\\/](?:sam|security)|ntds\.dit|ntuser\.dat|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db))(?::[^\s'"`),;|&<>]*)?)(?=$|[\s'"`),;|&<>])/gi
+const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|\.vault-token|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc(?:\.yml)?|\.terraformrc|\.my\.cnf|\.s3cfg|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/](?:credentials|config)|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|\.config[\\/]containers[\\/]auth\.json|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|proc[\\/](?:self|\d+|[^\s\\/]+)[\\/](?:environ|cmdline)|etc[\\/](?:shadow|gshadow|master\.passwd)|etc[\\/]ssh[\\/]ssh_host_[^\s\\/]+_key|run[\\/]secrets[\\/][^\s\\/]+|var[\\/]run[\\/]secrets[\\/]kubernetes\.io[\\/]serviceaccount[\\/]token|windows[\\/]system32[\\/]config[\\/](?:sam|security)|ntds\.dit|ntuser\.dat|(?:var[\\/])?run[\\/](?:[^\s\\/]+[\\/])?(?:docker|containerd|podman|crio)\.sock|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db))(?::[^\s'"`),;|&<>]*)?)(?=$|[\s'"`),;|&<>])/gi
 // Browser credential stores often live under paths containing spaces
 // ("Login Data", "Key4.db", ...); match the whole quoted/unquoted path token.
 const SHELL_SPACE_PATH_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^'"`<>|;,]*?(?:[\\/]login data|[\\/]logins\.json|[\\/]cookies\.sqlite|[\\/]key4\.db|[\\/]login\.keychain-db))(?=$|[\s'"`),;|&<>])/gi
