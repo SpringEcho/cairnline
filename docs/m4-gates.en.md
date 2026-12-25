@@ -368,3 +368,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 81: cmd delayed expansion guard
 
 - ENV_READ_RES adds !NAME! form; guard tests 43/43; full suite 410/410 pass, check 206 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 82: STRONGER security summary refresh
+
+- STRONGER §6.4 security bullet updated from stale 367/367 list to current 55 guard cases/410 tests/206 modules; full suite 410/410 pass, check 206 modules, eval exit 0.

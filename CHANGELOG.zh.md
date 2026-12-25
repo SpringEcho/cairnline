@@ -265,6 +265,8 @@
 
 - **守卫追加（cmd 延迟展开 !NAME!）**：ENV_READ_RES 新增 !NAME! 形式，覆盖 cmd /v:on 的延迟展开秘密变量读取；PATH/NODE_ENV 不误报；守卫测试 43/43；全量 node --test **410/410 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **STRONGER 安全摘要刷新**：docs/STRONGER.md/.en.md §6.4 安全加固条目从 367/367 + 旧覆盖列表更新为 2026-12-26 当前覆盖（凭据存储/环境读取/整体导出/helper 委派/shell SSRF，守卫用例 55，全量 410/410，206 modules）。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
