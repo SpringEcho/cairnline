@@ -369,3 +369,10 @@ test('Python os.environ copy/items/keys/values dumps require approval while non-
   const w = findSensitiveFileAccess('write', { file_path: 'dump.py', content: 'import os\nprint(os.environ.copy())\n' }); assert.ok(w.some((h) => h.category === 'environment-variables'))
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[0] }, callId: 'envcopy1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('pip config files are protected package-registry-token locations', async () => {
+  for (const p of ['~/.config/pip/pip.conf', '/home/alice/.config/pip/pip.conf', 'C:\\Users\\alice\\AppData\\Roaming\\pip\\pip.ini']) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'package-registry-token', p) }
+  for (const p of ['src/pip.conf', 'docs/pip.ini.md', 'README.md']) assert.equal(classifySensitivePath(p), null, p)
+  for (const command of ['cat ~/.config/pip/pip.conf | grep index-url', 'Get-Content C:\\Users\\alice\\AppData\\Roaming\\pip\\pip.ini']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'package-registry-token', command) }
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'read', args: { file_path: '~/.config/pip/pip.conf' }, callId: 'pip1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'package-registry-token')
+})

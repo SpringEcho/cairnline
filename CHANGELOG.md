@@ -235,6 +235,8 @@
 
 - **BestOfN accurate accounting**: trials gain workerCalled/evaluated; MissionDriver.runBestOfN workerRuns/evaluations/feedbackDeliveries now count real calls (no hardcoded 1 / trials.length); new worktree.create failure scenario test; best-of-n 9/9; full suite 398/398 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (pip config credentials)**: package-registry-token adds ~/.config/pip/pip.conf and pip/pip.ini, SHELL_TOKEN_RE updated; guard tests 32/32; full suite 399/399 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

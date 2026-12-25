@@ -191,3 +191,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 修复：ENV_DUMP_RE 新增 `os\.environ\s*\.\s*(?:copy|items|keys|values)\s*\(` → environment-variables 审批；普通 `os.environ.get('NODE_ENV')` 仍 allow，`os.environ.get('OPENAI_API_KEY')` 仍由 ENV_READ_RES 命中。
 - 覆盖 shell 与 helper 代码内容（addEnvDumpText 复用 ENV_DUMP_RE）。
 - 测试：新增用例（4 deny + 1 allow + helper dump）；守卫测试 31/31（hardening 27/27 + 原 4/4）。
+
+## 追加 29：pip 配置凭据位置（2026-12-26）
+
+- 新增 SENSITIVE_REGISTRY_CONFIGS（category `package-registry-token`）：`~/.config/pip/pip.conf`、`/home/alice/.config/pip/pip.conf`、`C:\Users\alice\AppData\Roaming\pip\pip.ini`；`src/pip.conf`、`docs/pip.ini.md`、README 不误报。
+- SHELL_TOKEN_RE 同步覆盖 `cat ~/.config/pip/pip.conf | grep index-url`、`Get-Content ...\pip\pip.ini` 等 shell/helper/subagent/message 访问。
+- 测试：新增用例；守卫测试 32/32（hardening 28/28 + 原 4/4）。
