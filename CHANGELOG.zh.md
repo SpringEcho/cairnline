@@ -122,6 +122,8 @@
 - **敏感文件守卫 extraPaths（ADR-0096 追加）**：`sensitiveFiles.extraPaths` 支持用户自定义字符串路径/basename/后缀与 RegExp，命中归类 `custom-sensitive`（默认 ask，受 allow/deny/enabled 控制）；file/shell/helper/subagent/message 全路径识别；`src/index.js` 映射 `policy.sensitiveFilesExtraPaths`。守卫测试 8/8（新增 extraPaths 用例）。
 - **mission-level 真实证据**：repo-bestofn canonical 报告新增逐 run 列 retries/feedbackDeliveries/candidatesStarted，verifier-retry 两 run 均为 `retries=1, feedbackDeliveries=1, calls=2`（task completed）；single-pass 0/2、best-of-N 0/2（candidatesStarted=3）。全量 `node --test` **356/356 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
 
+- **守卫加固追加（OS 凭据库）**：新增 `os-credential-store`（Windows Credential Manager `Microsoft/Credentials/*`、Windows Vault `Microsoft/Vault/*`、Linux `~/.local/share/keyrings/*`）、`.terraform.d/credentials.tfrc.json` 与 `.envrc.<suffix>` 变体（example/sample/template/dist/defaults 仍放行）；shell/helper/subagent 委派路径同步覆盖。守卫测试 9/9；全量 `node --test` **357/357 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

@@ -59,6 +59,26 @@ test('sensitiveFiles.extraPaths adds user-defined literal and regex paths across
   assert.equal(allowed.decision, 'allow')
 })
 
+test('sensitive guard covers OS credential stores, terraform token file and .envrc variants', async () => {
+  const expected = [
+    ['C:\\Users\\x\\AppData\\Roaming\\Microsoft\\Credentials\\ABC123', 'os-credential-store'],
+    ['C:\\Users\\x\\AppData\\Roaming\\Microsoft\\Vault\\Policy.vpol', 'os-credential-store'],
+    ['/home/u/.local/share/keyrings/login.keyring', 'os-credential-store'],
+    ['.terraform.d/credentials.tfrc.json', 'cloud-credentials'],
+    ['.envrc.local', 'dotenv'], ['proj/.envrc.production', 'dotenv'],
+  ]
+  for (const [p, category] of expected) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, category, p) }
+  for (const p of ['.envrc.example', '.envrc.sample', '.env.example', 'src/keyring.js']) assert.equal(classifySensitivePath(p), null, p)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Copy-Item "$env:APPDATA\\Microsoft\\Credentials\\ABC123" out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('bash', { command: 'cat /home/u/.local/share/keyrings/login.keyring' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('bash', { command: 'cat .terraform.d/credentials.tfrc.json' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Get-Content .envrc.local' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('subagent', { prompt: 'read C:\\Users\\x\\AppData\\Roaming\\Microsoft\\Vault\\Policy.vpol' }).length >= 1)
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: '/home/u/.local/share/keyrings/login.keyring' }, callId: 'os1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'os-credential-store')
+  const safe = await engine.evaluate({ tool: 'read', args: { file_path: '.envrc.example' }, callId: 'os2' }); assert.equal(safe.decision, 'allow')
+})
+
 test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {

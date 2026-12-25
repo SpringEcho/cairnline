@@ -27,3 +27,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 浏览器凭据库确实也可能被恶意程序按普通文件读取；`ask` 是审批门槛而非加密/DLP，不能防住已被允许的命令或用户主动批准的读取。
 - 分类基于路径/文件名启发式，不扫描文件内容（避免读取秘密本身）；可能漏掉被重命名的凭据文件或新出现的工具；后续可增加用户自定义 `sensitiveFiles.extraPaths` 配置。
 - `SHELL_SPACE_PATH_RE` 可能对含 "login data"/"logins.json" 等字样的非凭据路径产生更多 `ask`（保守方向，不会静默 allow）；用户可通过 allow 规则放行。
+
+## 追加 2：OS 凭据库 / Terraform token / .envrc 变体（2026-12-26）
+
+- 新增 `SENSITIVE_CREDENTIAL_STORES`（`os-credential-store`）：Windows Credential Manager `Microsoft/Credentials/*`、Windows Vault `Microsoft/Vault/*`、Linux keyring `~/.local/share/keyrings/*`；`SENSITIVE_PATH_SEGMENTS` 新增 `.terraform.d/credentials.tfrc.json`（cloud-credentials）。
+- `.envrc` 支持 `.envrc.<suffix>` 变体，`SAFE_DOTENV_SUFFIXES`（example/sample/template/dist/defaults）仍放行，如 `.envrc.example` 仍 allow。
+- `SHELL_TOKEN_RE` 同步覆盖 Windows Credentials/Vault、Linux keyrings、Terraform tfrc、`.envrc.*`；helper/subagent/message 通过同一 token 正则识别。
+- 测试：新增 OS credential store 用例（守卫测试 9/9：hardening 5/5 + 原 4/4）。

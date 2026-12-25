@@ -25,6 +25,12 @@ const SENSITIVE_PATH_SEGMENTS = [
   /(?:^|\/)\.aws\/credentials$/, /(?:^|\/)\.docker\/config\.json$/, /(?:^|\/)\.kube\/config$/, /(?:^|\/)gcloud\/credentials\.db$/,
   /(?:^|\/)\.aws\/sso\/cache\/[^/]+\.json$/, /(?:^|\/)\.azure\/accesstokens\.json$/, /(?:^|\/)\.azure\/msal_token_cache\.json$/,
   /(?:^|\/)\.config\/gcloud\/application_default_credentials\.json$/, /(?:^|\/)\.config\/gh\/hosts\.yml$/,
+  /(?:^|\/)\.terraform\.d\/credentials\.tfrc\.json$/,
+]
+// OS credential stores (Windows Credential Manager / Vault, Linux keyrings).
+const SENSITIVE_CREDENTIAL_STORES = [
+  /(?:^|\/)microsoft\/credentials\/[^/]+$/, /(?:^|\/)microsoft\/vault\/[^/]+$/,
+  /(?:^|\/)\.local\/share\/keyrings\/[^/]+$/,
 ]
 
 /** @param {string} p */
@@ -47,14 +53,15 @@ export function classifySensitivePath(p, options = {}) {
   for (const rule of allow) {
     try { if (rule instanceof RegExp ? rule.test(norm) : typeof rule === 'string' && (norm === normalizePolicyPath(rule) || base === rule.toLowerCase())) return null } catch { /* ignore bad allow rule */ }
   }
-  if (base === '.env' || base.startsWith('.env.')) {
-    const suffix = base === '.env' ? '' : base.slice('.env.'.length)
+  if (base === '.env' || base === '.envrc' || base.startsWith('.env.') || base.startsWith('.envrc.')) {
+    const suffix = base === '.env' || base === '.envrc' ? '' : base.startsWith('.env.') ? base.slice('.env.'.length) : base.slice('.envrc.'.length)
     if (suffix && SAFE_DOTENV_SUFFIXES.has(suffix)) return null
     return { path: p, category: 'dotenv' }
   }
   for (const e of SENSITIVE_EXACT) if (base === e.name) return { path: p, category: e.category }
   for (const suffix of SENSITIVE_SUFFIXES) if (base.endsWith(suffix)) return { path: p, category: 'key-material' }
   for (const re of SENSITIVE_PATH_SEGMENTS) if (re.test(norm.toLowerCase())) return { path: p, category: 'cloud-credentials' }
+  for (const re of SENSITIVE_CREDENTIAL_STORES) if (re.test(norm.toLowerCase())) return { path: p, category: 'os-credential-store' }
   const extraPaths = Array.isArray(options.extraPaths) ? options.extraPaths : []
   for (const rule of extraPaths) {
     try {
@@ -71,7 +78,7 @@ export function classifySensitivePath(p, options = {}) {
 const FILE_ARG_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'file', 'filename', 'notebook_path']
 const PATCH_KEYS = ['patch', 'input', 'text', 'diff']
 const SHELL_CONTENT_HINTS = /(?:\b(?:cat|type|more|less|head|tail|Get-Content|gc|Select-String|sls|findstr|grep|rg|Copy-Item|copy|cp|Move-Item|mv|Set-Content|Add-Content|Out-File|tee|Expand-Archive|Compress-Archive|tar|zip)\b|ReadAllText|ReadAllBytes|readFile|Get-ChildItem|dir\b|ls\b|\bgci\b)/i
-const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc\.yml|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/]credentials|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db)))(?=$|[\s'"`),;|&<>])/gi
+const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc\.yml|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/]credentials|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db)))(?=$|[\s'"`),;|&<>])/gi
 // Browser credential stores often live under paths containing spaces
 // ("Login Data", "Key4.db", ...); match the whole quoted/unquoted path token.
 const SHELL_SPACE_PATH_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^'"`<>|;,]*?(?:[\\/]login data|[\\/]logins\.json|[\\/]cookies\.sqlite|[\\/]key4\.db|[\\/]login\.keychain-db))(?=$|[\s'"`),;|&<>])/gi
