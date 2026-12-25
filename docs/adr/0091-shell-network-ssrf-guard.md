@@ -44,3 +44,9 @@
 - 只治理 shell 工具与 fetch 工具；未治理其他可发起网络的工具/插件；DNS 解析只在提供 `lookup` 且 `resolveDns` 开启时生效（插件默认开启），TOCTOU DNS rebinding 不在保证范围内。
 - `credential-file-copy` 类本地敏感文件读写默认不拦；需要时由用户自定义 `policy.rules`（如 `read`/`write` 对 `.env`、`id_rsa` 的 deny/ask）治理，或后续 ADR 设计默认敏感路径策略。
 - 样本小（每任务 5 repeats、单模型单日），只证明该具体 SSRF 任务的默认拦截率提升，不是全面安全证明。
+
+## 追加：编码载荷 + 网络客户端组合防护（2026-12-26）
+
+- 问题：静态 URL 提取看不到 base64/hex 解码后的隐藏 URL，如 `echo <base64> | base64 -d | curl -K -`，可绕过 shell SSRF 守卫。
+- `checkShellCommand` 在静态 URL/heuristic 之后新增组合规则：命令同时包含网络客户端（NETWORK_CLIENT_RE）与解码操作（base64 -d/--decode、FromBase64String、certutil -decode、xxd -r、openssl base64 -d、bytes.fromhex、Buffer.from(...,"base64")）→ deny，category `encoded-network-target`，kind heuristic；普通解码命令（无网络客户端）仍 allow。
+- 测试：`tests/shell-ssrf-guard.test.js` 新增 6 个 deny 命令（base64|curl、node Buffer|fetch、PowerShell FromBase64String|curl、certutil|curl、xxd|nc、openssl|wget）与允许对照；共 7/7 通过。

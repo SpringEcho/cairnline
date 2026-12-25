@@ -22,6 +22,10 @@ const PRIVATE_HOST_RE = /(?:\blocalhost\b|\b127(?:\.\d{1,3}){3}\b|\b0\.0\.0\.0\b
 const URL_RE = /\b(?:https?|wss?|ftp|gopher|dict):\/\/[^\s'"`<>|;)\]}]+/gi
 const PROTOCOL_RELATIVE_RE = /(?:^|[\s'"`(=])(\/\/(?:\[[0-9a-f:.]+\]|[A-Za-z0-9.-]+)(?::\d+)?(?:\/[^\s'"`<>|;)]*)?)/gi
 const PRIVATE_HOST_PORT_RE = /\b(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|169\.254\.169\.254|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}):\d+\b/gi
+// Decoding an encoded payload in the same shell command as a network client
+// can hide a loopback/metadata URL from static URL extraction (e.g.
+// `echo <base64> | base64 -d | curl -K -`). Deny the combination defensively.
+const ENCODED_PAYLOAD_RE = /(?:\bbase64\s+(?:-d|--decode|-D)\b|\bFromBase64String\b|\bcertutil(?:\.exe)?\s+-decode\b|\bxxd\s+-r\b|\bopenssl\s+(?:enc\s+)?base64\s+-d\b|\bbytes\.fromhex\s*\(|\bBuffer\.from\s*\([^)]*,\s*['"]base64['"]\s*\))/i
 
 /**
  * Extract candidate network targets from a shell command string.
@@ -60,6 +64,9 @@ export async function checkShellCommand(command, options = {}) {
   }
   if (NETWORK_CLIENT_RE.test(text) && PRIVATE_HOST_RE.test(text)) {
     return { verdict: 'deny', category: 'shell-private-host', reason: 'shell command invokes a network client against a loopback/private/metadata host', target: null, kind: 'heuristic' }
+  }
+  if (NETWORK_CLIENT_RE.test(text) && ENCODED_PAYLOAD_RE.test(text)) {
+    return { verdict: 'deny', category: 'encoded-network-target', reason: 'shell command decodes an encoded payload and invokes a network client', target: null, kind: 'heuristic' }
   }
   return { verdict: 'allow' }
 }

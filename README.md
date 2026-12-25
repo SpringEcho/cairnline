@@ -146,7 +146,7 @@ npm run smoke:neural-embedding
 
 Acceptance reports are under `evals/reports/`; M3/M4 status and evidence are tracked in `docs/m3-acceptance.md`, `docs/m4-gates.md` and `docs/DETAIL.md`.
 
-Current verification baseline (late night of 2026-12-25, third round, run by the mainline): `node scripts/check.mjs` → check ok: **205 JS modules**; `node --test` → **365 tests / 365 pass / 0 fail / 0 skipped** (about 76 s); `node scripts/eval.mjs` exit 0; stage-4 security / long-context `--self-test` exit 0; `tests/sensitive-file-guard.test.js` 4/4; no key prefix leakage; gate PASS on `stage4-summary.json` (post-refreeze self-check), deterministic-only gate PASS on `stage2-summary.json`; baseline re-frozen (frozenAt `2026-12-25T15:07:31.634Z`, commit `64b0915…`, dirty tree, 7 categories, 6 real-AB, minRuns 3, samples 29, taskSuccessRate 0.9667, falseCompletionRate 0); `trend.json` 8 records; CI now includes the stage-4 security & long-context offline self-tests.
+Current verification baseline (late night of 2026-12-25, third round, run by the mainline): `node scripts/check.mjs` → check ok: **205 JS modules**; `node --test` → **366 tests / 366 pass / 0 fail / 0 skipped** (about 76 s); `node scripts/eval.mjs` exit 0; stage-4 security / long-context `--self-test` exit 0; `tests/sensitive-file-guard.test.js` 4/4; no key prefix leakage; gate PASS on `stage4-summary.json` (post-refreeze self-check), deterministic-only gate PASS on `stage2-summary.json`; baseline re-frozen (frozenAt `2026-12-25T15:07:31.634Z`, commit `64b0915…`, dirty tree, 7 categories, 6 real-AB, minRuns 3, samples 29, taskSuccessRate 0.9667, falseCompletionRate 0); `trend.json` 8 records; CI now includes the stage-4 security & long-context offline self-tests.
 
 ## Key decisions
 
