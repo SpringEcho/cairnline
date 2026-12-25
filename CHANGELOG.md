@@ -225,6 +225,8 @@
 
 - **M4 workflow regression test**: new tests/m4-benchmark-workflow.test.js (cron/workflow_dispatch/preflight/GITHUB_OUTPUT/all stage guards/if never directly references secrets/upload always); workflow_dispatch run 51854441117 no-key preflight success, stages skipped, job success; full suite 393/393 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (helper archiver/copy/encoding tools)**: ACCESS_HINT_RE adds tar/zip/7z/gzip/Compress-Archive/base64/scp/rsync/grep/awk/sed; helper tar/base64/grep/Compress-Archive/scp referencing .env hit dotenv approval; README mentioning tar/zip not flagged; guard tests 28/28; full suite 394/394 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

@@ -225,6 +225,8 @@
 
 - **M4 workflow 回归测试**：新增 tests/m4-benchmark-workflow.test.js（cron/workflow_dispatch/预检/GITHUB_OUTPUT/所有 stage 条件/if 不直引 secrets/upload always）；workflow_dispatch run 51854441117 无 key 预检 success、stage skipped、job success；全量 node --test **393/393 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（helper 归档/复制/编码工具）**：ACCESS_HINT_RE 新增 tar/zip/7z/gzip/Compress-Archive/base64/scp/rsync/grep/awk/sed；helper 中 tar/base64/grep/Compress-Archive/scp 引用 .env 命中 dotenv 审批；README 提 tar/zip 不误报；守卫测试 28/28；全量 node --test **394/394 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
