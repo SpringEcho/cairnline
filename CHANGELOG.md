@@ -141,6 +141,8 @@
 
 - **Shell SSRF hardening (encoded-network-target)**: checkShellCommand now denies decoding operations combined with network clients (base64 -d/--decode, FromBase64String, certutil -decode, xxd -r, openssl base64 -d, bytes.fromhex, Buffer.from(...,"base64") + curl/wget/fetch etc), blocking hidden-URL SSRF such as `echo <base64> | base64 -d | curl -K -`; plain decoding without a network client stays allowed. Tests 7/7; full suite 366/366 pass; check 205 JS modules; eval exit 0.
 
+- **Shell SSRF hardening addendum**: powershell/pwsh -EncodedCommand|-enc → deny encoded-shell-command; decode operation + shell/interpreter (bash/sh/powershell/python/node/iex etc) → deny encoded-shell-execution (echo <base64> | base64 -d | bash, certutil→powershell, etc); encoded-network-target precedence preserved; plain decoding and powershell -File/-Command stay allowed. shell-ssrf tests 8/8; full suite 367/367 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

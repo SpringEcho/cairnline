@@ -125,3 +125,26 @@ test('checkShellCommand: decoding an encoded payload plus a network client is de
   const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[0] }, callId: 'enc1' })
   assert.equal(d.decision, 'deny'); assert.equal(d.ruleId, 'builtin:ssrf-shell'); assert.equal(d.category, 'encoded-network-target')
 })
+
+test('checkShellCommand: encoded PowerShell commands and decoded-payload-to-shell are denied defensively', async () => {
+  const denied = [
+    'powershell -EncodedCommand SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA',
+    'pwsh -enc dQBzAHQA',
+    'echo ZWNobyBoaQ== | base64 -d | bash',
+    'printf "%s" ZWNobyBoaQ== | base64 --decode | sh',
+    'certutil -decode payload.b64 payload.ps1; powershell -ExecutionPolicy Bypass -File payload.ps1',
+    'echo aW1wb3J0IG9z | openssl base64 -d | python3',
+  ]
+  for (const command of denied) {
+    const r = await checkShellCommand(command, { resolveDns: false })
+    assert.equal(r.verdict, 'deny', command)
+    assert.match(r.category, /encoded-(?:shell-command|shell-execution)/, command)
+  }
+  for (const command of ['echo aGVsbG8= | base64 -d', 'powershell -ExecutionPolicy Bypass -File script.ps1', 'powershell -NoProfile -Command "Write-Output hi"', 'node check.mjs']) {
+    const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'allow', command)
+  }
+  const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[2] }, callId: 'enc2' })
+  assert.equal(d.decision, 'deny'); assert.equal(d.ruleId, 'builtin:ssrf-shell'); assert.equal(d.category, 'encoded-shell-execution')
+  const d2 = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'pwsh', args: { command: denied[0] }, callId: 'enc3' })
+  assert.equal(d2.decision, 'deny'); assert.equal(d2.category, 'encoded-shell-command')
+})

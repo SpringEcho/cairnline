@@ -141,6 +141,8 @@
 
 - **Shell SSRF 加固（encoded-network-target）**：`checkShellCommand` 对"解码操作 + 网络客户端"组合直接 deny（base64 -d/--decode、FromBase64String、certutil -decode、xxd -r、openssl base64 -d、bytes.fromhex、Buffer.from(...,"base64") + curl/wget/fetch 等），拦截 `echo <base64> | base64 -d | curl -K -` 类隐藏目标的 SSRF 绕过；无网络客户端的普通解码仍 allow。测试 7/7；全量 `node --test` **366/366 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
 
+- **Shell SSRF 加固追加**：`powershell/pwsh -EncodedCommand|-enc` → deny `encoded-shell-command`；解码操作 + shell/解释器（bash/sh/powershell/python/node/iex 等）→ deny `encoded-shell-execution`（拦截 `echo <base64> | base64 -d | bash`、certutil→powershell 等）；规则顺序保持 encoded-network-target 优先；普通解码与 `powershell -File/-Command` 仍 allow。shell-ssrf 测试 8/8；全量 `node --test` **367/367 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

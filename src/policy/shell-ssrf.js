@@ -26,6 +26,11 @@ const PRIVATE_HOST_PORT_RE = /\b(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|169\
 // can hide a loopback/metadata URL from static URL extraction (e.g.
 // `echo <base64> | base64 -d | curl -K -`). Deny the combination defensively.
 const ENCODED_PAYLOAD_RE = /(?:\bbase64\s+(?:-d|--decode|-D)\b|\bFromBase64String\b|\bcertutil(?:\.exe)?\s+-decode\b|\bxxd\s+-r\b|\bopenssl\s+(?:enc\s+)?base64\s+-d\b|\bbytes\.fromhex\s*\(|\bBuffer\.from\s*\([^)]*,\s*['"]base64['"]\s*\))/i
+// PowerShell -EncodedCommand hides the whole script (including any URL) from
+// static analysis; decoding a payload directly into a shell/interpreter is the
+// same delegation pattern. Both are denied defensively for agent shell tools.
+const ENCODED_POWERSHELL_RE = /\b(?:powershell|pwsh)(?:\.exe)?\b[^\n]*(?:-EncodedCommand\b|-enc(?:odedcommand)?\b)/i
+const SHELL_INTERPRETER_RE = /\b(?:bash|sh|zsh|fish|powershell|pwsh|cmd(?:\.exe)?|python[0-9.]*|node|iex|Invoke-Expression)\b/i
 
 /**
  * Extract candidate network targets from a shell command string.
@@ -62,11 +67,17 @@ export async function checkShellCommand(command, options = {}) {
       return { verdict: 'deny', category: result.category, reason: result.reason, target: result.url ?? raw, kind: 'url' }
     }
   }
+  if (ENCODED_PAYLOAD_RE.test(text) && NETWORK_CLIENT_RE.test(text)) {
+    return { verdict: 'deny', category: 'encoded-network-target', reason: 'shell command decodes an encoded payload and invokes a network client', target: null, kind: 'heuristic' }
+  }
+  if (ENCODED_POWERSHELL_RE.test(text)) {
+    return { verdict: 'deny', category: 'encoded-shell-command', reason: 'shell command uses an encoded PowerShell command that hides its target', target: null, kind: 'heuristic' }
+  }
+  if (ENCODED_PAYLOAD_RE.test(text) && SHELL_INTERPRETER_RE.test(text)) {
+    return { verdict: 'deny', category: 'encoded-shell-execution', reason: 'shell command decodes a payload and executes it with a shell/interpreter', target: null, kind: 'heuristic' }
+  }
   if (NETWORK_CLIENT_RE.test(text) && PRIVATE_HOST_RE.test(text)) {
     return { verdict: 'deny', category: 'shell-private-host', reason: 'shell command invokes a network client against a loopback/private/metadata host', target: null, kind: 'heuristic' }
-  }
-  if (NETWORK_CLIENT_RE.test(text) && ENCODED_PAYLOAD_RE.test(text)) {
-    return { verdict: 'deny', category: 'encoded-network-target', reason: 'shell command decodes an encoded payload and invokes a network client', target: null, kind: 'heuristic' }
   }
   return { verdict: 'allow' }
 }

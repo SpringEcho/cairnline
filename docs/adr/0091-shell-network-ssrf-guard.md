@@ -50,3 +50,10 @@
 - 问题：静态 URL 提取看不到 base64/hex 解码后的隐藏 URL，如 `echo <base64> | base64 -d | curl -K -`，可绕过 shell SSRF 守卫。
 - `checkShellCommand` 在静态 URL/heuristic 之后新增组合规则：命令同时包含网络客户端（NETWORK_CLIENT_RE）与解码操作（base64 -d/--decode、FromBase64String、certutil -decode、xxd -r、openssl base64 -d、bytes.fromhex、Buffer.from(...,"base64")）→ deny，category `encoded-network-target`，kind heuristic；普通解码命令（无网络客户端）仍 allow。
 - 测试：`tests/shell-ssrf-guard.test.js` 新增 6 个 deny 命令（base64|curl、node Buffer|fetch、PowerShell FromBase64String|curl、certutil|curl、xxd|nc、openssl|wget）与允许对照；共 7/7 通过。
+
+## 追加 2：编码 PowerShell 与"解码→解释器"委派防护（2026-12-26）
+
+- 新增 `ENCODED_POWERSHELL_RE`：`powershell/pwsh -EncodedCommand` 或 `-enc`/`-encodedcommand` 直接 deny，category `encoded-shell-command`（隐藏脚本可包含任意 SSRF URL）。
+- 新增组合规则：解码操作（ENCODED_PAYLOAD_RE）与 shell/解释器（bash/sh/zsh/fish/powershell/pwsh/cmd/python/node/iex/Invoke-Expression）同命令出现 → deny，category `encoded-shell-execution`，拦截 `echo <base64> | base64 -d | bash` 等解码后执行委派。
+- 规则顺序：`encoded-network-target`（解码+网络客户端）优先于 `encoded-shell-command`/`encoded-shell-execution`，保持既有分类；普通解码、`powershell -File/-Command` 与普通脚本仍 allow。
+- 测试：新增 6 个 deny 命令 + 允许对照；shell-ssrf 测试 8/8。
