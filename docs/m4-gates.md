@@ -54,7 +54,7 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 - **向量索引是等价本地方案而非 ANN**：ADR-0089 已落地 SQLite BLOB Float32 + 余弦暴力检索、`modelKey`/`dim` stale 检测与重建、forget/consolidate 清理，并接入 `src/index.js`（`<dataDir>/memory/vectors.sqlite`，`modelKey=embedder.name`，`dim=embedder.dimensions`）；不是 sqlite-vec 扩展/ANN，大规模需替换；同名但权重不同的外部模型需调用方用不同 `name`；未测任务级召回提升。
 - **Nightly 真实评测仍未接线**：`.github/workflows/m4-benchmark.yml` 仍只有 `workflow_dispatch` 手动触发（无 nightly cron），已加入 stage-3 与 stage-4 真实步骤并 `--record-trend`，待配置 `DEEPSEEK_API_KEY` secret；ADR-0081 原文的 nightly 表述以其文末 2026-12-25 现状注记为准。
 - **独立物理机 clean install 待补**：M3 遗留——同机 clean-room 离线安装验收已通过，独立物理干净机器尚未验证。
-- **完整政策页面/兼容矩阵/安全公告流程收口**：已有策略实现、`docs/compatibility.md` 与 `SECURITY.md`，完整政策页面审阅与安全公告发布流程尚待补齐。
+- **政策页面/兼容矩阵/安全公告流程（2026-12-26 已收口）**：运维策略参考 [docs/policy.zh.md](policy.zh.md)（判定顺序、SSRF/shell/sensitive-file 规则与类别、配置键、审计/审批边界、测试）；兼容矩阵见 [docs/compatibility.zh.md](compatibility.zh.md)；安全报告/公告流程（GHSA/CVE、时间线、渠道）见 [SECURITY.zh.md](../SECURITY.zh.md)。
 - **3 个外部贡献者合入**：M4 `1.0.0` 的社区治理目标，当前尚未有外部贡献者 PR 合入（0/3）。
 
 ## 当前结论

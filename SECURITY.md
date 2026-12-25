@@ -47,6 +47,10 @@ Out of scope for this repository:
 - Target timeline: acknowledge within 72 hours, status update within 7 days, coordinated disclosure normally within 90 days of a valid report (or earlier by mutual agreement). If a report is declined or out of scope, we explain why and suggest the right maintainer when possible.
 - Policy-guard hardening that changes default approval/deny behavior is documented in ADRs and CHANGELOG so operators can review allow/deny/disable switches before upgrading.
 
+## Policy reference
+
+- Operator-facing policy reference: [docs/policy.md](docs/policy.md).
+
 ## Design intent
 
 Cairnline's threat model and known limitations live in [docs/DESIGN.md](docs/DESIGN.en.md) §9.7 and §16. In particular: Cairnline is not a kernel-level sandbox by itself; the container backend (mandatory from M3, shipped with the installation) is the intended strong-isolation boundary, and Windows file policies remain partial. Reports that show a documented boundary can be bypassed are in scope.

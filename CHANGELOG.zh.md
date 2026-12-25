@@ -147,6 +147,8 @@
 
 - **敏感文件守卫追加（环境变量导出）**：新增 `ENV_DUMP_RE`：`printenv`、裸 `env`、`Get-ChildItem/gci/Get-Item Env:`、`[Environment]::GetEnvironmentVariables()`、`export -p`、`declare -x`、裸 `set` 等环境导出命令走 `builtin:sensitive-file` 审批（category `environment-variables`，默认 ask，deny 模式 deny）；`env VAR=... cmd`、`set -e`、`echo` 等不误报。守卫测试 12/12；全量 `node --test` **368/368 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
 
+- **策略参考页面（docs/policy.md/.zh.md）**：新增运维策略参考（PolicyEngine 判定顺序、builtin:ssrf/ssrf-shell/sensitive-file 规则与类别、默认配置键、审计/审批边界、测试清单）；SECURITY 文档链接该页；m4-gates 将「完整政策页面/兼容矩阵/安全公告流程收口」标记为 2026-12-26 已收口。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

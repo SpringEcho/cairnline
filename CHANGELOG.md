@@ -147,6 +147,8 @@
 
 - **Sensitive-file guard addendum (environment dump)**: ENV_DUMP_RE routes printenv, bare env, Get-ChildItem/gci/Get-Item Env:, [Environment]::GetEnvironmentVariables(), export -p, declare -x, bare set to builtin:sensitive-file approval (category environment-variables; default ask, deny mode denies); env VAR=... cmd, set -e, echo etc. are not flagged. Guard tests 12/12; full suite 368/368 pass; check 205 JS modules; eval exit 0.
 
+- **Policy reference pages (docs/policy.md/.zh.md)**: added operator policy reference (PolicyEngine evaluation order, builtin:ssrf/ssrf-shell/sensitive-file rules & categories, default config keys, audit/approval boundaries, tests); SECURITY links to it; m4-gates marks the policy page/compatibility/advisory process item closed on 2026-12-26.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
