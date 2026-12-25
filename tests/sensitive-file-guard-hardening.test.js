@@ -5,6 +5,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { classifySensitivePath, findSensitiveFileAccess } from '../src/policy/sensitive-files.js'
 import { PolicyEngine } from '../src/policy/engine.js'
+import { apply } from '../src/index.js'
+
+class FakeCtx {
+  constructor() { this.listeners = new Map(); this.effects = []; this.tools = { registered: [], register: (tool) => { this.tools.registered.push(tool); return () => {} }, getAll() { return this.tools.registered } } }
+  effect(fn) { const d = fn(); if (typeof d === 'function') this.effects.push(d); return d }
+  dispose() { for (const d of this.effects.splice(0).reverse()) { try { d() } catch {} } }
+  on(event, fn) { if (!this.listeners.has(event)) this.listeners.set(event, []); this.listeners.get(event).push(fn); return () => this.listeners.get(event).pop() === fn }
+  get() { return undefined }
+}
 
 test('classifySensitivePath covers hardened credential locations and keeps examples safe', () => {
   const expected = [
@@ -172,4 +181,19 @@ test('PolicyEngine asks by default for hardened files and honours allow/deny/dis
   assert.equal(deny.decision, 'deny')
   const allowedShell = await engine.evaluate({ tool: 'pwsh', args: { command: 'cat .env.example' }, callId: 'h-safe' })
   assert.equal(allowedShell.decision, 'allow')
+})
+
+test('plugin config maps policy.sensitiveFilesExtraPaths and sensitiveFilesMode', async (t) => {
+  const os = await import('node:os'); const path = await import('node:path'); const fs = await import('node:fs')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-extra-paths-')); t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true }) } catch {} })
+  const ctx = new FakeCtx()
+  apply(ctx, { dataDir: dir, context: { progressiveTools: false }, policy: { ssrfResolveDns: false, sensitiveFilesExtraPaths: ['config/my-token.txt'], sensitiveFilesMode: 'deny' } })
+  try {
+    const pre = ctx.listeners.get('tools/pre-execute')[0]; let nextCalls = 0; const next = async () => { nextCalls++; return { kind: 'allow' } }
+    const exec = (args) => ({ name: 'read', arguments: args, callId: 'call-extra', agent: { session: { id: 's1' } } })
+    const denied = await pre(exec({ file_path: 'config/my-token.txt' }), next)
+    assert.equal(denied.kind, 'deny'); assert.match(denied.reason, /sensitive-file/); assert.equal(nextCalls, 0)
+    const allowed = await pre(exec({ file_path: 'src/app.js' }), next)
+    assert.deepEqual(allowed, { kind: 'allow' }); assert.equal(nextCalls, 1)
+  } finally { ctx.dispose() }
 })

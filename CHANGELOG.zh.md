@@ -153,6 +153,8 @@
 
 - **敏感文件守卫追加（helper/委派中的秘密环境变量读取）**：addEnvReads 现覆盖 write/edit/apply_patch 内容与 subagent/send_message/workflow 文本（此前仅 shell）；helper 中 process.env.OPENAI_API_KEY、edit os.environ["API_TOKEN"]、subagent 读取 DEEPSEEK_API_KEY 等均命中 environment-variables 审批；README 提 process.env.NODE_ENV 不误报。守卫测试 14/14；全量 node --test **370/370 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫插件配置接线测试**：新增 apply/FakeCtx 测试验证 `policy.sensitiveFilesExtraPaths` + `sensitiveFilesMode: deny` 映射到 pre-execute（extra arg 文件 deny、普通源码 allow）；守卫测试 15/15；全量 node --test **371/371 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

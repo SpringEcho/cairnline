@@ -153,6 +153,8 @@
 
 - **Sensitive-file guard addendum (secret env reads in helpers/delegation)**: addEnvReads now covers write/edit/apply_patch content and subagent/send_message/workflow text (previously shell only); helper reading process.env.OPENAI_API_KEY, edit os.environ["API_TOKEN"], subagent reading DEEPSEEK_API_KEY now hit environment-variables approval; README mentioning process.env.NODE_ENV not flagged. Guard tests 14/14; full suite 370/370 pass; check 205 JS modules; eval exit 0.
 
+- **Guard plugin config wiring test**: new apply/FakeCtx test verifies policy.sensitiveFilesExtraPaths + sensitiveFilesMode: deny map through pre-execute (extra path denied, ordinary source allowed); guard tests 15/15; full suite 371/371 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

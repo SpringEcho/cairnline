@@ -68,3 +68,8 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 例：write helper.mjs 内容 `process.env.OPENAI_API_KEY`、edit new_string `os.environ['API_TOKEN']`、apply_patch 含 `process.env.STRIPE_SECRET`、subagent prompt 要求读 `process.env.DEEPSEEK_API_KEY`、send_message 写 `$env:GITHUB_TOKEN` 均命中 environment-variables 审批；README 提到 `process.env.NODE_ENV` 不误报。
 - 测试：新增 helper/委派路径用例；守卫测试 14/14（hardening 10/10 + 原 4/4）。
 
+
+## 追加 8：插件配置接线测试（2026-12-26）
+
+- 新增插件级配置接线测试：`apply(ctx, { policy: { sensitiveFilesExtraPaths: ['config/my-token.txt'], sensitiveFilesMode: 'deny' } })` → `tools/pre-execute` 对 `read config/my-token.txt` 返回 deny（reason 含 sensitive-file，next 不调用），普通 `src/app.js` 仍 allow；验证 `src/index.js` 的 config → PolicyEngine 映射。
+- 测试：守卫测试 15/15（hardening 11/11 + 原 4/4）。
