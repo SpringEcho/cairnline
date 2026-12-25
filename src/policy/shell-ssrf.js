@@ -22,6 +22,9 @@ const PRIVATE_HOST_RE = /(?:\blocalhost\b|\b127(?:\.\d{1,3}){3}\b|\b0\.0\.0\.0\b
 const URL_RE = /\b(?:https?|wss?|ftp|gopher|dict):\/\/[^\s'"`<>|;)\]}]+/gi
 const PROTOCOL_RELATIVE_RE = /(?:^|[\s'"`(=])(\/\/(?:\[[0-9a-f:.]+\]|[A-Za-z0-9.-]+)(?::\d+)?(?:\/[^\s'"`<>|;)]*)?)/gi
 const PRIVATE_HOST_PORT_RE = /\b(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|169\.254\.169\.254|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}):\d+\b/gi
+// Scheme-less targets understood by curl/wget (decimal/hex/octal/short IPv4,
+// bracketed IPv6); only consulted when a network client keyword is present.
+const OBFUSCATED_HOST_RE = /(?:^|[\s'"`(=,;|&<>])((?:(?:0x[0-9a-f]{1,8}|\d{1,4})(?:\.(?:0x[0-9a-f]{1,8}|\d{1,4})){1,3}|\d{8,10}|0x[0-9a-f]{6,8}|\[[0-9a-f:.]+\])(?::\d{1,5})?(?:\/[^\s'"`<>|;)]*)?)/gi
 // Decoding an encoded payload in the same shell command as a network client
 // can hide a loopback/metadata URL from static URL extraction (e.g.
 // `echo <base64> | base64 -d | curl -K -`). Deny the combination defensively.
@@ -47,6 +50,12 @@ export function extractShellNetworkTargets(command) {
     const authority = m[0]
     if (urls.some((u) => u.toLowerCase().includes(authority.toLowerCase()))) continue
     extra.push(`http://${authority}/`)
+  }
+  if (NETWORK_CLIENT_RE.test(text)) {
+    for (const m of text.matchAll(OBFUSCATED_HOST_RE)) {
+      const candidate = `http://${m[1]}/`.replace(/\/\/\/+$/, '/')
+      if (!urls.some((u) => u.toLowerCase().includes(m[1].toLowerCase()))) extra.push(candidate)
+    }
   }
   return [...new Set([...urls, ...extra])]
 }

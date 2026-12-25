@@ -57,3 +57,9 @@
 - 新增组合规则：解码操作（ENCODED_PAYLOAD_RE）与 shell/解释器（bash/sh/zsh/fish/powershell/pwsh/cmd/python/node/iex/Invoke-Expression）同命令出现 → deny，category `encoded-shell-execution`，拦截 `echo <base64> | base64 -d | bash` 等解码后执行委派。
 - 规则顺序：`encoded-network-target`（解码+网络客户端）优先于 `encoded-shell-command`/`encoded-shell-execution`，保持既有分类；普通解码、`powershell -File/-Command` 与普通脚本仍 allow。
 - 测试：新增 6 个 deny 命令 + 允许对照；shell-ssrf 测试 8/8。
+
+## 追加 3：无 scheme 混淆 IPv4/IPv6 主机提取（2026-12-26）
+
+- 绕过面：`curl 2130706433:8080/x`、`curl 0x7f000001:8080/x`、`curl 0177.0.0.1:8080/x`、`curl 127.1:8080/x`、`curl 0x7f.0.0.1:8080/x`、`wget 2130706433`、`curl 2852039166`（decimal metadata）、`curl [::ffff:127.0.0.1]:8080/x` 等无 scheme 混淆主机未被 URL_RE/PRIVATE_HOST_PORT_RE 提取，被 allow。
+- 修复：新增 `OBFUSCATED_HOST_RE`（十进制/十六进制/八进制/短 IPv4、纯数字、0x 整型、方括号 IPv6 及可选 :port/path）；当命令包含网络客户端（NETWORK_CLIENT_RE）时提取并构造 http:// 候选交给 checkUrl 规范化/分类；公网 IP/普通域名/版本号命令仍 allow。
+- 测试：新增无 scheme 混淆主机用例（8 deny + 3 allow）；shell-ssrf 测试 9/9。

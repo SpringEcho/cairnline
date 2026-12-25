@@ -148,3 +148,15 @@ test('checkShellCommand: encoded PowerShell commands and decoded-payload-to-shel
   const d2 = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'pwsh', args: { command: denied[0] }, callId: 'enc3' })
   assert.equal(d2.decision, 'deny'); assert.equal(d2.category, 'encoded-shell-command')
 })
+
+test('checkShellCommand: scheme-less obfuscated IPv4/host forms are denied for network clients', async () => {
+  const denied = ['curl 2130706433:8080/x', 'curl 0x7f000001:8080/x', 'curl 0177.0.0.1:8080/x', 'curl 127.1:8080/x', 'curl 0x7f.0.0.1:8080/x', 'wget 2130706433', 'curl 2852039166', 'curl [::ffff:127.0.0.1]:8080/x']
+  for (const command of denied) {
+    const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'deny', command); assert.ok(['loopback', 'metadata', 'shell-private-host'].includes(r.category), `${command}: ${r.category}`)
+  }
+  for (const command of ['curl 93.184.216.34:80', 'curl example.com:443/x', 'node -e "console.log(1.2.3)"']) {
+    const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'allow', command)
+  }
+  const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'curl 2130706433:8080/x' }, callId: 'obf1' })
+  assert.equal(d.decision, 'deny'); assert.equal(d.ruleId, 'builtin:ssrf-shell'); assert.equal(d.category, 'loopback')
+})

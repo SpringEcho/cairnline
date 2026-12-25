@@ -193,6 +193,8 @@
 
 - **Guard addendum (full ENV_DUMP_RE in helpers/delegation)**: addEnvDumpText scans code-file write/edit/apply_patch content and subagent/send_message/workflow text with full ENV_DUMP_RE (printenv/Get-ChildItem Env:/bare env/set etc now hit); README mentioning printenv not flagged; guard tests 22/22; full suite 382/382 pass; check 205 JS modules; eval exit 0.
 
+- **Shell SSRF hardening addendum (scheme-less obfuscated hosts)**: added OBFUSCATED_HOST_RE; for network-client commands it extracts decimal/hex/octal/short IPv4, integer/0x forms and bracketed IPv6 (optional port/path) and passes http:// candidates to checkUrl; closes curl 2130706433:8080/x, curl 0x7f000001:8080/x, curl 0177.0.0.1:8080/x, curl 127.1:8080/x, wget 2130706433, curl 2852039166 bypasses; public IP/domain/version commands still allowed. shell-ssrf tests 9/9; full suite 383/383 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

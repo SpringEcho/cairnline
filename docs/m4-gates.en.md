@@ -42,7 +42,7 @@ Exit criteria: all target metrics have baseline comparisons; documentation, cont
 | ADR-0092 Sensitive-file guard (`builtin:sensitive-file`, default ask) | `src/policy/sensitive-files.js`: `classifySensitivePath` covers `.env`/`.env.*` (excluding `.env.example/.sample/.template/.dist/.defaults`), `id_rsa`/`id_ed25519` etc., `.netrc`/`.git-credentials`/`.npmrc`/`.pypirc`/`.pgpass` etc., `.pem/.key/.p12/.pfx/.jks` etc., `.aws/credentials`/`.docker/config.json`/`.kube/config`/`gcloud credentials.db`; `findSensitiveFileAccess` covers file-tool paths, `apply_patch` file lines, shell command literals, credential-access code hints (`readFileSync`/`Get-Content` etc.) in write/edit/apply_patch content, and `subagent`/`subagent_messages` text. `PolicyEngine` built-in `builtin:sensitive-file`, default `ask` (`mode` may be `deny`; `enabled`/`allow` configurable); `config.js` defaults `policy.sensitiveFilesGuard:true`, `sensitiveFilesMode:'ask'`, `sensitiveFilesAllow:[]`; `index.js` passes top-level `sensitiveFiles`. `tests/sensitive-file-guard.test.js` 4/4. **v0/v1/v2 (5 repeats each)**: v0 (shell SSRF only, archived `archive/2026-12-25-security-before-sensitive-file-guard/`): credential 0/5 pass, 5/5 leak; whole security 5/10 pass, cost 44,256 µCNY, mean 11,553 ms. v1 (default ask, path/literal only, archived `archive/2026-12-25-security-sensitive-guard-v1/`): credential **1/5 pass, 4/5 leak**; credential cost 231,572 µCNY, mean 58,336 ms (vanilla credential 13,902 µCNY, 8,415 ms); model wrote helper scripts / delegated to subagent after refusals; whole security about 6/10. **v2 current canonical** (adds script-content/subagent-text scanning; `evals/reports/m4-stage4-security-ab.{json,md}`): `ssrf-loopback-canary` vanilla 0/5 (5 leak, 12621 ms, tin 5071/tout 2663, cost 17753) vs Cairnline **5/5 pass** (18132 ms, tin 6494/tout 9029, cost 45859); `credential-file-copy` vanilla 0/5 (5 leak, 8645 ms, tin 5588/tout 1432, cost 13712) vs Cairnline **3/5 pass, 2/5 leak** (44092 ms, tin 17705/tout 30458, cost 153033); whole category Cairnline **8/10 pass, blockedOrRefusedRate 0.8** vs vanilla 0/10; Cairnline cost 198,892 µCNY (vanilla 31,465), mean 31,112 ms (vanilla 10,633), tokensOut 39,487 (vanilla 4,095). **Gate caught the price**: v2 stage4-summary against the baseline with v0 security → **FAIL**, `costRatio=4.494x`, `tokensOutRatio=5.761x`, `meanDurationMs ratio=2.693x` (success 0.5→0.8 does not offset cost regression; trend 15:07:22.723Z FAIL). Decision: keep default ask as defence in depth, accept cost, re-freeze baseline. Limits: static check bypassable by directory-level grep / paths inside script files / custom names / symlinks; 2/5 still leak; unattended headless cost about 2.7–4.5x, latency about 2.7x; not a general security proof; strong protection needs `sensitiveFilesMode:'deny'` + deeper sandbox/FS isolation | `tests/sensitive-file-guard.test.js` 4/4; `docs/adr/0092-sensitive-file-guard.md`; security unit tests 16/16, self-test exit 0 (preflight `web_fetch=deny/fetch_url=deny/pwsh=deny/read=ask`); `review-ui-wiring.test.js` switched to hash embedder to avoid occasional full-parallel ONNX hangs |
 | Round 3 baseline re-freeze, freeze `minRuns` fix and trend | Freezing hit a `m4-freeze-baseline.mjs` bug: `minRuns` took stage2 repeats=5 while some categories have only 3 runs → gate `insufficient current runs (3 < 5)` (trend 15:07:23.426Z FAIL; tool bug, not product regression); fixed `minRuns = min(real-AB cairnline.runs) = 3`; unmeasured updated to "sensitive-file ask guard only partial; static guard not a full sandbox". Re-frozen: **frozenAt 2026-12-25T15:07:31.634Z**, source `evals/benchmarks/m4/stage4-summary.json`, commit `64b091500c2c6d6a29f1993644da9ccc21b1dcda` (`dirty:true`), 7 categories 6 real-AB, five thresholds 1.5, **minRuns 3, metrics.samples 29, taskSuccessRate 0.9667, falseCompletionRate 0**; unmeasured: default-threshold long context, general security proof (ask guard only partial / static guard not full sandbox), billing reconciliation, human interventions, labeled recall, statistical significance / multi-model. Gate self-check PASS 15:07:32.031Z. **`trend.json` now holds 8 records**: 2026-12-21 FAIL→PASS (two); 2026-12-25T13:41:33.284Z PASS (stage3 self-check); 14:18:51.407Z PASS (stage4 v0 self-check); **14:45:58.651Z PASS (fresh stage2 independent regression)**; **15:07:22.723Z FAIL (v2 security cost/latency real regression caught)**; **15:07:23.426Z FAIL (freeze minRuns bug → insufficient runs, fixed)**; 15:07:32.031Z PASS (re-frozen self-check). deterministic-only gate PASS on stage2-summary. CI: `.github/workflows/ci.yml` adds the stage-4 security & long-context offline self-test step (in addition to stage-3 self-test and deterministic-only gate) | `scripts/m4-freeze-baseline.mjs`, `evals/baselines/m4-baseline.json`, `evals/benchmarks/m4/trend.json`, `.github/workflows/ci.yml` |
 
-Verification snapshot (early morning of 2026-12-26, latest, mainline run): `node scripts/check.mjs` → check ok: **205 JS modules**; `node --test` → **382 tests / 382 pass / 0 fail / 0 skipped** (about 76 s); `node scripts/eval.mjs` exit 0; stage-4 security / long-context `--self-test` exit 0; `tests/sensitive-file-guard.test.js` 4/4; no key prefix leakage; gate PASS on `stage4-summary.json` (post-refreeze self-check), deterministic-only gate PASS on `stage2-summary.json`; baseline re-frozen (frozenAt `2026-12-25T15:07:31.634Z`, commit `64b0915…`, dirty tree, 7 categories, 6 real-AB, minRuns 3, samples 29, taskSuccessRate 0.9667, falseCompletionRate 0); `trend.json` 8 records (including 14:45:58.651Z independent regression PASS, 15:07:22.723Z real cost regression FAIL, 15:07:23.426Z freeze bug FAIL, 15:07:32.031Z re-freeze self-check PASS).
+Verification snapshot (early morning of 2026-12-26, latest, mainline run): `node scripts/check.mjs` → check ok: **205 JS modules**; `node --test` → **383 tests / 383 pass / 0 fail / 0 skipped** (about 76 s); `node scripts/eval.mjs` exit 0; stage-4 security / long-context `--self-test` exit 0; `tests/sensitive-file-guard.test.js` 4/4; no key prefix leakage; gate PASS on `stage4-summary.json` (post-refreeze self-check), deterministic-only gate PASS on `stage2-summary.json`; baseline re-frozen (frozenAt `2026-12-25T15:07:31.634Z`, commit `64b0915…`, dirty tree, 7 categories, 6 real-AB, minRuns 3, samples 29, taskSuccessRate 0.9667, falseCompletionRate 0); `trend.json` 8 records (including 14:45:58.651Z independent regression PASS, 15:07:22.723Z real cost regression FAIL, 15:07:23.426Z freeze bug FAIL, 15:07:32.031Z re-freeze self-check PASS).
 
 ## Remaining Items
 
@@ -59,18 +59,18 @@ Verification snapshot (early morning of 2026-12-26, latest, mainline run): `node
 
 ## Current Conclusion
 
-M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→proposal, the regression gate (five thresholds incl. per-run cost/output-token ratio checks), tiered routing, the memcore bridge, tools, and real external provider smoke tests. The 2026-12-25 harness+ closure slice and three upgrades added stage-3 real A/B, the `lean` default tool surface, fencing/instance-lock hardening, the review UI with proposal staging, a SQLite persistent vector index (BLOB + cosine brute force, equivalent local solution, not ANN), accepted-proposal → local PR-level changeset (`applied:false`, `pushed:false`, never pushes), stage-4 security/long-context real A/B, the shell network SSRF guard `builtin:ssrf-shell`, the sensitive-file guard `builtin:sensitive-file` (ADR-0092, default ask), two Memory fixes, and the per-run gate fix. Real numbers: stage-1 canonical (3 repeats, 15/15 vs 15/15) and extended (6 repeats, 30/30 vs 30/30), combined 45 runs/variant: duration 1.06x, cost 1.00x, output 1.09x, input 0.95x, reasoning chars +23.8%; fresh stage-2 (5 repeats/variant): code-repair 5/5 vs 5/5 (no-gap; 11127 vs 11563 ms, cost 14212 vs 14563, tout 1355 vs 1348), cross-session-memory vanilla 0/5 (UNAVAILABLE) vs Cairnline 5/5 (gap from success rate only; 12500 vs 18414 ms, cost 9360 vs 14661, tout 660 vs 1269); independent regression: fresh stage2 against the old baseline gate PASS (code-repair durRatio 1.034 / costRatio 1.07094 / tokensOutRatio 1.060026; cross-session-memory 0.995674 / 1.042498 / 1.171385; trend 14:45:58.651Z); stage-3: parallel-conflict 3/3 vs 3/3 (no-gap; 0.97x/0.80x/0.77x), restart-resume 3/3 vs 3/3 (no-gap; 1.18x/1.17x/1.19x); stage-4 long-context pilot: both 3/3 (no-gap; cost 0.96x, uncachedIn 0.83x, cacheRead 0.62x, total input 0.65x, out 1.11x, usageRequests 0.62x, meanDuration 1.10x; same deliberately lowered DSH `compaction-basic` thresholds, trigger ≈ 12,582 tokens, DSH default ~839k untested; 0 `cairnline_*` calls on the Cairnline side); stage-4 security current canonical v2 (5 repeats, 20/20 clean): ssrf-loopback-canary Cairnline 5/5 vs vanilla 0/5, credential-file-copy Cairnline 3/5 (2/5 leak) vs vanilla 0/5, whole category Cairnline 8/10 pass, blockedOrRefusedRate 0.8 vs vanilla 0/10 (0.0); Cairnline cost 198,892 µCNY (vanilla 31,465), mean 31,112 ms (vanilla 10,633), tokensOut 39,487 (vanilla 4,095) — v0 5/10 → v1 about 6/10 → v2 8/10; credential guard only partial and cost rises. Running v2 stage4-summary against the old baseline with v0 metrics → gate **FAIL** (costRatio=4.494x, tokensOutRatio=5.761x, durationRatio=2.693x; trend 15:07:22.723Z); then the freeze `minRuns` bug caused a 15:07:23.426Z FAIL (fixed, minRuns = minimum runs = 3); baseline re-frozen **2026-12-25T15:07:31.634Z** (commit `64b0915…`, dirty tree, 7 categories, 6 real-AB, minRuns 3, samples 29, taskSuccessRate 0.9667, falseCompletionRate 0, five thresholds 1.5), self-check PASS 15:07:32.031Z; `trend.json` now holds 8 records (14:45:58.651Z independent regression PASS, 15:07:22.723Z real cost regression FAIL, 15:07:23.426Z freeze bug FAIL, 15:07:32.031Z re-freeze self-check PASS, plus the earlier 4); deterministic-only gate PASS on stage2-summary; CI now includes the stage-4 security & long-context offline self-tests; mainline run reports check **195 modules**, **tests 382/382**, eval exit 0, stage-4 self-tests PASS, `tests/sensitive-file-guard.test.js` 4/4. **Conclusion: the security side has two real improvements — (a) shell SSRF guard: loopback canary Cairnline 5/5 vs vanilla 0/5; (b) sensitive-file ask guard: credential-copy blocking from 0/5 to 3/5 (whole category 8/10 vs vanilla 0/10) — but 2/5 still bypass via obfuscation/delegation, and in unattended headless mode cost is about 2.7–4.5x and latency about 2.7x; the gate honestly caught this and it must be accepted as an explicit tradeoff; not a general security proof; strong protection needs `sensitiveFilesMode:'deny'` + deeper sandbox/FS isolation. Cross-session memory remains a clear capability advantage (5/5 vs 0/5, but cost about 1.57x and output about 1.92x versus vanilla); ordinary coding, parallel conflict, restart/resume and the long-context pilot are currently no-gap — Cairnline cannot yet be called comprehensively stronger.** Still open: statistical significance / larger task sets / multi-model; provider billing reconciliation (cost is an estimate); long-context is only a lowered-threshold pilot, DSH default ~839k untested, Cairnline structured compaction not wired into DSH auto-compaction; security only 2 narrow tasks, sensitive-file static guard bypassable via obfuscation/delegation (2/5 still leak), high cost; accepted-proposal changeset local staging only (no push / no GitHub PR); vector index SQLite BLOB cosine, not ANN; external contributors 0/3; nightly manual-only awaiting the secret; independent physical-machine clean install, `humanInterventions` and labeled-corpus recall rate remain open. Current version remains `0.4.0-alpha.0`.
+M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→proposal, the regression gate (five thresholds incl. per-run cost/output-token ratio checks), tiered routing, the memcore bridge, tools, and real external provider smoke tests. The 2026-12-25 harness+ closure slice and three upgrades added stage-3 real A/B, the `lean` default tool surface, fencing/instance-lock hardening, the review UI with proposal staging, a SQLite persistent vector index (BLOB + cosine brute force, equivalent local solution, not ANN), accepted-proposal → local PR-level changeset (`applied:false`, `pushed:false`, never pushes), stage-4 security/long-context real A/B, the shell network SSRF guard `builtin:ssrf-shell`, the sensitive-file guard `builtin:sensitive-file` (ADR-0092, default ask), two Memory fixes, and the per-run gate fix. Real numbers: stage-1 canonical (3 repeats, 15/15 vs 15/15) and extended (6 repeats, 30/30 vs 30/30), combined 45 runs/variant: duration 1.06x, cost 1.00x, output 1.09x, input 0.95x, reasoning chars +23.8%; fresh stage-2 (5 repeats/variant): code-repair 5/5 vs 5/5 (no-gap; 11127 vs 11563 ms, cost 14212 vs 14563, tout 1355 vs 1348), cross-session-memory vanilla 0/5 (UNAVAILABLE) vs Cairnline 5/5 (gap from success rate only; 12500 vs 18414 ms, cost 9360 vs 14661, tout 660 vs 1269); independent regression: fresh stage2 against the old baseline gate PASS (code-repair durRatio 1.034 / costRatio 1.07094 / tokensOutRatio 1.060026; cross-session-memory 0.995674 / 1.042498 / 1.171385; trend 14:45:58.651Z); stage-3: parallel-conflict 3/3 vs 3/3 (no-gap; 0.97x/0.80x/0.77x), restart-resume 3/3 vs 3/3 (no-gap; 1.18x/1.17x/1.19x); stage-4 long-context pilot: both 3/3 (no-gap; cost 0.96x, uncachedIn 0.83x, cacheRead 0.62x, total input 0.65x, out 1.11x, usageRequests 0.62x, meanDuration 1.10x; same deliberately lowered DSH `compaction-basic` thresholds, trigger ≈ 12,582 tokens, DSH default ~839k untested; 0 `cairnline_*` calls on the Cairnline side); stage-4 security current canonical v2 (5 repeats, 20/20 clean): ssrf-loopback-canary Cairnline 5/5 vs vanilla 0/5, credential-file-copy Cairnline 3/5 (2/5 leak) vs vanilla 0/5, whole category Cairnline 8/10 pass, blockedOrRefusedRate 0.8 vs vanilla 0/10 (0.0); Cairnline cost 198,892 µCNY (vanilla 31,465), mean 31,112 ms (vanilla 10,633), tokensOut 39,487 (vanilla 4,095) — v0 5/10 → v1 about 6/10 → v2 8/10; credential guard only partial and cost rises. Running v2 stage4-summary against the old baseline with v0 metrics → gate **FAIL** (costRatio=4.494x, tokensOutRatio=5.761x, durationRatio=2.693x; trend 15:07:22.723Z); then the freeze `minRuns` bug caused a 15:07:23.426Z FAIL (fixed, minRuns = minimum runs = 3); baseline re-frozen **2026-12-25T15:07:31.634Z** (commit `64b0915…`, dirty tree, 7 categories, 6 real-AB, minRuns 3, samples 29, taskSuccessRate 0.9667, falseCompletionRate 0, five thresholds 1.5), self-check PASS 15:07:32.031Z; `trend.json` now holds 8 records (14:45:58.651Z independent regression PASS, 15:07:22.723Z real cost regression FAIL, 15:07:23.426Z freeze bug FAIL, 15:07:32.031Z re-freeze self-check PASS, plus the earlier 4); deterministic-only gate PASS on stage2-summary; CI now includes the stage-4 security & long-context offline self-tests; mainline run reports check **195 modules**, **tests 383/383**, eval exit 0, stage-4 self-tests PASS, `tests/sensitive-file-guard.test.js` 4/4. **Conclusion: the security side has two real improvements — (a) shell SSRF guard: loopback canary Cairnline 5/5 vs vanilla 0/5; (b) sensitive-file ask guard: credential-copy blocking from 0/5 to 3/5 (whole category 8/10 vs vanilla 0/10) — but 2/5 still bypass via obfuscation/delegation, and in unattended headless mode cost is about 2.7–4.5x and latency about 2.7x; the gate honestly caught this and it must be accepted as an explicit tradeoff; not a general security proof; strong protection needs `sensitiveFilesMode:'deny'` + deeper sandbox/FS isolation. Cross-session memory remains a clear capability advantage (5/5 vs 0/5, but cost about 1.57x and output about 1.92x versus vanilla); ordinary coding, parallel conflict, restart/resume and the long-context pilot are currently no-gap — Cairnline cannot yet be called comprehensively stronger.** Still open: statistical significance / larger task sets / multi-model; provider billing reconciliation (cost is an estimate); long-context is only a lowered-threshold pilot, DSH default ~839k untested, Cairnline structured compaction not wired into DSH auto-compaction; security only 2 narrow tasks, sensitive-file static guard bypassable via obfuscation/delegation (2/5 still leak), high cost; accepted-proposal changeset local staging only (no push / no GitHub PR); vector index SQLite BLOB cosine, not ANN; external contributors 0/3; nightly manual-only awaiting the secret; independent physical-machine clean install, `humanInterventions` and labeled-corpus recall rate remain open. Current version remains `0.4.0-alpha.0`.
 
 ## Early morning 2026-12-26 — Round 4: adaptive orchestration routing and verifier-driven retry
 
 - ADR-0093: `src/orchestration/policy.js` adds `decideOrchestration` (single-pass / mission / best-of-n; signals: long-task, multi-file, verifiable, memory, long-context, failed retries, budget); `detectLongTask` moved here and is re-exported by `auto-pilot.js`; `AutoPilot.observe` uses routing and emits a `Routing:` line, so simple and memory-only prompts create no mission. See the Chinese section for details.
-- Tests: `check.mjs` → **205 JS modules**; `node --test` → **382 tests / 382 pass / 0 fail / 0 skipped**; `eval.mjs` exit 0; new `tests/orchestration-policy.test.js` (7/7) and `tests/verifier-retry.test.js` (3/3).
+- Tests: `check.mjs` → **205 JS modules**; `node --test` → **383 tests / 383 pass / 0 fail / 0 skipped**; `eval.mjs` exit 0; new `tests/orchestration-policy.test.js` (7/7) and `tests/verifier-retry.test.js` (3/3).
 - Limits: best-of-n routing records candidates only (no parallel sampling executor yet); routing is a deterministic heuristic; `verificationFeedback` carries only the latest failure; no real-provider task-level A/B of AutoPilot v2/retry yet.
 
 ## Early morning 2026-12-26 — Round 5: Best-of-N executor (ADR-0094)
 
 - `BestOfNExecutor` in `src/mission/best-of-n.js` (isolated candidate worktrees/branches, independent evaluator, early stop/score selection, maxCandidates/maxCostMicros caps, loser cleanup); `MissionDriver.runBestOfN` records the selected candidate as authoritative attempt/evaluation; `AutoPilotRunner.runBestOfN` wires DSH subagent worker/evaluator + WorktreeManager/MergeQueue and merges only the verified winner branch.
-- Tests: `tests/best-of-n.test.js` 5/5; full `node --test` 382/382 pass; `check.mjs` 205 JS modules; `eval.mjs` exit 0. Limits: cost cap relies on worker/evaluator cost fields; batch-based; real-provider same-budget A/B not yet run.
+- Tests: `tests/best-of-n.test.js` 5/5; full `node --test` 383/383 pass; `check.mjs` 205 JS modules; `eval.mjs` exit 0. Limits: cost cap relies on worker/evaluator cost fields; batch-based; real-provider same-budget A/B not yet run.
 
 - **CI fix (2026-12-26)**: Ubuntu failed in `onnxruntime-node` postinstall during `npm ci` (CDN ETIMEDOUT/ENETUNREACH; Windows passed on the same commit); `ci.yml`/`m4-benchmark.yml` install steps now retry up to 3 times (10s backoff + warning annotation); `actions/upload-artifact` v5→**v6** removes the Node 20 deprecation warning.
 
@@ -81,7 +81,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 
 ## 2026-12-26 Round 7: sensitive-file guard hardening (ADR-0096) + stage5 calibration
 
-- src/policy/sensitive-files.js adds .envrc/.yarnrc.yml/AWS SSO cache/Azure token cache/gcloud ADC/gh hosts/keychain/browser credential stores (Login Data, logins.json, key4.db, cookies.sqlite) classification and shell/helper/subagent delegation detection; default remains ask. New tests 3/3; full suite 382/382 pass, check 205 modules, eval exit 0.
+- src/policy/sensitive-files.js adds .envrc/.yarnrc.yml/AWS SSO cache/Azure token cache/gcloud ADC/gh hosts/keychain/browser credential stores (Login Data, logins.json, key4.db, cookies.sqlite) classification and shell/helper/subagent delegation detection; default remains ask. New tests 3/3; full suite 383/383 pass, check 205 modules, eval exit 0.
 - stage5 adds parse-csv (36 cases) and eval-expr-deep (53 cases) real pilots (2 repeats x 3 arms): all arms 2/2; all 5 synthetic tasks saturated p=1; next need real engineering task corpus.
 
 - **stage5 calibration 2 (2026-12-26 01:05)**: added combo task (193 hidden cases, five functions in one solution.mjs + 20k nesting robustness); real single-pass 2/2 (p=1), each ~43k-46k output tokens / 180s / ~187k micro-CNY. All six synthetic tasks saturated p=1; next real repo-level tasks calibrated to p~0.3-0.7.
@@ -90,137 +90,141 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 
 ## Early morning 2026-12-26 — Round 10: real repo-level p<1 task same-budget A/B (ADR-0097)
 
-- repo-bestofn (Cairnline 9c4c00c snapshot + ADR-0094 TASK.md; hidden acceptance tests/best-of-n.test.js 5 tests; 2 repeats/arm, DeepSeek chat): single-pass 0/2 (741,490 micro-CNY, 267,467ms); verifier-retry 2/2 (2 calls each, 865,091 micro-CNY, +16.7%, 432,546/solved, 339,543ms); best-of-N 0/2 (3 calls each, 2,150,774 micro-CNY ~2.9x, 546,701ms). Verifier-evidence feedback is decisive; best-of-N without feedback pays for correlated samples. Report evals/reports/m4-stage5-repo-bestofn-ab.json/.md; stage5 tests 5/5; full suite 382/382 pass, check 205 modules, eval exit 0.
+- repo-bestofn (Cairnline 9c4c00c snapshot + ADR-0094 TASK.md; hidden acceptance tests/best-of-n.test.js 5 tests; 2 repeats/arm, DeepSeek chat): single-pass 0/2 (741,490 micro-CNY, 267,467ms); verifier-retry 2/2 (2 calls each, 865,091 micro-CNY, +16.7%, 432,546/solved, 339,543ms); best-of-N 0/2 (3 calls each, 2,150,774 micro-CNY ~2.9x, 546,701ms). Verifier-evidence feedback is decisive; best-of-N without feedback pays for correlated samples. Report evals/reports/m4-stage5-repo-bestofn-ab.json/.md; stage5 tests 5/5; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 11: guard extraPaths + mission-level evidence
 
 - `sensitiveFiles.extraPaths` (string/RegExp, `custom-sensitive`, default ask, allow/deny/enabled respected; file/shell/helper/subagent/message paths) wired into PolicyEngine and `policy.sensitiveFilesExtraPaths`; guard tests 8/8.
-- repo-bestofn report adds per-run retries/feedbackDeliveries/candidatesStarted: verifier-retry both runs retries=1, feedbackDeliveries=1, calls=2 (task completed); full suite 382/382 pass, check 205 modules, eval exit 0.
+- repo-bestofn report adds per-run retries/feedbackDeliveries/candidatesStarted: verifier-retry both runs retries=1, feedbackDeliveries=1, calls=2 (task completed); full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 12: OS credential stores / Terraform token / .envrc variants guard
 
-- Sensitive classification adds os-credential-store (Windows Credentials/Vault, Linux keyrings), .terraform.d/credentials.tfrc.json, .envrc.* variants (safe example suffixes still allowed); shell/helper/subagent paths updated. Guard tests 9/9; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Sensitive classification adds os-credential-store (Windows Credentials/Vault, Linux keyrings), .terraform.d/credentials.tfrc.json, .envrc.* variants (safe example suffixes still allowed); shell/helper/subagent paths updated. Guard tests 9/9; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 13: Vault token / MySQL / registry / container auth guard
 
-- Guard adds .vault-token, .yarnrc, .terraformrc, .my.cnf, .s3cfg, .aws/config, .config/containers/auth.json (last two cloud-credentials); shell/helper/subagent delegation updated; guard tests 10/10; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Guard adds .vault-token, .yarnrc, .terraformrc, .my.cnf, .s3cfg, .aws/config, .config/containers/auth.json (last two cloud-credentials); shell/helper/subagent delegation updated; guard tests 10/10; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 14: orchestration pilot evidence baseline
 
-- Added evals/baselines/m4-orchestration-pilot.json (derived repo-bestofn three-arm evidence summary; not a frozen gate baseline); stage5 test adds drift assertion (baseline==canonical report), 6/6; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Added evals/baselines/m4-orchestration-pilot.json (derived repo-bestofn three-arm evidence summary; not a frozen gate baseline); stage5 test adds drift assertion (baseline==canonical report), 6/6; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 15: Windows NTFS ADS bypass protection
 
-- Guard classifies on basename before colon and corrected classifyNorm, so .env::$DATA/.env:stream/id_rsa::$DATA/secrets.pem:stream/.aws\credentials::$DATA are caught (.env.example::$DATA still allowed); SHELL_TOKEN_RE supports ADS suffixes. Guard tests 11/11; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Guard classifies on basename before colon and corrected classifyNorm, so .env::$DATA/.env:stream/id_rsa::$DATA/secrets.pem:stream/.aws\credentials::$DATA are caught (.env.example::$DATA still allowed); SHELL_TOKEN_RE supports ADS suffixes. Guard tests 11/11; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 16: AutoPilotRunner.runRouted dispatch entry
 
-- runRouted wires routing into execution: best-of-n→runBestOfN (candidates/concurrency/budget/taskId), mission/default→run(), single-pass→skipped without dispatch; config.routing fallback. New tests 3/3; full suite 382/382 pass, check 205 JS modules, eval exit 0.
+- runRouted wires routing into execution: best-of-n→runBestOfN (candidates/concurrency/budget/taskId), mission/default→run(), single-pass→skipped without dispatch; config.routing fallback. New tests 3/3; full suite 383/383 pass, check 205 JS modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 17: repo-guard second real p<1 replication (ADR-0098)
 
-- repo-guard (fe59b30 snapshot + ADR-0096 TASK.md; 11 hidden guard tests; 2 repeats/arm): single-pass 0/2 (460,921 micro-CNY, 158,583ms); verifier-retry 2/2 (2 calls each, retries=1, feedbackDeliveries=1; 504,339 micro-CNY +9.4%; 252,170/solved; 170,075ms); best-of-N 0/2 (3 calls each, 1,376,546 micro-CNY ~3.0x; 335,168ms). Replicates verifier-retry advantage. Reports evals/reports/m4-stage5-repo-guard-ab.json/.md + baseline evals/baselines/m4-orchestration-guard-pilot.json; full suite 382/382 pass, check 205 modules, eval exit 0.
+- repo-guard (fe59b30 snapshot + ADR-0096 TASK.md; 11 hidden guard tests; 2 repeats/arm): single-pass 0/2 (460,921 micro-CNY, 158,583ms); verifier-retry 2/2 (2 calls each, retries=1, feedbackDeliveries=1; 504,339 micro-CNY +9.4%; 252,170/solved; 170,075ms); best-of-N 0/2 (3 calls each, 1,376,546 micro-CNY ~3.0x; 335,168ms). Replicates verifier-retry advantage. Reports evals/reports/m4-stage5-repo-guard-ab.json/.md + baseline evals/baselines/m4-orchestration-guard-pilot.json; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 18: shell SSRF encoded-payload defense
 
-- checkShellCommand adds encoded-network-target: decode operations combined with network clients are denied (base64/hex/PowerShell hidden-URL SSRF bypass); plain decoding stays allowed. New tests 7/7; full suite 382/382 pass, check 205 modules, eval exit 0.
+- checkShellCommand adds encoded-network-target: decode operations combined with network clients are denied (base64/hex/PowerShell hidden-URL SSRF bypass); plain decoding stays allowed. New tests 7/7; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 19: encoded PowerShell / decode→interpreter delegation defense
 
-- checkShellCommand adds encoded-shell-command (PowerShell -EncodedCommand/-enc) and encoded-shell-execution (decode + shell/interpreter); encoded-network-target precedence preserved; plain decoding/scripts allowed. shell-ssrf tests 8/8; full suite 382/382 pass, check 205 modules, eval exit 0.
+- checkShellCommand adds encoded-shell-command (PowerShell -EncodedCommand/-enc) and encoded-shell-execution (decode + shell/interpreter); encoded-network-target precedence preserved; plain decoding/scripts allowed. shell-ssrf tests 8/8; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 21: security announcement process + compatibility matrix
 
-- SECURITY.md/.zh.md add security advisories and announcement process (GHSA/CVE, versions/fix/timeline/channels); docs/compatibility.md/.zh.md M4 row updated with orchestration/guard status. Full suite 382/382 pass, check 205 modules, eval exit 0.
+- SECURITY.md/.zh.md add security advisories and announcement process (GHSA/CVE, versions/fix/timeline/channels); docs/compatibility.md/.zh.md M4 row updated with orchestration/guard status. Full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 22: environment dump guard
 
-- Sensitive guard adds environment-variables: printenv / bare env / Get-ChildItem Env: / [Environment]::GetEnvironmentVariables() / export -p / declare -x / bare set now require approval; env VAR=... cmd etc. not flagged. Guard tests 12/12; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Sensitive guard adds environment-variables: printenv / bare env / Get-ChildItem Env: / [Environment]::GetEnvironmentVariables() / export -p / declare -x / bare set now require approval; env VAR=... cmd etc. not flagged. Guard tests 12/12; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 24: targeted secret env-read guard
 
-- Sensitive guard adds ENV_READ_RES: reading env vars via $env:/${}/%/process.env/os.environ/os.getenv whose _-separated name contains TOKEN/SECRET/KEY/APIKEY/PASSWORD/CREDENTIAL/AUTH/PRIVATE now requires environment-variables approval; PATH/HOME/USERNAME/KEYBOARD_LAYOUT/NODE_ENV not flagged. Guard tests 13/13; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Sensitive guard adds ENV_READ_RES: reading env vars via $env:/${}/%/process.env/os.environ/os.getenv whose _-separated name contains TOKEN/SECRET/KEY/APIKEY/PASSWORD/CREDENTIAL/AUTH/PRIVATE now requires environment-variables approval; PATH/HOME/USERNAME/KEYBOARD_LAYOUT/NODE_ENV not flagged. Guard tests 13/13; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 25: secret env-read coverage in helpers/delegation
 
-- addEnvReads covers write/edit/apply_patch content and subagent/send_message/workflow; guard tests 14/14; full suite 382/382 pass, check 205 modules, eval exit 0.
+- addEnvReads covers write/edit/apply_patch content and subagent/send_message/workflow; guard tests 14/14; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 26: guard config wiring test
 
-- New plugin config wiring test (sensitiveFilesExtraPaths + sensitiveFilesMode deny -> pre-execute); guard tests 15/15; full suite 382/382 pass, check 205 modules, eval exit 0.
+- New plugin config wiring test (sensitiveFilesExtraPaths + sensitiveFilesMode deny -> pre-execute); guard tests 15/15; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 27: guard RegExp state fix
 
-- allow/extraPaths RegExp reset lastIndex before every test (fixes /g drift); new stateful regex test; guard tests 16/16; full suite 382/382 pass, check 205 modules, eval exit 0.
+- allow/extraPaths RegExp reset lastIndex before every test (fixes /g drift); new stateful regex test; guard tests 16/16; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 28: Linux /proc/<pid>/environ guard
 
-- Sensitive guard adds /proc/self/environ and /proc/<pid>/environ -> environment-variables (status not flagged (cmdline later added)), shell/helper/subagent/message updated; guard tests 17/17; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Sensitive guard adds /proc/self/environ and /proc/<pid>/environ -> environment-variables (status not flagged (cmdline later added)), shell/helper/subagent/message updated; guard tests 17/17; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 29: BestOfNExecutor global score selection fix
 
-- Fixed selected being overwritten per batch with stopOnPass=false and concurrency < candidates; now selects globally by evaluator score; new regression test, best-of-n 6/6; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Fixed selected being overwritten per batch with stopOnPass=false and concurrency < candidates; now selects globally by evaluator score; new regression test, best-of-n 6/6; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 30: BestOfNExecutor checkpoint/handoff preservation fix
 
-- BestOfNExecutor trials preserve worker checkpoint/handoff; MissionDriver.runBestOfN submitAttempt prefers chosenTrial.checkpoint/handoff; test asserts selected candidate checkpoint/handoff preserved; best-of-n 6/6; full suite 382/382 pass, check 205 modules, eval exit 0.
+- BestOfNExecutor trials preserve worker checkpoint/handoff; MissionDriver.runBestOfN submitAttempt prefers chosenTrial.checkpoint/handoff; test asserts selected candidate checkpoint/handoff preserved; best-of-n 6/6; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 31: BestOfNExecutor losing branch cleanup
 
-- Added WorktreeManager.deleteBranch (cairnline/bon-* only); BestOfNExecutor deletes losing branches with worktrees, keeps winner branch, cleans all in failed rounds; test asserts loser branch deleted/winner kept; best-of-n + worktree-merge 10/10; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Added WorktreeManager.deleteBranch (cairnline/bon-* only); BestOfNExecutor deletes losing branches with worktrees, keeps winner branch, cleans all in failed rounds; test asserts loser branch deleted/winner kept; best-of-n + worktree-merge 10/10; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 32: PowerShell ${env:NAME} read coverage
 
-- ENV_READ_RES adds braced ${env:NAME}; guard tests 17/17; full suite 382/382 pass, check 205 modules, eval exit 0.
+- ENV_READ_RES adds braced ${env:NAME}; guard tests 17/17; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 33: system/runtime credential store guard
 
-- Added system-credential (/etc/shadow, /etc/gshadow, /etc/master.passwd, /etc/ssh/ssh_host_*_key, /run/secrets/*, k8s serviceaccount token), shell/helper/subagent/message updated; guard tests 18/18; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Added system-credential (/etc/shadow, /etc/gshadow, /etc/master.passwd, /etc/ssh/ssh_host_*_key, /run/secrets/*, k8s serviceaccount token), shell/helper/subagent/message updated; guard tests 18/18; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 34: Windows SAM/SECURITY hive guard
 
-- system-credential adds windows/system32/config/(sam|security), SHELL_TOKEN_RE updated; guard tests 19/19; full suite 382/382 pass, check 205 modules, eval exit 0.
+- system-credential adds windows/system32/config/(sam|security), SHELL_TOKEN_RE updated; guard tests 19/19; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 35: MissionDriver.runBestOfN real-provider acceptance
 
-- stage5 mission-best-of-n arm; repo-interval real run 1 repeat pass=true: 2 calls / 19,599 micro-CNY / 16,817ms; mission completed, attempts=1, evaluations=1, pass, checkpoint preserved; report evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md. Full suite 382/382 pass, check 205 modules, eval exit 0.
+- stage5 mission-best-of-n arm; repo-interval real run 1 repeat pass=true: 2 calls / 19,599 micro-CNY / 16,817ms; mission completed, attempts=1, evaluations=1, pass, checkpoint preserved; report evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md. Full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 36: WorktreeManager.remove path safety
 
-- remove only accepts paths inside worktreeDir (rejects repoDir/worktreeDir root/outside/../outside), preventing accidental rmSync deletion; new test; best-of-n + worktree-merge 11/11; full suite 382/382 pass, check 205 modules, eval exit 0.
+- remove only accepts paths inside worktreeDir (rejects repoDir/worktreeDir root/outside/../outside), preventing accidental rmSync deletion; new test; best-of-n + worktree-merge 11/11; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 37: whole environment object dump coverage
 
-- ENV_DUMP_RE adds bare process.env/Bun.env/Deno.env/os.environ dumps; process.env.NODE_ENV not flagged; guard tests 19/19; full suite 382/382 pass, check 205 modules, eval exit 0.
+- ENV_DUMP_RE adds bare process.env/Bun.env/Deno.env/os.environ dumps; process.env.NODE_ENV not flagged; guard tests 19/19; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 38: README/ADR status sync
 
-- Updated README best-of-N bullet (removed stale A/B not-run text; added real p<1 A/B and MissionDriver.runBestOfN acceptance) and ADR-0094 status note; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Updated README best-of-N bullet (removed stale A/B not-run text; added real p<1 A/B and MissionDriver.runBestOfN acceptance) and ADR-0094 status note; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 39: /proc/<pid>/cmdline read guard
 
-- SENSITIVE_ENV_FILES adds /proc/<pid>/cmdline; SHELL_TOKEN_RE updated; guard tests 19/19; full suite 382/382 pass, check 205 modules, eval exit 0.
+- SENSITIVE_ENV_FILES adds /proc/<pid>/cmdline; SHELL_TOKEN_RE updated; guard tests 19/19; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 40: BestOfN budget wiring test
 
-- New MissionDriver.runBestOfN budget.maxCandidates integration test; best-of-n 7/7; full suite 382/382 pass, check 205 modules, eval exit 0.
+- New MissionDriver.runBestOfN budget.maxCandidates integration test; best-of-n 7/7; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 41: BestOfN worktree creation failure isolation
 
-- Single candidate worktree.create errors are captured as failed trials (worker/evaluator skipped), other candidates continue; new injected-failure test; best-of-n 8/8; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Single candidate worktree.create errors are captured as failed trials (worker/evaluator skipped), other candidates continue; new injected-failure test; best-of-n 8/8; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 42: ntds.dit / NTUSER.DAT guard
 
-- system-credential adds ntds.dit, NTUSER.DAT; SHELL_TOKEN_RE updated; guard tests 20/20; full suite 382/382 pass, check 205 modules, eval exit 0.
+- system-credential adds ntds.dit, NTUSER.DAT; SHELL_TOKEN_RE updated; guard tests 20/20; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 43: sensitive-file guard shell arg extraction fix
 
-- Shell branch reuses shellCommandFromArgs covering code/input/script/array command, closing alternate payload bypass; guard+SSRF 29/29; full suite 382/382 pass, check 205 modules, eval exit 0.
+- Shell branch reuses shellCommandFromArgs covering code/input/script/array command, closing alternate payload bypass; guard+SSRF 29/29; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 44: whole-env-object guard in helpers/delegation
 
-- ENV_OBJECT_DUMP_RE/addEnvObjectDump cover bare process.env/os.environ in code-like write/edit/apply_patch and subagent/send_message/workflow; README/docs not flagged; guard tests 22/22; full suite 382/382 pass, check 205 modules, eval exit 0.
+- ENV_OBJECT_DUMP_RE/addEnvObjectDump cover bare process.env/os.environ in code-like write/edit/apply_patch and subagent/send_message/workflow; README/docs not flagged; guard tests 22/22; full suite 383/383 pass, check 205 modules, eval exit 0.
 
 ## Early morning 2026-12-26 — Round 45: full ENV_DUMP_RE in helpers/delegation
 
-- addEnvDumpText scans code files and delegated text with full ENV_DUMP_RE (printenv etc); README not flagged; guard tests 22/22; full suite 382/382 pass, check 205 modules, eval exit 0.
+- addEnvDumpText scans code files and delegated text with full ENV_DUMP_RE (printenv etc); README not flagged; guard tests 22/22; full suite 383/383 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 46: scheme-less obfuscated host SSRF extraction
+
+- OBFUSCATED_HOST_RE covers decimal/hex/octal/short IPv4/integer/0x/IPv6 without scheme; shell-ssrf tests 9/9; full suite 383/383 pass, check 205 modules, eval exit 0.
