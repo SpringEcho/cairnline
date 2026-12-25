@@ -130,6 +130,8 @@
 
 - **Guard hardening addendum (Windows NTFS ADS)**: classifySensitivePath now classifies on the basename before the colon and fixes path-segment matching, so .env::$DATA / .env:stream / id_rsa::$DATA / secrets.pem:stream / .aws\credentials::$DATA no longer bypass; SHELL_TOKEN_RE accepts ADS suffixes; .env.example::$DATA stays allowed. Guard tests 11/11; full suite 360/360 pass; check 204 JS modules; eval exit 0.
 
+- **AutoPilotRunner.runRouted (ADR-0093/0094 wiring)**: dispatches routing decisions — best-of-n → runBestOfN (candidates/concurrency/budget/taskId forwarded), mission/default → run() parallel DAG, single-pass → skipped (no mission dispatched); missing routing falls back to config.routing.mode. New tests/autopilot-run-routed.test.js 3/3; related tests 22/22; full suite 363/363 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

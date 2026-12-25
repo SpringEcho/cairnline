@@ -91,4 +91,21 @@ export class AutoPilotRunner {
       return summary
     } catch (error) { this._log({ type: 'run.bestofn.error', missionId, error: error?.message ?? String(error) }); throw error } finally { this.running.delete(missionId) }
   }
+
+  /**
+   * ADR-0093/0094 integration: dispatch an existing mission according to an
+   * AutoPilot `routing` decision. `best-of-n` uses the isolated candidate
+   * executor, `mission` uses the normal parallel DAG driver, and `single-pass`
+   * is explicitly not orchestrated (caller should answer directly).
+   * @param {string} missionId
+   * @param {{parent?: any, signal?: AbortSignal, routing?: {mode?: string, candidates?: number, concurrency?: number, budget?: any, taskId?: string|null}}} [options]
+   */
+  async runRouted(missionId, { parent, signal, routing = null } = {}) {
+    if (!missionId) throw new Error('AutoPilotRunner.runRouted requires missionId')
+    const mode = routing?.mode ?? this.config.routing?.mode ?? 'mission'
+    this._log({ type: 'run.routed', missionId, mode })
+    if (mode === 'single-pass') return { missionId, status: 'skipped', reason: 'single-pass-not-orchestrated', routing: routing ?? { mode } }
+    if (mode === 'best-of-n') return this.runBestOfN(missionId, { parent, signal, candidates: routing?.candidates, concurrency: routing?.concurrency, budget: routing?.budget, taskId: routing?.taskId ?? null })
+    return this.run(missionId, { parent, signal })
+  }
 }

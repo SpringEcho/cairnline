@@ -130,6 +130,8 @@
 
 - **守卫加固追加（Windows NTFS ADS）**：`classifySensitivePath` 按冒号前 basename 分类并修正路径段匹配，`.env::$DATA` / `.env:stream` / `id_rsa::$DATA` / `secrets.pem:stream` / `.aws\credentials::$DATA` 不再绕过；`SHELL_TOKEN_RE` 支持 ADS 后缀；`.env.example::$DATA` 仍放行。守卫测试 11/11；全量 `node --test` **360/360 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
 
+- **AutoPilotRunner.runRouted（ADR-0093/0094 接线）**：按 routing 决策分派 `best-of-n`→`runBestOfN`（透传 candidates/concurrency/budget/taskId）、`mission`/默认→`run()` 并行 DAG、`single-pass`→skipped（不派发 mission）；缺 routing 回退 `config.routing.mode`。新增 `tests/autopilot-run-routed.test.js` 3/3；相关测试 22/22；全量 `node --test` **363/363 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

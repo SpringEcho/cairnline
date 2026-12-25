@@ -59,3 +59,8 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 ## 修正（2026-12-26 00:1x，Ubuntu CI 真实根因）
 
 - 上一注记把 Ubuntu 失败归因于 `git worktree remove` 残留目录并不准确：真实根因是测试在 `concurrency:2` 并发候选下假设 `trials[0]` 一定是 candidate index 0，而 `trials` 按完成顺序 push（Linux 调度下 index 1 先完成，`trials[0]` 其实是保留的赢家）。已修正测试为按 `t.index === 0` 查找失败候选；`WorktreeManager.remove` 的目录残留兜底作为跨平台加固保留。本地 `tests/best-of-n.test.js` 全过。
+
+## 追加：AutoPilotRunner.runRouted 路由执行入口（2026-12-26）
+
+- `AutoPilotRunner.runRouted(missionId, { parent, signal, routing })` 把 ADR-0093 的 routing 决策接到执行层：`routing.mode === 'best-of-n'` → `runBestOfN({candidates, concurrency, budget, taskId})`；`mission`（或默认）→ 现有 `run()` 并行 DAG；`single-pass` → 返回 `{status:'skipped', reason:'single-pass-not-orchestrated'}` 且不派发 mission（调用方直接回答）；未传 routing 时回退 `config.routing.mode ?? 'mission'`。
+- 新增 `tests/autopilot-run-routed.test.js` 3/3：best-of-n 参数透传、mission/single-pass 分流、缺 missionId 拒绝与 config.routing fallback。
