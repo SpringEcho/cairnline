@@ -331,3 +331,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第七十一轮：env 绝对路径/NUL 输出导出守卫
 
 - ENV_DUMP_RE 覆盖 /usr/bin/env、/bin/env、env -0/--null、command env；守卫测试 36/36；全量 **403/403 pass**，check 206 modules，eval exit 0。
+
+## 2026-12-26 凌晨第七十二轮：env -- 双横线导出守卫
+
+- ENV_DUMP_RE 增加 env -- 双横线整体导出；守卫测试 36/36；全量 **403/403 pass**，check 206 modules，eval exit 0。

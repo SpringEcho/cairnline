@@ -221,3 +221,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`/usr/bin/env`、`/bin/env | grep TOKEN`、`env -0`、`env --null`、`command env` 此前返回 allow（旧正则只匹配裸 `env`）。
 - 修复：ENV_DUMP_RE 的 env/set 分支改为 `(?:^|[;|&\n]\s*)(?:command\s+)?(?:[^\s'\"]*\/)?(?:env\s*(?=$|[|&>])|env\s+(?:-0|--null)\b|set\s*(?:$|[|&>]))`；`env VAR=val cmd`、`env -i cmd`、`/usr/bin/env VAR=val cmd`、`set -euo pipefail` 不误报。
 - 测试：新增用例（5 deny + 4 allow）；守卫测试 36/36（hardening 32/32 + 原 4/4）。
+
+## 追加 34：`env --` 双横线整体导出（2026-12-26）
+
+- 绕过面：`env --`、`env -- | grep TOKEN` 此前 allow（GNU env 在 `--` 后无命令时仍打印全部环境）。
+- 修复：ENV_DUMP_RE 增加 `env\s+--\s*(?=$|[|&>])`；`env -- FOO=bar node app.mjs`（有命令，设置环境后执行）不误报；`env -0`/`env --null` 的后续分隔符写法也微调为 `(?:\s|$|[|&>])`。
+- 测试：env binary 用例扩展 `env --`、`env -- | grep TOKEN` deny 与 `env -- FOO=bar node app.mjs` allow；守卫测试 36/36。

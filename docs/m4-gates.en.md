@@ -328,3 +328,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 71: env absolute path/NUL output dump guard
 
 - ENV_DUMP_RE covers /usr/bin/env, /bin/env, env -0/--null, command env; guard tests 36/36; full suite 403/403 pass, check 206 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 72: env -- double-dash dump guard
+
+- ENV_DUMP_RE adds env -- double-dash whole-env dump; guard tests 36/36; full suite 403/403 pass, check 206 modules, eval exit 0.

@@ -245,6 +245,8 @@
 
 - **Guard fix (env absolute path/flags)**: ENV_DUMP_RE covers /usr/bin/env, /bin/env, env -0, env --null, command env; env VAR=val cmd and env -i cmd not flagged; guard tests 36/36; full suite 403/403 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (env --)**: ENV_DUMP_RE adds env -- double-dash whole-env dump (env --, env -- | grep hit); env -- FOO=bar node app.mjs not flagged; guard tests 36/36; full suite 403/403 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
