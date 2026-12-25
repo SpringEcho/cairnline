@@ -163,3 +163,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第二十九轮：BestOfNExecutor 全局选优修复
 
 - 修复 stopOnPass=false 且 concurrency < candidates 时 selected 按批次覆盖的 bug，现全局按 evaluator score 选优；新增回归测试，best-of-n 6/6；全量 **374/374 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第三十轮：BestOfNExecutor checkpoint/handoff 保留修复
+
+- BestOfNExecutor trial 保留 worker checkpoint/handoff；MissionDriver.runBestOfN 权威 attempt 提交时优先使用 chosenTrial.checkpoint/handoff；测试断言选中候选 checkpoint/handoff 被保留；best-of-n 6/6；全量 **374/374 pass**，check 205 modules，eval exit 0。

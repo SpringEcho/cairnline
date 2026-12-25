@@ -61,7 +61,7 @@ test('BestOfNExecutor: stopOnPass=false evaluates all candidates and picks highe
 test('MissionDriver.runBestOfN records the selected candidate as the authoritative attempt/evaluation and stops after pass', async (t) => {
   const { repo } = makeRepo(t); const dir = tempDir(t); const rt = setupMission(dir, 'm-bon'); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(dir, 'wt') })
   const calls = []
-  const worker = { id: 'w-bon', run: async (input) => { calls.push({ feedback: input.verificationFeedback ?? null, index: input.candidate.index }); fs.writeFileSync(path.join(input.cwd, `cand-${input.candidate.index}.txt`), 'ok\n'); return { output: { text: `cand-${input.candidate.index}` } } } }
+  const worker = { id: 'w-bon', run: async (input) => { calls.push({ feedback: input.verificationFeedback ?? null, index: input.candidate.index }); fs.writeFileSync(path.join(input.cwd, `cand-${input.candidate.index}.txt`), 'ok\n'); return { output: { text: `cand-${input.candidate.index}` }, checkpoint: { sessionSeq: input.candidate.index + 1 }, handoff: { summary: `cand-${input.candidate.index}` } } } }
   const evaluator = { id: 'ev-bon', evaluate: ({ candidate }) => candidate.index === 0 ? { verdict: 'fail', reason: 'check failed: expected 5 got -1', evidence: [{ note: 'check.txt mismatch', category: 'test-failure' }] } : { verdict: 'pass', reason: 'check passed', evidence: [{ hash: 'ev-pass-1', note: 'check ok' }], score: 0.9 } }
   const driver = new MissionDriver({ runtime: rt })
   const res = await driver.runBestOfN('m-bon', { worker, evaluator, candidates: 2, concurrency: 2, worktrees })
@@ -69,6 +69,7 @@ test('MissionDriver.runBestOfN records the selected candidate as the authoritati
   assert.equal(rt.listTasks('m-bon')[0].status, 'done')
   const evals = rt.listEvaluations('m-bon'); assert.equal(evals.length, 1); assert.equal(evals[0].verdict, 'pass'); assert.equal(evals[0].evidence[0].hash, 'ev-pass-1')
   const att = rt.getAttempt(res.attemptId); assert.ok(att && att.status === 'settled'); assert.equal(att.output.branch, res.selected.branch); assert.equal(att.output.worktreePath, res.selected.worktreePath)
+  assert.deepEqual(att.checkpoint, { sessionSeq: 2 }, 'selected candidate checkpoint preserved by BestOfNExecutor/MissionDriver'); assert.deepEqual(att.handoff, { summary: 'cand-1' })
   assert.equal(calls[0].feedback, null); assert.ok(fs.existsSync(res.selected.worktreePath))
 })
 

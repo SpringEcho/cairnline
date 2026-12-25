@@ -295,7 +295,7 @@ export class MissionDriver {
     }
     const sessionId = typeof worker.sessionId === 'function' ? worker.sessionId({ missionId, task: structuredClone(ready), runtime: this.runtime }) : worker.sessionId ?? null
     const attempt = this.runtime.claimTask(ready.id, { workerId: worker.id ?? 'worker', sessionId, missionId })
-    const submitted = this.runtime.submitAttempt(attempt.id, { epoch: attempt.epoch, output: chosenTrial.output, checkpoint: chosenTrial.output?.checkpoint ?? null, handoff: chosenTrial.output?.handoff ?? null, at: this.clock() })
+    const submitted = this.runtime.submitAttempt(attempt.id, { epoch: attempt.epoch, output: chosenTrial.output, checkpoint: chosenTrial.checkpoint ?? chosenTrial.output?.checkpoint ?? null, handoff: chosenTrial.handoff ?? chosenTrial.output?.handoff ?? null, at: this.clock() })
     const normalizedVerdict = chosenTrial.verdict === 'pass' ? 'pass' : 'fail'
     const evaluation = this.runtime.recordEvaluation(ready.id, {
       attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? chosenTrial.evaluatorId ?? 'evaluator',

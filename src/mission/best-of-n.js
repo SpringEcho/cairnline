@@ -97,7 +97,8 @@ export class BestOfNExecutor {
       const trial = {
         index, candidateNo, candidateId: attemptId, status: normalized.verdict, verdict: normalized.verdict,
         reason: normalized.reason, evidence: normalized.evidence, score: normalized.score, evaluatorId: normalized.evaluatorId ?? (evaluator.id ?? 'evaluator'),
-        output, workerError, evaluatorError, branch: wt?.branch ?? (output && typeof output === 'object' ? output.branch ?? null : null),
+        output, checkpoint: result?.checkpoint ?? null, handoff: result?.handoff ?? null,
+        workerError, evaluatorError, branch: wt?.branch ?? (output && typeof output === 'object' ? output.branch ?? null : null),
         commit: committed?.commit ?? null, changed: committed?.changed ?? null, worktreePath: wt?.path ?? null,
         costMicros, durationMs: Math.max(0, this.clock() - started),
       }

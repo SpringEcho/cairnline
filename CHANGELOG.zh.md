@@ -161,6 +161,8 @@
 
 - **BestOfNExecutor 修复**：stopOnPass=false 且 concurrency < candidates 时，原实现按批次覆盖 selected，可能选到最后一个批次的低分候选；现改为全部完成后在全部 passing trials 中按 score 全局选优（同分取最早 index），无 pass 才选最佳 fail；全量完成 stopReason=all-candidates。新增回归测试（scores 0.95/0.2/0.7 → 选 index0），best-of-n 测试 6/6；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **BestOfNExecutor 修复（checkpoint/handoff 保留）**：trial 新增并保留 worker 返回的 checkpoint/handoff；MissionDriver.runBestOfN 提交权威 attempt 时优先使用 chosenTrial.checkpoint/handoff，不再只从 output 里找；测试断言选中候选 checkpoint {sessionSeq:2}/handoff {summary:cand-1} 被保留。best-of-n 6/6；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

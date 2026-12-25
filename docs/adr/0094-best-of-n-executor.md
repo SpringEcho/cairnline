@@ -70,3 +70,9 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 - 问题：`BestOfNExecutor` 在 `stopOnPass=false` 且 `concurrency < candidates` 时，每个批次各自选出的 passing 候选会覆盖 `selected`，最终可能选中最后一个批次里的低分候选而非全局最高分。
 - 修复：所有批次结束后从全部已完成 `trials` 中筛选 `verdict==='pass'`，按 evaluator 数值 score 降序（同分取较小 index）全局选优；无 passing 时才选最佳失败候选；`stopOnPass=false` 全量完成时 stopReason 为 `all-candidates`（`stopOnPass=true` 仍为 `passed`/`passed-early`，cost cap 仍为 `cost-cap`）。
 - 测试：新增回归用例 candidates=3, concurrency=1, stopOnPass=false, scores=[0.95(pass), 0.2(fail), 0.7(pass)] → selected.index=0/score=0.95，低分 pass 候选 worktree 被清理；best-of-n 测试 6/6。
+
+## 追加：选中候选 checkpoint/handoff 保留修复（2026-12-26）
+
+- 问题：`BestOfNExecutor` 只保留 worker 返回的 `output`，`checkpoint`/`handoff` 未写入 trial；`MissionDriver.runBestOfN` 提交权威 attempt 时只能从 `chosenTrial.output?.checkpoint` 取值，导致真实 worker 的 checkpoint/handoff 丢失，影响恢复/handoff 语义。
+- 修复：trial 新增 `checkpoint: result?.checkpoint ?? null` 与 `handoff: result?.handoff ?? null`；`MissionDriver.runBestOfN` 的 submitAttempt 使用 `chosenTrial.checkpoint ?? chosenTrial.output?.checkpoint ?? null` 与 `chosenTrial.handoff ?? chosenTrial.output?.handoff ?? null`。
+- 测试：MissionDriver.runBestOfN 用例的 worker 返回 per-candidate checkpoint/handoff，断言权威 attempt 保留选中候选的 `{sessionSeq:2}` 与 `{summary:'cand-1'}`；best-of-n 测试 6/6。
