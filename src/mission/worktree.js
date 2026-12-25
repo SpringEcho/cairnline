@@ -79,7 +79,9 @@ export class WorktreeManager {
     const target = path.resolve(String(worktreePath ?? ''))
     const root = path.resolve(this.worktreeDir)
     const rootPrefix = root.endsWith(path.sep) ? root : root + path.sep
-    if (!target.startsWith(rootPrefix)) return false
+    // Windows paths are case-insensitive; realpath may change drive/user case.
+    const fold = (s) => process.platform === 'win32' ? s.toLowerCase() : s
+    if (!fold(target).startsWith(fold(rootPrefix))) return false
     const r = git(this.repoDir, ['worktree', 'remove', ...(force ? ['--force'] : []), worktreePath], { allowFail: true })
     // Some git versions report success (or refuse a dirty worktree remove) yet
     // leave the directory behind on Linux; always ensure it is gone with --force.
