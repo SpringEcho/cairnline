@@ -207,6 +207,8 @@
 
 - **守卫修复（curl/wget helper + @file）**：ACCESS_HINT_RE 覆盖 curl/wget/fetch 等；SHELL_TOKEN_RE 支持 `@` 前缀并剥离 `@path` 后分类；`curl --data-binary @.env ...`、`curl --unix-socket /var/run/docker.sock ...` 写入 helper 脚本时命中 dotenv/local-service-socket；守卫测试 24/24；全量 node --test **386/386 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（.curlrc/.wgetrc）**：新增 cli-credentials（.curlrc/.wgetrc），SHELL_TOKEN_RE 同步；curl/wget --config 与 cat ~/.curlrc 命中；守卫测试 25/25；全量 node --test **387/387 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

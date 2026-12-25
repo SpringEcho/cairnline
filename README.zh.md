@@ -146,7 +146,7 @@ npm run smoke:neural-embedding
 
 验收报告位于 `evals/reports/`；M3/M4 状态与证据见 `docs/m3-acceptance.md`、`docs/m4-gates.md`、`docs/DETAIL.md`。
 
-当前验证基线（2026-12-26 凌晨最新，主线实跑）：`node scripts/check.mjs` → check ok: **205 JS modules**；`node --test` → **386 tests / 386 pass / 0 fail / 0 skipped**（约 76 s）；`node scripts/eval.mjs` exit 0；stage-4 security / long-context `--self-test` exit 0；`tests/sensitive-file-guard.test.js` 4/4；无 key 前缀泄漏；gate 对 `stage4-summary.json`（重冻后自检）PASS、deterministic-only gate 对 `stage2-summary.json` PASS；基线已重冻结（frozenAt `2026-12-25T15:07:31.634Z`，commit `64b0915…`，dirty tree，7 类、6 个 real-AB、minRuns 3、samples 29、taskSuccessRate 0.9667、falseCompletionRate 0）；`trend.json` 8 条；CI 已含 stage-4 security & long-context 离线 self-test。
+当前验证基线（2026-12-26 凌晨最新，主线实跑）：`node scripts/check.mjs` → check ok: **205 JS modules**；`node --test` → **387 tests / 387 pass / 0 fail / 0 skipped**（约 76 s）；`node scripts/eval.mjs` exit 0；stage-4 security / long-context `--self-test` exit 0；`tests/sensitive-file-guard.test.js` 4/4；无 key 前缀泄漏；gate 对 `stage4-summary.json`（重冻后自检）PASS、deterministic-only gate 对 `stage2-summary.json` PASS；基线已重冻结（frozenAt `2026-12-25T15:07:31.634Z`，commit `64b0915…`，dirty tree，7 类、6 个 real-AB、minRuns 3、samples 29、taskSuccessRate 0.9667、falseCompletionRate 0）；`trend.json` 8 条；CI 已含 stage-4 security & long-context 离线 self-test。
 
 ## 关键决策
 
