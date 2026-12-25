@@ -107,3 +107,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 
 - `ENV_DUMP_RE` 新增整体环境对象匹配：`process.env` / `Bun.env` / `Deno.env` / `os.environ` 未被属性访问（后面不是 `.` 或 `[`）时视为 env dump → environment-variables 审批（如 `node -e "console.log(JSON.stringify(process.env))"`、`python -c "import os; print(dict(os.environ))"`、`deno eval "console.log(Deno.env)"`）。
 - 不误报：`process.env.NODE_ENV`、`os.environ['NODE_ENV']` 等具体非秘密变量读取仍 allow；具体秘密变量读取仍由 ENV_READ_RES 命中。
+
+## 追加 15：/proc/<pid>/cmdline 进程参数读取防护（2026-12-26）
+
+- `SENSITIVE_ENV_FILES` 新增 `/proc/<pid>/cmdline`（与 environ 同归 environment-variables）：命令行参数可能包含 API key/密码；`/proc/self/cmdline`、`/proc/1234/cmdline` 命中，`/proc/self/status` 仍不命中。
+- `SHELL_TOKEN_RE` 同步覆盖 shell/helper/subagent/message 的 `/proc/<pid>/cmdline` 读取。
+- 测试：/proc 用例扩展 cmdline；守卫测试 19/19。

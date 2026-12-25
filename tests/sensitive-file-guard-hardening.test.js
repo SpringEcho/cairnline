@@ -213,11 +213,11 @@ test('stateful /g RegExp allow and extraPaths rules stay deterministic across re
 })
 
 test('Linux /proc/<pid>/environ reads are routed to environment-variable approval', async () => {
-  for (const p of ['/proc/self/environ', '/proc/1234/environ', 'proc/1/environ']) {
+  for (const p of ['/proc/self/environ', '/proc/1234/environ', 'proc/1/environ', '/proc/self/cmdline']) {
     const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'environment-variables', p)
   }
-  assert.equal(classifySensitivePath('/proc/self/status'), null); assert.equal(classifySensitivePath('/proc/self/cmdline'), null)
-  for (const command of ['cat /proc/self/environ', 'Get-Content /proc/1234/environ', 'strings /proc/self/environ | grep TOKEN']) {
+  assert.equal(classifySensitivePath('/proc/self/status'), null); assert.equal(classifySensitivePath('/proc/self/cmdline:extra')?.category, 'environment-variables')
+  for (const command of ['cat /proc/self/environ', 'Get-Content /proc/1234/environ', 'strings /proc/self/environ | grep TOKEN', 'cat /proc/self/cmdline']) {
     const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command)
   }
   assert.ok(findSensitiveFileAccess('write', { file_path: 'helper.mjs', content: "import fs from 'node:fs'; fs.readFileSync('/proc/self/environ','utf8')" }).some((h) => h.category === 'environment-variables'))
