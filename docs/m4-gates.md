@@ -191,3 +191,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第三十六轮：WorktreeManager.remove 路径安全
 
 - remove 仅允许 worktreeDir 内路径（拒绝 repoDir/worktreeDir 自身/外部/../outside），避免 fs.rmSync 兜底误删；新增用例；best-of-n + worktree-merge 11/11；全量 **377/377 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第三十七轮：整体环境对象导出覆盖
+
+- ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象导出；process.env.NODE_ENV 不误报；守卫测试 19/19；全量 **377/377 pass**，check 205 modules，eval exit 0。

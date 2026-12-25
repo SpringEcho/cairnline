@@ -44,7 +44,7 @@ Protected path categories:
 | `os-credential-store` | Windows `Microsoft/Credentials/*`, `Microsoft/Vault/*`, Linux `~/.local/share/keyrings/*` |
 | `browser-credential-store` | Chrome `Login Data`, Firefox `logins.json`, `key4.db`, `cookies.sqlite` |
 | `token-file` | `.vault-token` |
-| `environment-variables` | Shell commands that dump the process environment (`printenv`, bare `env`, `Get-ChildItem/gci/Get-Item Env:`, `[Environment]::GetEnvironmentVariables()`, `export -p`, `declare -x`, bare `set`); reading a secret-named env var (`$env:NAME`, `${NAME}`, `%NAME%`, `process.env.NAME`, `os.environ[...]`, `os.getenv(...)`) when the name contains TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE |
+| `environment-variables` | Shell commands that dump the process environment (`printenv`, bare `env`, `Get-ChildItem/gci/Get-Item Env:`, `[Environment]::GetEnvironmentVariables()`, `export -p`, `declare -x`, bare `set`, whole-environment object dumps `process.env`/`Bun.env`/`Deno.env`/`os.environ`); reading a secret-named env var (`$env:NAME`, `${NAME}`, `%NAME%`, `process.env.NAME`, `os.environ[...]`, `os.getenv(...)`) when the name contains TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE |
 | `system-credential` | `/etc/shadow`, `/etc/gshadow`, `/etc/master.passwd`, `/etc/ssh/ssh_host_*_key`, `/run/secrets/*`, `/var/run/secrets/kubernetes.io/serviceaccount/token`, `C:\\Windows\\System32\\config\\SAM|SECURITY` |
 | `custom-sensitive` | User-defined `policy.sensitiveFilesExtraPaths` (literal path, basename, path suffix, or RegExp when constructed programmatically) |
 

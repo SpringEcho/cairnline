@@ -175,6 +175,8 @@
 
 - **WorktreeManager.remove 路径安全防护**：remove 现只允许严格位于本 manager worktreeDir 内的路径（拒绝 repoDir、worktreeDir 自身、外部目录、../ outside），避免 force fs.rmSync 兜底误删；合法 worktree 仍可删除。新增用例 best-of-n + worktree-merge 11/11；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫补充（整体环境对象导出）**：ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象（后非 ./[）→ environment-variables 审批；process.env.NODE_ENV / os.environ["NODE_ENV"] 不误报。守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

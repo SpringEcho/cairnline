@@ -102,3 +102,8 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - `SENSITIVE_SYSTEM_CREDENTIALS` 新增 `windows/system32/config/(sam|security)`（category `system-credential`）；`SOFTWARE`/`SYSTEM` hive 与 drivers/etc/hosts 不命中。
 - `SHELL_TOKEN_RE` 同步覆盖 `windows\system32\config\sam|security`，shell/helper/subagent/message 均识别。
 - 测试：新增 Windows SAM/SECURITY 用例；守卫测试 19/19（hardening 15/15 + 原 4/4）。
+
+## 追加 14：整体环境对象导出（process.env / os.environ）覆盖（2026-12-26）
+
+- `ENV_DUMP_RE` 新增整体环境对象匹配：`process.env` / `Bun.env` / `Deno.env` / `os.environ` 未被属性访问（后面不是 `.` 或 `[`）时视为 env dump → environment-variables 审批（如 `node -e "console.log(JSON.stringify(process.env))"`、`python -c "import os; print(dict(os.environ))"`、`deno eval "console.log(Deno.env)"`）。
+- 不误报：`process.env.NODE_ENV`、`os.environ['NODE_ENV']` 等具体非秘密变量读取仍 allow；具体秘密变量读取仍由 ENV_READ_RES 命中。

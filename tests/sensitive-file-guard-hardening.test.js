@@ -126,12 +126,12 @@ test('Windows NTFS alternate data stream suffixes cannot bypass sensitive classi
 })
 
 test('shell commands that dump the process environment are routed to approval', async () => {
-  const dumps = ['printenv', 'env | grep TOKEN', 'env', 'Get-ChildItem Env:', 'gci Env:', 'Get-ChildItem -Path Env:', '[Environment]::GetEnvironmentVariables()', 'export -p', 'declare -x', 'set']
+  const dumps = ['printenv', 'env | grep TOKEN', 'env', 'Get-ChildItem Env:', 'gci Env:', 'Get-ChildItem -Path Env:', '[Environment]::GetEnvironmentVariables()', 'export -p', 'declare -x', 'set', 'node -e "console.log(JSON.stringify(process.env))"', 'python -c "import os; print(dict(os.environ))"', 'deno eval "console.log(Deno.env)"']
   for (const command of dumps) {
     const hits = findSensitiveFileAccess('pwsh', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command)
     assert.ok(findSensitiveFileAccess('bash', { command }).length >= 1, command)
   }
-  for (const command of ['env NODE_ENV=test node app.mjs', 'set -euo pipefail', 'echo hello', 'node check.mjs', 'Get-ChildItem -Path src:']) {
+  for (const command of ['env NODE_ENV=test node app.mjs', 'set -euo pipefail', 'echo hello', 'node check.mjs', 'Get-ChildItem -Path src:', 'node -e "console.log(process.env.NODE_ENV)"', "python -c \"import os; print(os.environ['NODE_ENV'])\""]) {
     assert.equal(findSensitiveFileAccess('pwsh', { command }).length, 0, command)
   }
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })

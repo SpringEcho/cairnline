@@ -175,6 +175,8 @@
 
 - **WorktreeManager.remove path safety**: remove now only accepts paths strictly inside its own worktreeDir (rejects repoDir, worktreeDir root, outside dirs, ../outside), preventing accidental deletion via the force fs.rmSync fallback while legitimate worktrees remain removable. New test, best-of-n + worktree-merge 11/11; full suite 377/377 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum (whole env object dumps)**: ENV_DUMP_RE adds bare process.env/Bun.env/Deno.env/os.environ (not followed by . or [) -> environment-variables approval; process.env.NODE_ENV / os.environ["NODE_ENV"] not flagged. Guard tests 19/19; full suite 377/377 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
