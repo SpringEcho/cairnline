@@ -115,6 +115,10 @@ const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Con
 // Dumping the whole process environment can expose tokens/secrets without
 // touching a credential file; route it to the same approval gate.
 const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^|[;|&\n]\s*)(?:gci|dir|ls)\b[^\n]*\bEnv:|\[(?:System\.)?Environment\]::GetEnvironmentVariables\b|\bexport\s+-p\b|\bdeclare\s+-x\b|(?:^|[;|&\n]\s*)(?:env|set)\s*(?:$|[|&>])|\b(?:process|Bun|Deno)\.env(?!\s*(?:\.|\[))|\bos\.environ\b(?!\s*[.\[]))/i
+// Whole environment-object access in written helper/code content or delegated
+// prompts (not plain printenv words in docs). Only scanned for code-like files.
+const ENV_OBJECT_DUMP_RE = /\b(?:process|Bun|Deno)\.env(?!\s*(?:\.|\[))|\bos\.environ\b(?!\s*[.\[])/i
+const CODE_FILE_RE = /\.(?:mjs|cjs|js|jsx|ts|tsx|py|rb|go|sh|bash|zsh|ps1|bat|cmd)$/i
 // Reading a single secret-looking environment variable is another exfil path
 // that never touches a credential file. Names are split on '_' so KEYBOARD_
 // LAYOUT does not match KEY, while API_KEY / AWS_SECRET_ACCESS_KEY do.
@@ -165,6 +169,10 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       }
     }
   }
+  const addEnvObjectDump = (text) => {
+    const s = String(text ?? '')
+    if (ENV_OBJECT_DUMP_RE.test(s) && !seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) }
+  }
   if (FILE_TOOLS.has(tool)) {
     for (const key of FILE_ARG_KEYS) { if (typeof a[key] === 'string') add(a[key]) }
     // Writing a helper script/config that mentions a credential file (e.g. a
@@ -173,7 +181,12 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     if (tool === 'write' || tool === 'edit' || tool === 'apply_patch') {
       for (const key of ['content', 'new_string', 'newText', 'patch', 'input', 'text']) {
         const value = a[key]
-        if (typeof value === 'string') { if (ACCESS_HINT_RE.test(value)) addMentions(value); addEnvReads(value) }
+        if (typeof value === 'string') {
+          if (ACCESS_HINT_RE.test(value)) addMentions(value)
+          addEnvReads(value)
+          const targetPath = FILE_ARG_KEYS.map((k) => a[k]).find((v) => typeof v === 'string') || ''
+          if (CODE_FILE_RE.test(targetPath) || (tool === 'apply_patch' && /\b(?:function|const|let|return|import|=>)\b/.test(value))) addEnvObjectDump(value)
+        }
       }
     }
     if (tool === 'apply_patch') {
@@ -206,8 +219,8 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     }
   } else if (MESSAGE_TOOLS.has(tool)) {
     for (const value of Object.values(a)) {
-      if (typeof value === 'string') { addMentions(value); addEnvReads(value) }
-      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') { addMentions(item); addEnvReads(item) }
+      if (typeof value === 'string') { addMentions(value); addEnvReads(value); addEnvObjectDump(value) }
+      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') { addMentions(item); addEnvReads(item); addEnvObjectDump(item) }
     }
   }
   return hits

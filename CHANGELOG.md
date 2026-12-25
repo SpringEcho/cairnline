@@ -189,6 +189,8 @@
 
 - **Sensitive-file guard fix (alternate shell payload keys)**: shell branch now reuses shellCommandFromArgs (same as SSRF guard), covering code/input/script/array command and closing bypasses like {code:"cat .env"} / {command:["bash","-c","cat .env"]}; new test, guard+SSRF 29/29; full suite 381/381 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum (whole env object in helpers/delegation)**: bare process.env/os.environ object reads in code-like write/edit/apply_patch content and subagent/send_message/workflow text -> environment-variables approval; README/docs mentions not flagged; guard tests 22/22; full suite 382/382 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

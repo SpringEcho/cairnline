@@ -189,6 +189,8 @@
 
 - **敏感文件守卫修复（alternate shell payload keys）**：shell 分支改为复用 `shellCommandFromArgs`（与 SSRF 守卫一致），覆盖 `code`/`input`/`script`/数组 `command`，修复 `{code:"cat .env"}`、`{command:["bash","-c","cat .env"]}` 等绕过；新增用例守卫+SSRF 共 29/29；全量 node --test **381/381 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（helper/委派整体环境对象）**：代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 文本中裸 process.env/os.environ 对象读取 → environment-variables 审批；README/docs 提及 process.env 不误报；守卫测试 22/22；全量 node --test **382/382 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

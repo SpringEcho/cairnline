@@ -125,3 +125,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 问题：`findSensitiveFileAccess` 的 shell 分支只读取 `command|script|cmd` 字符串，而 SSRF 守卫使用 `shellCommandFromArgs` 支持 `code`、`input`、数组 command 等；alternate shell payload keys 可绕过敏感文件守卫（如 `{code:'cat .env'}`、`{command:['bash','-c','cat .env']}`）。
 - 修复：`src/policy/sensitive-files.js` 导入并复用 `shellCommandFromArgs`，统一提取 shell payload。
 - 测试：新增 alternate shell payload keys 用例（code/input/script/array command 均命中 dotenv，`{code:'echo ok'}` 不命中；PolicyEngine ask/deny 正常）；守卫+SSRF 测试共 29/29。
+
+## 追加 18：helper / 委派文本中的整体环境对象读取（2026-12-26）
+
+- 新增 `ENV_OBJECT_DUMP_RE` 与 `addEnvObjectDump`：在代码类文件（.mjs/.js/.ts/.py/.sh/.ps1 等）的 write/edit/apply_patch 内容、以及 subagent/send_message/workflow 文本中检测裸 `process.env` / `Bun.env` / `Deno.env` / `os.environ`（不是 `.NAME` 或 `['NAME']` 属性访问）→ `environment-variables` 审批（path `process environment`）。
+- 文档类文件（README.md/docs.md）中提及 `process.env` 不误报；具体非秘密变量如 `process.env.NODE_ENV` 仍不命中。
+- 测试：新增 helper/委派整体 env 对象用例；守卫测试 22/22（hardening 18/18 + 原 4/4）。

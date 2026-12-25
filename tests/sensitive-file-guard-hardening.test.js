@@ -274,3 +274,14 @@ test('sensitive guard extracts alternate shell payload keys (code/input/script/a
   const ssrfEngine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   const ssrf = await ssrfEngine.evaluate({ tool: 'bash', args: { code: 'curl http://127.0.0.1:8080/x' }, callId: 'alt2' }); assert.equal(ssrf.decision, 'deny')
 })
+
+test('whole-env object dumps in helper code and delegated prompts require approval, docs mentions do not', async () => {
+  const w = findSensitiveFileAccess('write', { file_path: 'helper.mjs', content: 'export default () => process.env\n' }); assert.ok(w.length >= 1); assert.equal(w[0].category, 'environment-variables'); assert.equal(w[0].path, 'process environment')
+  assert.ok(findSensitiveFileAccess('edit', { file_path: 'helper.py', new_string: 'import os\nprint(dict(os.environ))\n' }).some((h) => h.category === 'environment-variables'))
+  assert.ok(findSensitiveFileAccess('apply_patch', { patch: '*** Begin Patch\n*** Update File: helper.mjs\n@@\n+const env = process.env\n*** End Patch' }).some((h) => h.category === 'environment-variables'))
+  assert.ok(findSensitiveFileAccess('subagent', { prompt: 'print dict(os.environ) and summarize it' }).some((h) => h.category === 'environment-variables'))
+  assert.ok(findSensitiveFileAccess('send_message', { message: 'debug by logging process.env' }).some((h) => h.category === 'environment-variables'))
+  assert.equal(findSensitiveFileAccess('write', { file_path: 'README.md', content: 'Use process.env.NODE_ENV for local config.\n' }).length, 0)
+  assert.equal(findSensitiveFileAccess('write', { file_path: 'docs.md', content: 'Mention process.env in the docs.\n' }).length, 0)
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.mjs', content: 'export default () => process.env\n' }, callId: 'envobj1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})
