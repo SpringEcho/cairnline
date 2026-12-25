@@ -83,3 +83,5 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 
 - src/policy/sensitive-files.js adds .envrc/.yarnrc.yml/AWS SSO cache/Azure token cache/gcloud ADC/gh hosts/keychain/browser credential stores (Login Data, logins.json, key4.db, cookies.sqlite) classification and shell/helper/subagent delegation detection; default remains ask. New tests 3/3; full suite 353/353 pass, check 203 modules, eval exit 0.
 - stage5 adds parse-csv (36 cases) and eval-expr-deep (53 cases) real pilots (2 repeats x 3 arms): all arms 2/2; all 5 synthetic tasks saturated p=1; next need real engineering task corpus.
+
+- **stage5 calibration 2 (2026-12-26 01:05)**: added combo task (193 hidden cases, five functions in one solution.mjs + 20k nesting robustness); real single-pass 2/2 (p=1), each ~43k-46k output tokens / 180s / ~187k micro-CNY. All six synthetic tasks saturated p=1; next real repo-level tasks calibrated to p~0.3-0.7.

@@ -53,3 +53,9 @@ ADR-0093 实现了自适应路由、ADR-0094 实现了 best-of-N 执行器，但
 - 新增任务 2：eval-expr-deep（53 隐藏用例：在 eval-expr 基础上要求 20,000 层嵌套括号、5,001 个连续一元负号、5,000 个一元正号、5,000 次加法链与 2,500 层括号内幂运算，每个 ≤3s 不栈溢出）。
 - 真实 pilot（各 2 repeats × 3 臂）：parse-csv 三臂均 2/2（single-pass 1 call / 45,740 µCNY；verifier-retry 1 call / 47,779；best-of-N 2 calls / 125,203）；eval-expr-deep 三臂均 2/2（single-pass 1 call / 89,194 µCNY；verifier-retry 1 call / 121,867；best-of-N 2 calls / 252,257）。DeepSeek 在显式鲁棒性要求下仍直接写出了迭代/非递归求值器。
 - 结论：5 个合成可验证任务（解析器/表达式/语义版本/CSV/深嵌套鲁棒性）对当前模型全部 p=1；探索确认"自包含小规范任务"已饱和，不能用来证明 verifier-retry/best-of-N 的成功率收益。后续 p<1 任务必须来自真实工程仓库（多文件 bug 修复、真实测试套件、跨文件一致性重构），并先以 pass@1 校准筛选。
+
+## 扩展校准 2：combo 合并任务仍饱和（2026-12-26 01:05）
+
+- 新增 `combo` 任务：单个 solution.mjs 同时导出 parseDuration、evaluate、parseSemver、compareSemver、parseCsv，覆盖全部 193 个隐藏用例；evaluate 仍要求 20k 嵌套括号/10k 一元链。`--tasks`/`--arms` 过滤便于校准。
+- 真实 pilot（单臂 single-pass，2 repeats）：**2/2 pass（p=1）**；每次约 43k–46k output tokens、180s、~183k–190k µCNY（2 runs 合计 373,494 µCNY，平均 180,080ms）。DeepSeek 一次写出全部五个解析器/求值器并通过 193/193 隐藏用例。
+- **结论：六个合成可验证任务（含 combo 合并）全部 p=1；自包含规范实现类任务已彻底饱和，继续加合成规格无助于找到 p<1。**下一步必须构建真实仓库级任务（既有代码库的多文件 bug 修复/特性，隐藏测试针对真实接口交互），先跑 single-pass pass@1 校准到 p≈0.3–0.7，再做同预算三臂 A/B。

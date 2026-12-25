@@ -105,6 +105,8 @@
 - Tests: new tests/sensitive-file-guard-hardening.test.js 3/3; existing guard tests 4/4 (7/7 total); full suite 353/353 pass, check 202 modules, eval exit 0.
 - stage5 calibration: added parse-csv (36 hidden cases) and eval-expr-deep (53 hidden cases incl. 20k nested parens / 10k unary chains <=3s, no stack overflow); 2-repeat real pilots all arms 2/2 on both. All 5 synthetic tasks saturated p=1; p<1 requires real engineering repo tasks calibrated to p≈0.3-0.7.
 
+- **stage5 calibration 2 (combo)**: added combo task (one solution.mjs exporting parseDuration/evaluate/parseSemver/compareSemver/parseCsv; 193 hidden cases; --tasks/--arms filters); real single-pass 2 repeats **2/2 pass (p=1)**, each ~43k-46k output tokens, 180s, ~183k-190k micro-CNY (373,494 total). All six synthetic tasks saturated p=1; next build real repo-level multi-file tasks and calibrate to p~0.3-0.7 first.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

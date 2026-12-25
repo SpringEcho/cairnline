@@ -85,3 +85,5 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 
 - src/policy/sensitive-files.js：新增 .envrc/.yarnrc.yml/AWS SSO cache/Azure token cache/gcloud ADC/gh hosts/keychain/浏览器凭据库（Login Data、logins.json、key4.db、cookies.sqlite）分类与 shell/helper/subagent 委派检测；默认 ask。新增测试 3/3；全量 **353/353 pass**，check.mjs 203 modules，eval.mjs exit 0。
 - stage5 新增 parse-csv（36 用例）与 eval-expr-deep（53 用例）真实 pilot（2 repeats × 3 臂）三臂均 2/2；5 个合成任务全部饱和 p=1，下一步需真实工程任务集。
+
+- **stage5 校准 2（2026-12-26 01:05）**：新增 combo 合并任务（193 隐藏用例，单 solution.mjs 五函数 + 20k 嵌套鲁棒性）；真实 single-pass 2/2（p=1），每次 ~43k–46k output tokens / 180s / ~187k µCNY。六个合成任务均饱和 p=1；下一步真实仓库级任务校准 p≈0.3–0.7。

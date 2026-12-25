@@ -105,6 +105,8 @@
 - **测试**：新增 tests/sensitive-file-guard-hardening.test.js 3/3；原 tests/sensitive-file-guard.test.js 4/4；两者 7/7。全量 node --test **353/353 pass**；check.mjs **202 JS modules**；eval.mjs exit 0。
 - **stage5 扩展校准**：新增 parse-csv（36 隐藏用例）与 eval-expr-deep（53 隐藏用例，20k 嵌套括号/10k 一元链 <=3s 不栈溢出）；各 2 repeats 真实 pilot 三臂均 2/2（parse-csv single-pass 1 call/45,740 uCNY，best-of-N 2 calls/125,203；eval-expr-deep single-pass 1 call/89,194，best-of-N 2 calls/252,257）。5 个合成任务全饱和 p=1，进一步确认需真实工程任务集校准 p≈0.3-0.7。
 
+- **stage5 扩展校准 2（combo）**：新增 `combo` 合并任务（单个 solution.mjs 导出 parseDuration/evaluate/parseSemver/compareSemver/parseCsv，193 隐藏用例；`--tasks`/`--arms` 过滤）；真实 single-pass 2 repeats **2/2 pass（p=1）**，每次 ~43k–46k output tokens、180s、~183k–190k µCNY（2 runs 合计 373,494 µCNY）。六个合成任务全部饱和 p=1；下一步构建真实仓库级多文件任务并先校准 p≈0.3–0.7。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

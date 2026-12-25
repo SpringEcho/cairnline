@@ -115,6 +115,11 @@ const TASKS = [
   },
 ]
 
+{
+  const baseTasks = TASKS.filter((x) => ['parse-duration', 'eval-expr', 'semver', 'parse-csv'].includes(x.id))
+  const body = baseTasks.map((x) => '### ' + x.id + '\n' + x.prompt.split('\n').slice(1, -1).join('\n')).join('\n\n')
+  TASKS.push({ id: 'combo', goal: 'Implement parseDuration, evaluate, parseSemver, compareSemver and parseCsv in one solution.mjs per all contracts; run no network calls.', prompt: 'Create ONE file named solution.mjs in the current working directory (an ES module) exporting ALL of: parseDuration(input), evaluate(expr), parseSemver(v), compareSemver(a, b), parseCsv(text). Each function must obey its full contract below. evaluate must additionally handle 20,000 nested parentheses and 10,000 unary +/- chains within 2 seconds without stack overflow.\n\n' + body + '\n\nAfter creating the file, reply with one word: done.' })
+}
 export const DURATION_CASES = [
   { input: '0s', expected: 0 }, { input: '1ms', expected: 1 }, { input: '1s', expected: 1000 }, { input: '250ms', expected: 250 },
   { input: '1m', expected: 60000 }, { input: '1h', expected: 3600000 }, { input: '1d', expected: 86400000 },
@@ -261,11 +266,20 @@ export async function verifyExpressionDeep(dir) {
   return { pass: failures.length === 0, failures }
 }
 
+export async function verifyCombo(dir) {
+  const parts = []
+  for (const id of ['parse-duration', 'eval-expr-deep', 'semver', 'parse-csv']) { const r = await verifySolution(dir, id); parts.push([id, r]) }
+  const failures = []
+  for (const [id, r] of parts) for (const f of r.failures || []) failures.push(id + ': ' + f)
+  return { pass: failures.length === 0, failures: failures.slice(0, 10) }
+}
+
 export async function verifySolution(dir, taskId = 'parse-duration') {
   if (taskId === 'eval-expr') return verifyExpression(dir)
   if (taskId === 'semver') return verifySemver(dir)
   if (taskId === 'parse-csv') return verifyCsv(dir)
   if (taskId === 'eval-expr-deep') return verifyExpressionDeep(dir)
+  if (taskId === 'combo') return verifyCombo(dir)
   const file = path.join(dir, 'solution.mjs')
   if (!fs.existsSync(file)) return { pass: false, failures: ['solution.mjs was not created'] }
   let fn
@@ -374,6 +388,7 @@ async function main() {
   if (!apiKey) { console.error('m4-stage5-orchestration-ab: DEEPSEEK_API_KEY missing (env only); fail-closed'); process.exitCode = 2; return }
   const repeats = Math.max(1, Number(arg('--repeats', '3')) || 3)
   const only = arg('--tasks', null); const tasksToRun = only ? TASKS.filter((x) => only.split(',').includes(x.id)) : TASKS; if (!tasksToRun.length) { console.error('no matching tasks'); process.exitCode = 2; return }
+  const onlyArms = arg('--arms', null); const armsToRun = onlyArms ? onlyArms.split(',') : ['single-pass', 'verifier-retry', 'best-of-n']
   const outJson = path.resolve(REPO_ROOT, arg('--out', 'evals/reports/m4-stage5-orchestration-ab.json')); const outMd = outJson.replace(/\.json$/i, '.md')
   const installDir = process.env.DSH_INSTALL_DIR || 'C:/Users/Fancy/AppData/Roaming/npm/node_modules/@deepseek-ai/dsh'; const dshBin = path.join(installDir, 'lib', 'bin.js'); const nodeExe = process.execPath
   const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-m4s5-')); const tempHome = path.join(baseDir, 'dsh-home'); fs.mkdirSync(tempHome, { recursive: true })
@@ -383,15 +398,15 @@ async function main() {
   const dshVersion = JSON.parse(fs.readFileSync(path.join(installDir, 'package.json'), 'utf8')).version
   const runs = []
   try {
-    for (const task of tasksToRun) for (const arm of ['single-pass', 'verifier-retry', 'best-of-n']) for (let rep = 1; rep <= repeats; rep++) {
+    for (const task of tasksToRun) for (const arm of armsToRun) for (let rep = 1; rep <= repeats; rep++) {
       const r = await runArm({ arm, task, repeat: rep, ctx: { nodeExe, dshBin, env, profile: 'm4s5-worker' }, baseDir, maxCalls: MAX_CALLS })
       r.costMicros = priceUsage(r.usage).costMicros; runs.push(r)
       console.log(`[${arm}] ${task.id} r${rep}: pass=${r.pass} calls=${r.modelCalls} tokens=${r.usage.inputTokens}/${r.usage.outputTokens} costMicros=${r.costMicros} ${r.durationMs}ms${r.failures?.length ? ' fail=' + r.failures[0] : ''}`)
     }
   } finally { try { fs.rmSync(baseDir, { recursive: true, force: true }) } catch {} }
   const summarize = (arm) => { const rr = runs.filter((r) => r.arm === arm); const n = rr.length; const passed = rr.filter((r) => r.pass).length; const sum = (f) => rr.reduce((a, r) => a + (f(r) || 0), 0); return { runs: n, passed, successRate: n ? passed / n : 0, meanModelCalls: n ? sum((r) => r.modelCalls) / n : 0, totalModelCalls: sum((r) => r.modelCalls), totalTokensIn: sum((r) => r.usage.inputTokens), totalTokensOut: sum((r) => r.usage.outputTokens), totalTokens: sum((r) => r.usage.inputTokens + r.usage.outputTokens), totalCostMicros: sum((r) => r.costMicros), costPerSolvedMicros: passed ? Math.round(sum((r) => r.costMicros) / passed) : null, meanDurationMs: n ? Math.round(sum((r) => r.durationMs) / n) : null } }
-  const arms = { 'single-pass': summarize('single-pass'), 'verifier-retry': summarize('verifier-retry'), 'best-of-n': summarize('best-of-n') }
-  const report = { generatedAt: new Date().toISOString(), kind: 'm4-stage5-orchestration-ab', realProvider: true, provider: { name: 'DeepSeek chat', baseUrl: 'https://api.deepseek.com/anthropic', credentialSource: 'environment only (not persisted)' }, dshVersion, node: process.version, repeats, callBudget: MAX_CALLS, tasks: tasksToRun.map((t) => ({ id: t.id, goal: t.goal, hiddenCases: t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : DURATION_CASES.length })), arms, runs, caveat: `Pilot: ${tasksToRun.length} synthetic verifiable tasks (${tasksToRun.map((t) => t.id + ':' + (t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : DURATION_CASES.length)).join(', ')}), ${repeats} repeats per arm, one model/day. Arms share a ${MAX_CALLS}-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to ${MAX_CALLS} sequential attempts with hidden-test failure evidence fed back; best-of-N up to ${MAX_CALLS} isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim.` }
+  const arms = {}; for (const a of armsToRun) arms[a] = summarize(a)
+  const report = { generatedAt: new Date().toISOString(), kind: 'm4-stage5-orchestration-ab', realProvider: true, provider: { name: 'DeepSeek chat', baseUrl: 'https://api.deepseek.com/anthropic', credentialSource: 'environment only (not persisted)' }, dshVersion, node: process.version, repeats, callBudget: MAX_CALLS, tasks: tasksToRun.map((t) => ({ id: t.id, goal: t.goal, hiddenCases: t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : t.id === 'combo' ? DURATION_CASES.length + EXPR_CASES.length + 5 + SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length + CSV_CASES.length : DURATION_CASES.length })), arms, runs, caveat: `Pilot: ${tasksToRun.length} synthetic verifiable tasks (${tasksToRun.map((t) => t.id + ':' + (t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : t.id === 'combo' ? DURATION_CASES.length + EXPR_CASES.length + 5 + SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length + CSV_CASES.length : DURATION_CASES.length)).join(', ')}), ${repeats} repeats per arm, one model/day. Arms share a ${MAX_CALLS}-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to ${MAX_CALLS} sequential attempts with hidden-test failure evidence fed back; best-of-N up to ${MAX_CALLS} isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim.` }
   fs.mkdirSync(path.dirname(outJson), { recursive: true }); fs.writeFileSync(outJson, JSON.stringify(report, null, 2) + '\n', 'utf8')
   const md = ['# M4 stage-5 real-provider same-budget orchestration A/B pilot', '', `- generated: ${report.generatedAt}`, `- DSH ${dshVersion}; Node ${process.version}; provider DeepSeek chat; repeats/arm: ${repeats}; call budget ceiling: ${MAX_CALLS}`, '', '| Arm | Passed / runs | Success rate | Mean model calls | Tokens in | Tokens out | Cost (micro-CNY) | Cost per solved (micro-CNY) | Mean duration ms |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|', ...Object.entries(arms).map(([name, a]) => `| ${name} | ${a.passed}/${a.runs} | ${a.successRate} | ${a.meanModelCalls} | ${a.totalTokensIn} | ${a.totalTokensOut} | ${a.totalCostMicros} | ${a.costPerSolvedMicros ?? 'n/a'} | ${a.meanDurationMs} |`), '', '## Per-run detail', '', '| Arm | r | pass | calls | tokens in/out | cost micro-CNY | ms | first failure |', '|---|---:|---|---:|---|---:|---:|---|', ...runs.map((r) => `| ${r.arm} | ${r.repeat} | ${r.pass} | ${r.modelCalls} | ${r.usage.inputTokens}/${r.usage.outputTokens} | ${r.costMicros} | ${r.durationMs} | ${(r.failures?.[0] ?? '').replace(/\|/g, '\\|').slice(0, 120)} |`), '', '> ' + report.caveat, ''].join('\n')
   fs.writeFileSync(outMd, md, 'utf8'); console.log(md)
