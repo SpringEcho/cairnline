@@ -124,6 +124,8 @@
 
 - **Guard hardening addendum (OS credential stores)**: added `os-credential-store` (Windows Credential Manager Microsoft/Credentials/*, Windows Vault Microsoft/Vault/*, Linux ~/.local/share/keyrings/*), `.terraform.d/credentials.tfrc.json`, and `.envrc.<suffix>` variants (example/sample/template/dist/defaults still allowed); shell/helper/subagent delegation paths updated. Guard tests 9/9; full suite 357/357 pass; check 204 JS modules; eval exit 0.
 
+- **Guard hardening addendum (token/config files)**: added `.vault-token`, `.yarnrc`, `.terraformrc`, `.my.cnf`, `.s3cfg`, `.aws/config`, `.config/containers/auth.json` classification and shell/helper/subagent delegation detection; guard tests 10/10; full suite 358/358 pass; check 204 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

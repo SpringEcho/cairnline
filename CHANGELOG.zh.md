@@ -124,6 +124,8 @@
 
 - **守卫加固追加（OS 凭据库）**：新增 `os-credential-store`（Windows Credential Manager `Microsoft/Credentials/*`、Windows Vault `Microsoft/Vault/*`、Linux `~/.local/share/keyrings/*`）、`.terraform.d/credentials.tfrc.json` 与 `.envrc.<suffix>` 变体（example/sample/template/dist/defaults 仍放行）；shell/helper/subagent 委派路径同步覆盖。守卫测试 9/9；全量 `node --test` **357/357 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
 
+- **守卫加固追加（token/config 文件）**：新增 `.vault-token`、`.yarnrc`、`.terraformrc`、`.my.cnf`、`.s3cfg`、`.aws/config`、`.config/containers/auth.json` 分类与 shell/helper/subagent 委派检测；守卫测试 10/10；全量 `node --test` **358/358 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

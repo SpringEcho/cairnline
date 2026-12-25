@@ -34,3 +34,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - `.envrc` 支持 `.envrc.<suffix>` 变体，`SAFE_DOTENV_SUFFIXES`（example/sample/template/dist/defaults）仍放行，如 `.envrc.example` 仍 allow。
 - `SHELL_TOKEN_RE` 同步覆盖 Windows Credentials/Vault、Linux keyrings、Terraform tfrc、`.envrc.*`；helper/subagent/message 通过同一 token 正则识别。
 - 测试：新增 OS credential store 用例（守卫测试 9/9：hardening 5/5 + 原 4/4）。
+
+## 追加 3：Vault token / MySQL / registry / container auth（2026-12-26）
+
+- 新增 exact：`.vault-token`（token-file）、`.yarnrc`、`.terraformrc`（package-registry-token）、`.my.cnf`（database-password）、`.s3cfg`（cloud-credentials）。
+- 新增 path segment：`.aws/config`（cloud-credentials）、`.config/containers/auth.json`（cloud-credentials）。
+- `SHELL_TOKEN_RE` 同步覆盖上述路径；helper/subagent/message 委派文本沿用 token 正则。
+- 守卫测试 10/10（hardening 6/6 + 原 4/4）。

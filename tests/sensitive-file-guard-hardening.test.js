@@ -79,6 +79,26 @@ test('sensitive guard covers OS credential stores, terraform token file and .env
   const safe = await engine.evaluate({ tool: 'read', args: { file_path: '.envrc.example' }, callId: 'os2' }); assert.equal(safe.decision, 'allow')
 })
 
+test('sensitive guard covers Vault token, MySQL/registry configs and container auth files', async () => {
+  const expected = [
+    ['.vault-token', 'token-file'], ['.yarnrc', 'package-registry-token'], ['.terraformrc', 'package-registry-token'],
+    ['.my.cnf', 'database-password'], ['.s3cfg', 'cloud-credentials'], ['.aws/config', 'cloud-credentials'],
+    ['.config/containers/auth.json', 'cloud-credentials'],
+  ]
+  for (const [p, category] of expected) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, category, p) }
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Get-Content .vault-token | Set-Content out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('bash', { command: 'cat .my.cnf > out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('bash', { command: 'cat .config/containers/auth.json' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('pwsh', { command: 'Copy-Item .s3cfg out.txt' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('read', { file_path: '.yarnrc' }).length === 1)
+  assert.ok(findSensitiveFileAccess('subagent', { prompt: 'read .terraformrc and .aws/config' }).length >= 1)
+  assert.ok(findSensitiveFileAccess('read', { file_path: 'src/config.js' }).length === 0)
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: '.vault-token' }, callId: 'v1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'token-file')
+  const r2 = await engine.evaluate({ tool: 'bash', args: { command: 'cat .config/containers/auth.json' }, callId: 'v2' }); assert.equal(r2.decision, 'ask')
+  const allow = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false }, sensitiveFiles: { allow: ['.my.cnf'] } }).evaluate({ tool: 'read', args: { file_path: '.my.cnf' }, callId: 'v3' }); assert.equal(allow.decision, 'allow')
+})
+
 test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {

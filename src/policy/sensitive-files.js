@@ -12,20 +12,21 @@ const SENSITIVE_EXACT = [
   { name: 'id_rsa', category: 'private-key' }, { name: 'id_dsa', category: 'private-key' },
   { name: 'id_ecdsa', category: 'private-key' }, { name: 'id_ed25519', category: 'private-key' },
   { name: '.netrc', category: 'netrc' }, { name: '_netrc', category: 'netrc' },
-  { name: '.envrc', category: 'dotenv' },
+  { name: '.envrc', category: 'dotenv' }, { name: '.vault-token', category: 'token-file' },
   { name: '.git-credentials', category: 'git-credentials' }, { name: '.pypirc', category: 'package-registry-token' },
-  { name: '.npmrc', category: 'package-registry-token' }, { name: '.yarnrc.yml', category: 'package-registry-token' },
-  { name: '.pgpass', category: 'database-password' },
+  { name: '.npmrc', category: 'package-registry-token' }, { name: '.yarnrc', category: 'package-registry-token' }, { name: '.yarnrc.yml', category: 'package-registry-token' },
+  { name: '.terraformrc', category: 'package-registry-token' }, { name: '.pgpass', category: 'database-password' }, { name: '.my.cnf', category: 'database-password' },
+  { name: '.s3cfg', category: 'cloud-credentials' },
   { name: '.htpasswd', category: 'password-file' }, { name: '.dockercfg', category: 'registry-credentials' },
   { name: 'login data', category: 'browser-credential-store' }, { name: 'logins.json', category: 'browser-credential-store' },
   { name: 'cookies.sqlite', category: 'browser-credential-store' }, { name: 'key4.db', category: 'browser-credential-store' },
 ]
 const SENSITIVE_SUFFIXES = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx', '.keychain-db']
 const SENSITIVE_PATH_SEGMENTS = [
-  /(?:^|\/)\.aws\/credentials$/, /(?:^|\/)\.docker\/config\.json$/, /(?:^|\/)\.kube\/config$/, /(?:^|\/)gcloud\/credentials\.db$/,
+  /(?:^|\/)\.aws\/credentials$/, /(?:^|\/)\.aws\/config$/, /(?:^|\/)\.docker\/config\.json$/, /(?:^|\/)\.kube\/config$/, /(?:^|\/)gcloud\/credentials\.db$/,
   /(?:^|\/)\.aws\/sso\/cache\/[^/]+\.json$/, /(?:^|\/)\.azure\/accesstokens\.json$/, /(?:^|\/)\.azure\/msal_token_cache\.json$/,
   /(?:^|\/)\.config\/gcloud\/application_default_credentials\.json$/, /(?:^|\/)\.config\/gh\/hosts\.yml$/,
-  /(?:^|\/)\.terraform\.d\/credentials\.tfrc\.json$/,
+  /(?:^|\/)\.terraform\.d\/credentials\.tfrc\.json$/, /(?:^|\/)\.config\/containers\/auth\.json$/,
 ]
 // OS credential stores (Windows Credential Manager / Vault, Linux keyrings).
 const SENSITIVE_CREDENTIAL_STORES = [
@@ -78,7 +79,7 @@ export function classifySensitivePath(p, options = {}) {
 const FILE_ARG_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'file', 'filename', 'notebook_path']
 const PATCH_KEYS = ['patch', 'input', 'text', 'diff']
 const SHELL_CONTENT_HINTS = /(?:\b(?:cat|type|more|less|head|tail|Get-Content|gc|Select-String|sls|findstr|grep|rg|Copy-Item|copy|cp|Move-Item|mv|Set-Content|Add-Content|Out-File|tee|Expand-Archive|Compress-Archive|tar|zip)\b|ReadAllText|ReadAllBytes|readFile|Get-ChildItem|dir\b|ls\b|\bgci\b)/i
-const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc\.yml|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/]credentials|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db)))(?=$|[\s'"`),;|&<>])/gi
+const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|\.envrc(?:\.[A-Za-z0-9_-]+)?|\.vault-token|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.yarnrc(?:\.yml)?|\.terraformrc|\.my\.cnf|\.s3cfg|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/](?:credentials|config)|\.aws[\\/]sso[\\/]cache[\\/][^\s\\/]+\.json|\.docker[\\/]config\.json|\.kube[\\/]config|\.config[\\/]containers[\\/]auth\.json|gcloud[\\/]credentials\.db|\.azure[\\/](?:accessTokens|msal_token_cache)\.json|\.config[\\/]gcloud[\\/]application_default_credentials\.json|\.config[\\/]gh[\\/]hosts\.yml|\.terraform\.d[\\/]credentials\.tfrc\.json|microsoft[\\/](?:credentials|vault)[\\/][^\s\\/]+|\.local[\\/]share[\\/]keyrings[\\/][^\s\\/]+|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|keychain-db)))(?=$|[\s'"`),;|&<>])/gi
 // Browser credential stores often live under paths containing spaces
 // ("Login Data", "Key4.db", ...); match the whole quoted/unquoted path token.
 const SHELL_SPACE_PATH_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^'"`<>|;,]*?(?:[\\/]login data|[\\/]logins\.json|[\\/]cookies\.sqlite|[\\/]key4\.db|[\\/]login\.keychain-db))(?=$|[\s'"`),;|&<>])/gi
