@@ -176,3 +176,10 @@ test('checkShellCommand: git clone/fetch/ls-remote to loopback/private git/ssh U
   const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'git clone git://127.0.0.1/repo' }, callId: 'git1' })
   assert.equal(d.decision, 'deny'); assert.equal(d.ruleId, 'builtin:ssrf-shell'); assert.equal(d.category, 'loopback')
 })
+
+test('checkShellCommand: curl --resolve/--connect-to obfuscated internal addresses are denied', async () => {
+  const denied = ['curl --connect-to example.com:80:2130706433:8080 http://example.com/', 'curl --resolve example.com:80:2130706433 http://example.com/', 'curl --resolve example.com:80:0x7f000001 http://example.com/', 'curl --connect-to example.com:80:127.0.0.1:8080 http://example.com/']
+  for (const command of denied) { const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'deny', command); assert.ok(['loopback', 'unspecified', 'private', 'metadata'].includes(r.category), `${command}: ${r.category}`) }
+  for (const command of ['curl --resolve example.com:443:93.184.216.34 https://example.com/', 'curl --retry-delay 10:30 https://example.com']) { const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'allow', command) }
+  const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'curl --resolve example.com:80:0x7f000001 http://example.com/' }, callId: 'resolve1' }); assert.equal(d.decision, 'deny'); assert.equal(d.ruleId, 'builtin:ssrf-shell'); assert.equal(d.category, 'loopback')
+})

@@ -92,3 +92,10 @@
 
 - OBFUSCATED_HOST_RE 前缀分隔符加入 `@`，覆盖 `git clone ssh://user@2130706433/repo`、`git clone ssh://user@[::1]/repo`、`curl ssh://user@2130706433/repo` 等 userinfo 后的混淆/整数/IPv6 主机；公网 `git clone https://user@example.com/repo.git` 仍 allow。
 - 测试：git 用例扩展 2 条 userinfo deny 命令；shell-ssrf 测试 11/11。
+
+## 追加 9：curl --resolve / --connect-to 混淆地址与短端口 hex 吞噬修复（2026-12-26）
+
+- 绕过面：`curl --resolve example.com:80:2130706433 http://example.com/`、`curl --resolve example.com:80:0x7f000001 http://example.com/`、`curl --connect-to example.com:80:2130706433:8080 http://example.com/` 曾 allow（混淆地址位于冒号分隔字段中，前缀未含 `:`；且短 host:port 正则把 `:0x...` 吞成 `80:0` 后因 HH:MM 过滤被跳过）。
+- 修复：OBFUSCATED_HOST_RE 前缀加入 `:`；短 host:port 分支追加 `(?![0-9a-fx])`，避免把 `:0x7f...` 的 `:0` 当端口。
+- 结果：上述命令 deny loopback/unspecified；公网 `curl --resolve example.com:443:93.184.216.34 https://example.com/` 与 `curl --retry-delay 10:30 https://example.com` 仍 allow。
+- 测试：新增 curl --resolve/--connect-to 用例（4 deny + 2 allow）；shell-ssrf 测试 12/12。

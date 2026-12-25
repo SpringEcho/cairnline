@@ -217,6 +217,8 @@
 
 - **Shell SSRF addendum (obfuscated host after userinfo)**: OBFUSCATED_HOST_RE prefix adds `@`, covering git clone ssh://user@2130706433/repo, ssh://user@[::1]/repo, curl ssh://user@2130706433/repo; public user@example.com still allowed; shell-ssrf 11/11; full suite 390/390 pass; check 205 JS modules; eval exit 0.
 
+- **Shell SSRF hardening addendum (curl --resolve/--connect-to)**: OBFUSCATED_HOST_RE prefix adds `:` and stops short host:port from swallowing `:0x...`; closes curl --resolve example.com:80:2130706433, curl --resolve example.com:80:0x7f000001, curl --connect-to example.com:80:2130706433:8080 bypasses; public resolve and --retry-delay stay allowed; shell-ssrf tests 12/12; full suite 391/391 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

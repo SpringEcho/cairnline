@@ -217,6 +217,8 @@
 
 - **Shell SSRF 补充（userinfo 后混淆主机）**：OBFUSCATED_HOST_RE 前缀加入 `@`，覆盖 `git clone ssh://user@2130706433/repo`、`ssh://user@[::1]/repo`、`curl ssh://user@2130706433/repo`；公网 user@example.com 仍 allow；shell-ssrf 11/11；全量 node --test **390/390 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **Shell SSRF 加固追加（curl --resolve/--connect-to）**：OBFUSCATED_HOST_RE 前缀加入 `:` 并防止短 host:port 吞噬 `:0x...`；修复 `curl --resolve example.com:80:2130706433 ...`、`curl --resolve example.com:80:0x7f000001 ...`、`curl --connect-to example.com:80:2130706433:8080 ...` 曾被 allow；公网 resolve 与 --retry-delay 仍 allow；shell-ssrf 测试 12/12；全量 node --test **391/391 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
