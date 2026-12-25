@@ -243,6 +243,8 @@
 
 - **守卫修复（declare -p / Get-Variable）**：addEnvReads 扫描 declare -p 与 Get-Variable 子句内的秘密标识符；`declare -p OPENAI_API_KEY`、`Get-Variable -Name OPENAI_API_KEY` 命中 environment-variables；PATH/HOME 不误报；守卫测试 35/35；全量 node --test **402/402 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫修复（env 绝对路径/flags）**：ENV_DUMP_RE 覆盖 /usr/bin/env、/bin/env、env -0、env --null、command env；env VAR=val cmd 与 env -i cmd 不误报；守卫测试 36/36；全量 node --test **403/403 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

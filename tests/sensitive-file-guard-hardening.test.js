@@ -397,3 +397,9 @@ test('bash declare -p and PowerShell Get-Variable targeted secret reads require 
   for (const [tool, command] of [['bash', 'declare -p PATH'], ['pwsh', 'Get-Variable PATH'], ['pwsh', 'Get-Variable -Name HOME']]) { const hits = findSensitiveFileAccess(tool, { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'declare -p OPENAI_API_KEY' }, callId: 'decl1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('env binary path/flags whole-environment dumps require approval while env VAR=val command stays allowed', async () => {
+  for (const command of ['/usr/bin/env', '/bin/env | grep TOKEN', 'env -0', 'env --null', 'command env']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  for (const command of ['env NODE_ENV=test node app.mjs', 'env -i node app.mjs', '/usr/bin/env NODE_ENV=test node app.mjs', 'set -euo pipefail']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: '/usr/bin/env' }, callId: 'envbin1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})

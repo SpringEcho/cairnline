@@ -123,7 +123,7 @@ const MESSAGE_TOOLS = new Set(['subagent', 'subagent_fork', 'send_message', 'wor
 const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Content|Out-File|Select-String|\bcat\b|\btype\b|Copy-Item|\bcopy\b|\bcp\b|\bnode\b|\bimport\b|require\(|\bfs\.|open\(|\.Content\b|StreamReader|\bcurl\b|\bwget\b|Invoke-WebRequest|\biwr\b|\birm\b|\bfetch\s*\(|\bhttps?\.|child_process|\bexecSync\b|\bspawn\b|\btar\b|\bzip\b|\b7z\b|\bgzip\b|Compress-Archive|\bbase64\b|\bscp\b|\brsync\b|\bgrep\b|\bawk\b|\bsed\b)/i
 // Dumping the whole process environment can expose tokens/secrets without
 // touching a credential file; route it to the same approval gate.
-const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^|[;|&\n]\s*)(?:gci|dir|ls)\b[^\n]*\bEnv:|\[(?:System\.)?Environment\]::GetEnvironmentVariables\b|\bexport\s+-p\b|\bdeclare\s+-x\b|(?:^|[;|&\n]\s*)(?:env|set)\s*(?:$|[|&>])|\b(?:process|Bun|Deno)\.env(?!\s*(?:\.|\[))|\bos\.environ\b(?!\s*[.\[])|os\.environ\s*\.\s*(?:copy|items|keys|values)\s*\()/i
+const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^|[;|&\n]\s*)(?:gci|dir|ls)\b[^\n]*\bEnv:|\[(?:System\.)?Environment\]::GetEnvironmentVariables\b|\bexport\s+-p\b|\bdeclare\s+-x\b|(?:^|[;|&\n]\s*)(?:command\s+)?(?:[^\s'"]*\/)?(?:env\s*(?=$|[|&>])|env\s+(?:-0|--null)\b|set\s*(?:$|[|&>]))|\b(?:process|Bun|Deno)\.env(?!\s*(?:\.|\[))|\bos\.environ\b(?!\s*[.\[])|os\.environ\s*\.\s*(?:copy|items|keys|values)\s*\()/i
 const CODE_FILE_RE = /\.(?:mjs|cjs|js|jsx|ts|tsx|py|rb|go|sh|bash|zsh|ps1|bat|cmd)$/i
 // Reading a single secret-looking environment variable is another exfil path
 // that never touches a credential file. Names are split on '_' so KEYBOARD_

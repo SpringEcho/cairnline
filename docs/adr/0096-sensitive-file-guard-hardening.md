@@ -215,3 +215,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`declare -p OPENAI_API_KEY`、`declare -p -x AWS_SECRET_ACCESS_KEY`、`Get-Variable -Name OPENAI_API_KEY`、`Get-Variable DEEPSEEK_API_KEY -ValueOnly` 此前返回 allow。
 - 修复：addEnvReads 新增对 `declare -p` / `Get-Variable` 子句内标识符的扫描，按 isSecretEnvName 命中 environment-variables；`declare -p PATH`、`Get-Variable PATH`、`Get-Variable -Name HOME` 不误报。
 - 覆盖 shell/write/edit/apply_patch/subagent/send_message/workflow；测试：新增用例（4 deny + 3 allow）；守卫测试 35/35（hardening 31/31 + 原 4/4）。
+
+## 追加 33：env 绝对路径 / NUL 输出 / command env 整体环境导出（2026-12-26）
+
+- 绕过面：`/usr/bin/env`、`/bin/env | grep TOKEN`、`env -0`、`env --null`、`command env` 此前返回 allow（旧正则只匹配裸 `env`）。
+- 修复：ENV_DUMP_RE 的 env/set 分支改为 `(?:^|[;|&\n]\s*)(?:command\s+)?(?:[^\s'\"]*\/)?(?:env\s*(?=$|[|&>])|env\s+(?:-0|--null)\b|set\s*(?:$|[|&>]))`；`env VAR=val cmd`、`env -i cmd`、`/usr/bin/env VAR=val cmd`、`set -euo pipefail` 不误报。
+- 测试：新增用例（5 deny + 4 allow）；守卫测试 36/36（hardening 32/32 + 原 4/4）。
