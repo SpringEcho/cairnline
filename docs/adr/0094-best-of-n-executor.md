@@ -108,3 +108,7 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 - 问题：`BestOfNExecutor` 中某个候选的 `worktrees.create` 抛错会让整批 `Promise.all` reject、整个 best-of-N 轮失败，并可能遗留其他候选的 worktree。
 - 修复：runCandidate 内捕获 worktree 创建异常，记录 `workerError = "worktree create failed: ..."`，不调用该候选的 worker/evaluator，仍生成一个 failed trial（其余候选继续）；既有 pass 候选可正常选中并清理输家。
 - 测试：注入 worktrees.create 第 2 次调用抛错（candidates=2, concurrency=2）→ workers 只看到 candidate0、passed=true、selected index0、index1 trial workerError 包含 worktree create failed；best-of-n 测试 8/8。
+
+## 追加：deleteBranch 命名空间限制测试（2026-12-26）
+
+- 新增测试：`deleteBranch('main')`、`deleteBranch('cairnline/wt-other')`、`deleteBranch('cairnline/bon-../x')`、`deleteBranch('cairnline/bon-')` 均 false 且原分支保留；`cairnline/bon-candidate` 可删除且删除后 branch list 为空；worktree-merge 测试 6/6。

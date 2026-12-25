@@ -203,6 +203,8 @@
 
 - **Shell SSRF 补充（无 scheme IPv6 与短数值误报控制）**：OBFUSCATED_HOST_RE 新增 `[::1%25eth0]`、`fe80::1`、`fc00::1`、`fd00:ec2::254`、`::ffff:127.0.0.1` 等裸 IPv6；对 `HH:MM` 样式短数值跳过避免 `curl --retry-delay 10:30` 误报（保留 0:8080/127:8080/0x7f:8080 与 decimal 2130706433:80 拦截）；shell-ssrf 测试 9/9；全量 node --test **384/384 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **deleteBranch 命名空间测试**：新增用例验证 main/cairnline/wt-other/cairnline/bon-../x/cairnline/bon- 均被拒绝且分支保留，合法 cairnline/bon-candidate 可删除；worktree-merge 6/6；全量 node --test **385/385 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

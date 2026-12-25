@@ -203,6 +203,8 @@
 
 - **Shell SSRF addendum (scheme-less IPv6 + short numeric false-positive control)**: OBFUSCATED_HOST_RE adds bare IPv6 [::1%25eth0], fe80::1, fc00::1, fd00:ec2::254, ::ffff:127.0.0.1; HH:MM-like short numeric values skipped to avoid curl --retry-delay 10:30 false positive while keeping 0:8080/127:8080/0x7f:8080 and decimal 2130706433:80 blocked; shell-ssrf tests 9/9; full suite 384/384 pass; check 205 JS modules; eval exit 0.
 
+- **deleteBranch namespace test**: new test verifies main/cairnline/wt-other/cairnline/bon-../x/cairnline/bon- are rejected with branches kept, while cairnline/bon-candidate is deleted; worktree-merge 6/6; full suite 385/385 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

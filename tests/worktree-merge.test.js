@@ -96,3 +96,14 @@ test('WorktreeManager.remove refuses paths outside its worktreeDir (never wipes 
   assert.equal(manager.remove(path.join(wtRoot, '..', path.basename(outside))), false)
   assert.equal(manager.remove(wt.path), true); assert.equal(fs.existsSync(wt.path), false, 'legitimate worktree still removable')
 })
+
+test('WorktreeManager.deleteBranch is restricted to cairnline/bon-* and rejects invalid names', (t) => {
+  const repo = initRepo(t, 'wt-branch-guard'); const wtRoot = tmp(t, 'wt-branch-root'); const manager = new WorktreeManager({ repoDir: repo, worktreeDir: wtRoot })
+  gitRun(repo, ['branch', 'cairnline/bon-candidate']); gitRun(repo, ['branch', 'cairnline/wt-other'])
+  assert.equal(manager.deleteBranch('main'), false); assert.equal(manager.deleteBranch('cairnline/wt-other'), false)
+  assert.equal(manager.deleteBranch('cairnline/bon-../x'), false); assert.equal(manager.deleteBranch('cairnline/bon-'), false)
+  assert.ok(gitRun(repo, ['branch', '--list', 'main']).includes('main'))
+  assert.ok(gitRun(repo, ['branch', '--list', 'cairnline/wt-other']).includes('cairnline/wt-other'))
+  assert.equal(manager.deleteBranch('cairnline/bon-candidate'), true)
+  assert.equal(gitRun(repo, ['branch', '--list', 'cairnline/bon-*']), '')
+})
