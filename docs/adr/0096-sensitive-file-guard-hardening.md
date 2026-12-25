@@ -240,3 +240,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 修复：ACCESS_HINT_RE 新增 `7za|Expand-Archive|unzip|gunzip|zcat|dd`；findSensitiveFileAccess 新增 classifyToken：先按原始 token 分类，再尝试剥离前导 `@` 与最后一个 `=` 后的值（再剥离 `@`），用于 add 与 shell token/space 路径循环。
 - 结果：helper 中 `dd if=.env ...`、`unzip -p backup.zip .env`、`zcat .env.gz | base64`、`Expand-Archive ... out/.env` 命中 dotenv；README 提 unzip/dd 不误报。
 - 测试：新增用例；守卫测试 38/38（hardening 34/34 + 原 4/4）。
+
+## 追加 37：`from os import environ` 裸 environ 别名（2026-12-26）
+
+- 绕过面：`python -c "from os import environ; print(environ['OPENAI_API_KEY'])"`、`environ.get('DEEPSEEK_API_KEY')`、`dict(environ)`、`environ.copy()`、`environ.items()` 此前返回 allow（规则只匹配 `os.environ`）。
+- 修复：ENV_READ_RES 新增裸 `environ.get('NAME')` 与 `environ['NAME']`（负向后顾排除 `[\w.]` 前缀）；ENV_DUMP_RE 新增 `(?<![\w.])environ\s*(?=[),}])` 与 `environ.copy/items/keys/values(`；非秘密 `environ.get('NODE_ENV')` 仍 allow，`from os import environ` 本身不误报。
+- 测试：新增用例（5 deny + 1 allow）；守卫测试 39/39（hardening 35/35 + 原 4/4）。

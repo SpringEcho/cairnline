@@ -251,6 +251,8 @@
 
 - **守卫修复（key=path/@path 内层路径 + unzip/zcat/dd helper）**：ACCESS_HINT_RE 新增 7za/Expand-Archive/unzip/gunzip/zcat/dd；classifyToken 处理 `@path` 与 `key=path`；helper 中 `dd if=.env`、`unzip -p backup.zip .env`、`zcat .env.gz`、Expand-Archive out/.env 命中 dotenv 审批；守卫测试 38/38；全量 node --test **405/405 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（裸 environ 别名）**：ENV_READ_RES/ENV_DUMP_RE 支持 from os import environ 后的 environ[NAME]/environ.get(secret)/environ.copy()/dict(environ)；NODE_ENV 不误报；守卫测试 39/39；全量 node --test **406/406 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

@@ -427,3 +427,10 @@ test('unzip/zcat/dd helper scripts referencing secret files are routed to approv
   assert.equal(findSensitiveFileAccess('write', { file_path: 'README.md', content: 'Use unzip or dd for archives.\n' }).length, 0)
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.sh', content: cases[0][1] }, callId: 'unzip1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'dotenv')
 })
+
+test('bare environ alias (from os import environ) secret reads and dumps require approval', async () => {
+  const denied = ["python -c \"from os import environ; print(environ['OPENAI_API_KEY'])\"", "python -c \"from os import environ; print(environ.get('DEEPSEEK_API_KEY'))\"", "python -c \"from os import environ; print(dict(environ))\"", "python -c \"from os import environ; print(environ.copy())\"", "python -c \"from os import environ; print(list(environ.items()))\""]
+  for (const command of denied) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  const allowed = findSensitiveFileAccess('bash', { command: "python -c \"from os import environ; print(environ.get('NODE_ENV'))\"" }); assert.equal(allowed.length, 0)
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[0] }, callId: 'environ1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})
