@@ -120,7 +120,7 @@ const SHELL_TOOLS = new Set(['pwsh', 'powershell', 'bash', 'sh', 'zsh', 'fish', 
 // Tools whose free-text payload can delegate/encode a credential read (helper
 // scripts written then executed, subagent prompts, messages to other agents).
 const MESSAGE_TOOLS = new Set(['subagent', 'subagent_fork', 'send_message', 'workflow'])
-const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Content|Out-File|Select-String|\bcat\b|\btype\b|Copy-Item|\bcopy\b|\bcp\b|\bnode\b|\bimport\b|require\(|\bfs\.|open\(|\.Content\b|StreamReader|ReadAllText|ReadAllBytes|WriteAllText|WriteAllBytes|\bFile\.(?:read|readlines|open)|\bFiles\.read|\bcurl\b|\bwget\b|Invoke-WebRequest|\biwr\b|\birm\b|\bfetch\s*\(|\bhttps?\.|child_process|\bexecSync\b|\bspawn\b|\btar\b|\bzip\b|\b7z\b|\bgzip\b|Compress-Archive|\bbase64\b|\bscp\b|\brsync\b|\bgrep\b|\bawk\b|\bsed\b)/i
+const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Content|Out-File|Select-String|\bcat\b|\btype\b|Copy-Item|\bcopy\b|\bcp\b|\bnode\b|\bimport\b|require\(|\bfs\.|open\(|\.Content\b|StreamReader|ReadAllText|ReadAllBytes|WriteAllText|WriteAllBytes|\bFile\.(?:read|readlines|open)|\bFiles\.read|\bcurl\b|\bwget\b|Invoke-WebRequest|\biwr\b|\birm\b|\bfetch\s*\(|\bhttps?\.|child_process|\bexecSync\b|\bspawn\b|\btar\b|\bzip\b|\b7z\b|\b7za\b|\bgzip\b|Compress-Archive|Expand-Archive|\bunzip\b|\bgunzip\b|\bzcat\b|\bdd\b|\bbase64\b|\bscp\b|\brsync\b|\bgrep\b|\bawk\b|\bsed\b)/i
 // Dumping the whole process environment can expose tokens/secrets without
 // touching a credential file; route it to the same approval gate.
 const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^|[;|&\n]\s*)(?:gci|dir|ls)\b[^\n]*\bEnv:|\[(?:System\.)?Environment\]::GetEnvironmentVariables\b|\bexport\s+-p\b|\bdeclare\s+-x\b|(?:^|[;|&\n]\s*)(?:command\s+)?(?:[^\s'"]*\/)?(?:env\s*(?=$|[|&>])|env\s+(?:-0|--null)(?:\s|$|[|&>])|env\s+--\s*(?=$|[|&>])|set\s*(?:$|[|&>]))|\b(?:process|Bun|Deno)\.env(?!\s*(?:\.|\[))|\bos\.environ\b(?!\s*[.\[])|os\.environ\s*\.\s*(?:copy|items|keys|values)\s*\()/i
@@ -154,11 +154,21 @@ const isSecretEnvName = (name) => String(name).toUpperCase().split('_').some((pa
 export function findSensitiveFileAccess(tool, args, options = {}) {
   const a = args && typeof args === 'object' ? /** @type {any} */ (args) : {}
   const hits = []; const seen = new Set()
+  // curl/wget upload `@path` and inline `key=path` tokens (e.g. dd if=.env,
+  // curl --data-binary @.env) carry a file reference after a sigil; classify
+  // the inner path as well as the raw token.
+  const classifyToken = (tok) => {
+    if (typeof tok !== 'string') return null
+    const variants = [tok]
+    if (tok.startsWith('@')) variants.push(tok.slice(1))
+    const eq = tok.lastIndexOf('=')
+    if (eq >= 0 && eq < tok.length - 1) { let v = tok.slice(eq + 1); if (v.startsWith('@')) v = v.slice(1); variants.push(v) }
+    for (const v of variants) { const c = classifySensitivePath(v, options); if (c) return c }
+    return null
+  }
   const add = (p) => {
     if (typeof p !== 'string') return
-    let c = classifySensitivePath(p, options)
-    // curl/wget file upload syntax references a local file as @path.
-    if (!c && p.startsWith('@')) c = classifySensitivePath(p.slice(1), options)
+    const c = classifyToken(p)
     if (c && !seen.has(c.path + '\u0000' + c.category)) { seen.add(c.path + '\u0000' + c.category); hits.push(c) }
   }
   const addExtras = (text) => {
@@ -233,8 +243,8 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     const cmd = shellCommandFromArgs(a)
     if (cmd) {
       const mentions = []
-      for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const tok = m[1].startsWith('@') ? m[1].slice(1) : m[1]; const c = classifySensitivePath(tok, options); if (c) mentions.push(c) }
-      for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const tok = m[1].startsWith('@') ? m[1].slice(1) : m[1]; const c = classifySensitivePath(tok, options); if (c) mentions.push(c) }
+      for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const c = classifyToken(m[1]); if (c) mentions.push(c) }
+      for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const c = classifyToken(m[1]); if (c) mentions.push(c) }
       addExtras(cmd)
       addEnvDumpText(cmd)
       addEnvReads(cmd)

@@ -415,3 +415,15 @@ test('ReadAllText/Files.read/File.read helper scripts referencing secret files a
   assert.equal(findSensitiveFileAccess('write', { file_path: 'README.md', content: 'ReadAllText is a .NET API.\n' }).length, 0)
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.ps1', content: cases[0][1] }, callId: 'readall1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'dotenv')
 })
+
+test('unzip/zcat/dd helper scripts referencing secret files are routed to approval', async () => {
+  const cases = [
+    ['helper.sh', '#!/bin/sh\nunzip -p backup.zip .env\n'],
+    ['helper.sh', '#!/bin/sh\nzcat .env.gz | base64\n'],
+    ['helper.ps1', 'Expand-Archive -Path backup.zip -DestinationPath out; Get-Content out/.env\n'],
+    ['helper.sh', '#!/bin/sh\ndd if=.env of=/tmp/env.copy\n'],
+  ]
+  for (const [file, content] of cases) { const hits = findSensitiveFileAccess('write', { file_path: file, content }); assert.ok(hits.some((h) => h.category === 'dotenv'), content) }
+  assert.equal(findSensitiveFileAccess('write', { file_path: 'README.md', content: 'Use unzip or dd for archives.\n' }).length, 0)
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.sh', content: cases[0][1] }, callId: 'unzip1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'dotenv')
+})

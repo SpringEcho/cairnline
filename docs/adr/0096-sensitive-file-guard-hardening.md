@@ -233,3 +233,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - ACCESS_HINT_RE 新增 ReadAllText/ReadAllBytes/WriteAllText/WriteAllBytes、File.read/readlines/open、Files.read；写入 helper 中 `[System.IO.File]::ReadAllText('C:\proj\.env')`、`[IO.File]::ReadAllBytes('.aws\credentials')`、`File.read('.netrc')`、`Files.readString(Path.of("/home/a/.env"))` 现在进入 addMentions 并被分类（dotenv/cloud-credentials/netrc）。
 - README 仅提 ReadAllText 不误报。
 - 测试：新增用例；守卫测试 37/37（hardening 33/33 + 原 4/4）。
+
+## 追加 36：inline `key=path` / `@path` 内层路径与 unzip/zcat/dd helper（2026-12-26）
+
+- 绕过面：`dd if=.env of=/tmp/env.copy`、`zcat .env.gz`、`unzip -p backup.zip .env` 等写入 helper 或 shell 时未命中（ACCESS_HINT 缺 unzip/zcat/dd/Expand-Archive/7za/gunzip；且 `if=.env` 这类 token 把 `if=` 前缀一起捕获，classify 不识别内层路径）。
+- 修复：ACCESS_HINT_RE 新增 `7za|Expand-Archive|unzip|gunzip|zcat|dd`；findSensitiveFileAccess 新增 classifyToken：先按原始 token 分类，再尝试剥离前导 `@` 与最后一个 `=` 后的值（再剥离 `@`），用于 add 与 shell token/space 路径循环。
+- 结果：helper 中 `dd if=.env ...`、`unzip -p backup.zip .env`、`zcat .env.gz | base64`、`Expand-Archive ... out/.env` 命中 dotenv；README 提 unzip/dd 不误报。
+- 测试：新增用例；守卫测试 38/38（hardening 34/34 + 原 4/4）。

@@ -249,6 +249,8 @@
 
 - **Guard addendum (.NET/Ruby/Java file API helpers)**: ACCESS_HINT_RE adds ReadAllText/ReadAllBytes/WriteAllText/WriteAllBytes, File.read/readlines/open, Files.read; helper ReadAllBytes .aws\credentials, File.read .netrc, Files.readString .env hit approval; guard tests 37/37; full suite 404/404 pass; check 206 JS modules; eval exit 0.
 
+- **Guard fix (inner path of key=path/@path + unzip/zcat/dd helpers)**: ACCESS_HINT_RE adds 7za/Expand-Archive/unzip/gunzip/zcat/dd; classifyToken handles @path and key=path; helper dd if=.env, unzip -p backup.zip .env, zcat .env.gz, Expand-Archive out/.env hit dotenv approval; guard tests 38/38; full suite 405/405 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
