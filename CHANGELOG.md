@@ -211,6 +211,8 @@
 
 - **Guard addendum (shell history)**: added shell-history (.bash_history/.zsh_history/.python_history/ConsoleHost_history.txt), SHELL_TOKEN_RE updated; guard tests 26/26; full suite 388/388 pass; check 205 JS modules; eval exit 0.
 
+- **Shell SSRF hardening addendum (DB/container CLIs)**: NETWORK_CLIENT_RE adds redis-cli/psql/mysql/mariadb/mongosh/mongo/sqlcmd/clickhouse-client/etcdctl/kubectl/helm/docker/podman/nerdctl/crictl/ctr/grpcurl/openssl s_client; closes redis-cli/psql/mysql loopback/private access; public connections and docker ps/kubectl version stay allowed; shell-ssrf tests 10/10; full suite 389/389 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

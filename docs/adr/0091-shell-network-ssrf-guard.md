@@ -75,3 +75,9 @@
 - OBFUSCATED_HOST_RE 新增无 scheme IPv6：带 zone 的方括号形式 `[::1%25eth0]`、裸 `fe80::1`、`fc00::1`、`fd00:ec2::254`、`::ffff:127.0.0.1`（checkUrl 解析为 invalid-url/link-local/unique-local 等 deny）。
 - 对 `HH:MM` 样式的短数值（`^\d{1,3}:\d{1,2}$`）跳过，避免 `curl --retry-delay 10:30 https://example.com` 误报；保留 `0:8080`、`127:8080`、`0x7f:8080` 等短 host:port 拦截，decimal 整数 host 带端口仍被拦截（`curl 2130706433:80` deny loopback）。
 - shell-ssrf 测试 9/9。
+
+## 追加 6：数据库/容器 CLI 纳入网络客户端（2026-12-26）
+
+- NETWORK_CLIENT_RE 新增 redis-cli、psql、mysql、mariadb、mongosh/mongo、sqlcmd、clickhouse-client、etcdctl、kubectl、helm、docker、podman、nerdctl、crictl、ctr、grpcurl、openssl s_client。
+- 修复 `redis-cli -h 127.0.0.1 -p 6379`、`psql -h 127.0.0.1 -U postgres`、`mysql -h 127.0.0.1 -u root`、`redis-cli -h 2130706433 -p 6379` 等对 loopback/private 服务的访问被 allow；公网 `redis-cli -h example.com`、`docker ps`、`kubectl version` 等仍 allow。
+- 测试：新增 DB/容器 CLI 用例（9 deny + 5 allow）；shell-ssrf 测试 10/10。

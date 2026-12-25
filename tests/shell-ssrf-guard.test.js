@@ -160,3 +160,11 @@ test('checkShellCommand: scheme-less obfuscated IPv4/host forms are denied for n
   const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'curl 2130706433:8080/x' }, callId: 'obf1' })
   assert.equal(d.decision, 'deny'); assert.equal(d.ruleId, 'builtin:ssrf-shell'); assert.equal(d.category, 'loopback')
 })
+
+test('checkShellCommand: database/container CLIs targeting loopback/private hosts are denied', async () => {
+  const denied = ['redis-cli -h 127.0.0.1 -p 6379', 'psql -h 127.0.0.1 -U postgres', 'mysql -h 127.0.0.1 -u root', 'mariadb -h 127.0.0.1', 'mongosh mongodb://127.0.0.1:27017', 'redis-cli -h 2130706433 -p 6379', 'psql -h 10.0.0.5 -U postgres', 'kubectl --server 127.0.0.1:8080 get pods', 'docker -H tcp://127.0.0.1:2375 ps']
+  for (const command of denied) { const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'deny', command); assert.ok(['loopback', 'private', 'shell-private-host', 'unspecified', 'metadata'].includes(r.category), `${command}: ${r.category}`) }
+  for (const command of ['redis-cli -h example.com', 'psql -h db.example.com -U app', 'kubectl version', 'docker ps', 'helm list']) { const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'allow', command) }
+  const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'redis-cli -h 127.0.0.1 -p 6379' }, callId: 'db1' })
+  assert.equal(d.decision, 'deny'); assert.equal(d.ruleId, 'builtin:ssrf-shell'); assert.equal(d.category, 'loopback')
+})

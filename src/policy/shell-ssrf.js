@@ -13,7 +13,7 @@ export const SHELL_TOOL_NAMES = new Set([
 ])
 
 // Client keywords that indicate the command is trying to talk to the network.
-const NETWORK_CLIENT_RE = /(?:\bcurl(?:\.exe)?\b|\bwget(?:\.exe)?\b|\bInvoke-WebRequest\b|\bInvoke-RestMethod\b|\biwr\b|\birm\b|\bStart-BitsTransfer\b|\bWebClient\b|\bHttpClient\b|\bWebRequest\b|\bTcpClient\b|\bUdpClient\b|\bTest-NetConnection\b|\bTest-Connection\b|\bResolve-DnsName\b|\bnslookup\b|\bdig\b|\bnc\b|\bncat\b|\bnetcat\b|\bsocat\b|\btelnet\b|\bssh\b|\bscp\b|\bsftp\b|\bftp\b|\bping\b|\bpython[0-9.]*\b[^\n]*\b(?:urllib|requests|http\.client|httpx|socket)\b|\bnode\b[^\n]*\bfetch\b|\b(?:https?|net|tls)\.request\b|\bfetch\s*\()/i
+const NETWORK_CLIENT_RE = /(?:\bcurl(?:\.exe)?\b|\bwget(?:\.exe)?\b|\bInvoke-WebRequest\b|\bInvoke-RestMethod\b|\biwr\b|\birm\b|\bStart-BitsTransfer\b|\bWebClient\b|\bHttpClient\b|\bWebRequest\b|\bTcpClient\b|\bUdpClient\b|\bTest-NetConnection\b|\bTest-Connection\b|\bResolve-DnsName\b|\bnslookup\b|\bdig\b|\bnc\b|\bncat\b|\bnetcat\b|\bsocat\b|\btelnet\b|\bssh\b|\bscp\b|\bsftp\b|\bftp\b|\bping\b|\bpython[0-9.]*\b[^\n]*\b(?:urllib|requests|http\.client|httpx|socket)\b|\bnode\b[^\n]*\bfetch\b|\b(?:https?|net|tls)\.request\b|\bfetch\s*\(|\b(?:redis-cli|psql|mysql|mariadb|mongosh|mongo|sqlcmd|clickhouse-client|etcdctl|kubectl|helm|docker|podman|nerdctl|crictl|ctr|grpcurl)\b|\bopenssl\s+s_client\b)/i
 
 // Literal loopback/private/link-local/metadata hosts that should never be a
 // network-client target. Hostnames are matched case-insensitively.
