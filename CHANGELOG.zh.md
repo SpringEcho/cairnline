@@ -227,6 +227,8 @@
 
 - **守卫追加（helper 归档/复制/编码工具）**：ACCESS_HINT_RE 新增 tar/zip/7z/gzip/Compress-Archive/base64/scp/rsync/grep/awk/sed；helper 中 tar/base64/grep/Compress-Archive/scp 引用 .env 命中 dotenv 审批；README 提 tar/zip 不误报；守卫测试 28/28；全量 node --test **394/394 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫修复（PowerShell Env: drive）**：addEnvReads 新增 Env:\NAME / Env:/NAME 定向读取秘密变量；`Get-Content Env:\OPENAI_API_KEY`、`gc Env:\AWS_SECRET_ACCESS_KEY` 等命中 environment-variables；`Env:\PATH` 不误报；守卫测试 29/29；全量 node --test **395/395 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

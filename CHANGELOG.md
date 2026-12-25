@@ -227,6 +227,8 @@
 
 - **Guard addendum (helper archiver/copy/encoding tools)**: ACCESS_HINT_RE adds tar/zip/7z/gzip/Compress-Archive/base64/scp/rsync/grep/awk/sed; helper tar/base64/grep/Compress-Archive/scp referencing .env hit dotenv approval; README mentioning tar/zip not flagged; guard tests 28/28; full suite 394/394 pass; check 206 JS modules; eval exit 0.
 
+- **Guard fix (PowerShell Env: drive)**: addEnvReads adds Env:\NAME / Env:/NAME targeted secret reads; Get-Content Env:\OPENAI_API_KEY, gc Env:\AWS_SECRET_ACCESS_KEY etc hit environment-variables; Env:\PATH not flagged; guard tests 29/29; full suite 395/395 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

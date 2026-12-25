@@ -342,3 +342,10 @@ test('archiver/copy helper scripts referencing secret files are routed to approv
   assert.equal(findSensitiveFileAccess('write', { file_path: 'README.md', content: 'Use tar or zip for releases.\n' }).length, 0)
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'write', args: { file_path: 'helper.sh', content: '#!/bin/sh\ntar czf out.tgz .env\n' }, callId: 'arch1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'dotenv')
 })
+
+test('PowerShell Env: provider drive secret variable reads require approval', async () => {
+  for (const command of ['Get-Content Env:\\OPENAI_API_KEY', 'Get-Content -Path Env:\\DEEPSEEK_API_KEY', 'type Env:/GITHUB_TOKEN', 'gc Env:\\AWS_SECRET_ACCESS_KEY', 'Get-Content "Env:\\DB_PASSWORD"']) { const hits = findSensitiveFileAccess('pwsh', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  for (const command of ['Get-Content Env:\\PATH', 'Get-Content Env:/USERPROFILE', 'echo hello']) { const hits = findSensitiveFileAccess('pwsh', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'pwsh', args: { command: 'Get-Content Env:\\OPENAI_API_KEY' }, callId: 'envdrive1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})

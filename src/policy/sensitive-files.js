@@ -178,6 +178,12 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
         const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
       }
     }
+    // PowerShell provider drive syntax reads a variable without $env: prefix,
+    // e.g. Get-Content Env:\OPENAI_API_KEY or Env:/OPENAI_API_KEY.
+    for (const m of s.matchAll(/\bEnv:[\\/]?([A-Za-z_][A-Za-z0-9_]*)\b/gi)) {
+      const name = m[1]; if (!isSecretEnvName(name)) continue
+      const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
+    }
   }
   const addEnvDumpText = (text) => {
     const s = String(text ?? '')
