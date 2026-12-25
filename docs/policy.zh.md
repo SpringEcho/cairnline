@@ -87,3 +87,12 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 - `tests/sensitive-file-guard.test.js`（4 tests）
 - `tests/sensitive-file-guard-hardening.test.js`（37 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
 - 相关 ADR：[0091](adr/0091-shell-network-ssrf-guard.md)、[0092](adr/0092-sensitive-file-guard.md)、[0096](adr/0096-sensitive-file-guard-hardening.md)
+
+## 加固覆盖摘要（截至 2026-12-26，ADR-0091/0096 追加）
+
+- **凭据存储**：`.envrc` 变体、Vault token、pip/pip.ini、Cargo/RubyGems 凭据、XDG/经典 git credentials、Docker/Kube/gcloud/Azure/gh/containers/terraform 凭据、OS keyrings、浏览器凭据库、`/etc/shadow`、SSH host key、AD `ntds.dit`/`NTUSER.DAT`、`/etc/kubernetes/*.conf`、docker/containerd/podman/crio socket、curlrc/wgetrc、shell 历史文件、Windows NTFS ADS、`extraPaths`。
+- **环境读取**：`$env:NAME`、`${NAME}`、`%NAME%`、`Env:\NAME`、`[Environment]::GetEnvironmentVariable()`、`process.env`/`Bun.env`/`Deno.env.get()`、`os.environ[...]/.get()`、裸 `environ` 与 `environ as X`/`os as Y` 别名、bash `${!NAME}`、`declare -p NAME`、PowerShell `Get-Variable ... NAME`。
+- **整体导出**：`printenv`、裸/绝对路径 `env`（含 `-0`/`--null`/`--`/`command env`）、`Get-ChildItem Env:`、`export -p`、`declare -x`、裸 `set`、`process.env`/`Deno.env.toObject()`、`os.environ.copy()/items()/keys()/values()`、`/proc/<pid>/environ|cmdline`。
+- **helper/委派**：写入代码或 subagent/send_message/workflow 文本中的 curl/wget `@file`、tar/zip/unzip/zcat/dd/7za/Expand-Archive、base64/scp/rsync/grep/awk/sed、.NET `ReadAllText/ReadAllBytes`、Ruby `File.read`、Java `Files.read` 等引用秘密文件均进入审批；shell 参数键 `command/code/input/script/数组` 统一提取。
+- **Shell SSRF**：无 scheme 混淆 IPv4/IPv6（十进制/hex/八进制/短形式/zone/userinfo/`--resolve`/`--connect-to`）、数据库/容器/git 网络客户端访问 loopback/private、编码命令检测。
+- 测试：`shell-ssrf-guard` 12 + `sensitive-file-guard` 4 + `sensitive-file-guard-hardening` 37 = 53 条守卫用例（全量 408 tests，check 206 modules）。

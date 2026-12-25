@@ -355,3 +355,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第七十七轮：Deno.env.get/toObject 守卫
 
 - ENV_READ_RES 新增 Deno.env.get(NAME)；ENV_DUMP_RE 新增 Deno.env.toObject()；守卫测试 41/41；全量 **408/408 pass**，check 206 modules，eval exit 0。
+
+## 2026-12-26 凌晨第七十八轮：Policy 文档加固摘要
+
+- policy.md/.zh.md 新增加固覆盖摘要（五类 + 53 守卫用例）；全量 **408/408 pass**，check 206 modules，eval exit 0。

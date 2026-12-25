@@ -87,3 +87,12 @@ Additional behavior:
 - `tests/sensitive-file-guard.test.js` (4 tests)
 - `tests/sensitive-file-guard-hardening.test.js` (37 tests: extended stores, extraPaths, OS credential stores, ADS, environment dumps, policy engine modes)
 - Related ADRs: [0091](adr/0091-shell-network-ssrf-guard.md), [0092](adr/0092-sensitive-file-guard.md), [0096](adr/0096-sensitive-file-guard-hardening.md)
+
+## Hardening coverage summary (as of 2026-12-26, ADR-0091/0096 addenda)
+
+- **Credential stores**: `.envrc` variants, Vault token, pip/pip.ini, Cargo/RubyGems credentials, XDG/classic git credentials, Docker/Kube/gcloud/Azure/gh/containers/terraform stores, OS keyrings, browser credential DBs, `/etc/shadow`, SSH host keys, AD `ntds.dit`/`NTUSER.DAT`, `/etc/kubernetes/*.conf`, docker/containerd/podman/crio sockets, curlrc/wgetrc, shell history files, Windows NTFS ADS, `extraPaths`.
+- **Env reads**: `$env:NAME`, `${NAME}`, `%NAME%`, `Env:\NAME`, `[Environment]::GetEnvironmentVariable()`, `process.env`/`Bun.env`/`Deno.env.get()`, `os.environ[...]/.get()`, bare `environ` and `environ as X`/`os as Y` aliases, bash `${!NAME}`, `declare -p NAME`, PowerShell `Get-Variable ... NAME`.
+- **Whole-env dumps**: `printenv`, bare/absolute `env` (incl. `-0`/`--null`/`--`/`command env`), `Get-ChildItem Env:`, `export -p`, `declare -x`, bare `set`, `process.env`/`Deno.env.toObject()`, `os.environ.copy()/items()/keys()/values()`, `/proc/<pid>/environ|cmdline`.
+- **Helpers/delegation**: curl/wget `@file`, tar/zip/unzip/zcat/dd/7za/Expand-Archive, base64/scp/rsync/grep/awk/sed, .NET `ReadAllText/ReadAllBytes`, Ruby `File.read`, Java `Files.read` referencing secret files in written code or subagent/send_message/workflow text hit approval; shell payload keys `command/code/input/script/array` share one extraction path.
+- **Shell SSRF**: scheme-less obfuscated IPv4/IPv6 (decimal/hex/octal/short/zone/userinfo/`--resolve`/`--connect-to`), DB/container/git network clients reaching loopback/private, encoded command detection.
+- Tests: `shell-ssrf-guard` 12 + `sensitive-file-guard` 4 + `sensitive-file-guard-hardening` 37 = 53 guard cases (full suite 408 tests, check 206 modules).

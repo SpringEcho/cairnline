@@ -352,3 +352,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 77: Deno.env.get/toObject guard
 
 - ENV_READ_RES adds Deno.env.get(NAME); ENV_DUMP_RE adds Deno.env.toObject(); guard tests 41/41; full suite 408/408 pass, check 206 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 78: Policy docs hardening summary
+
+- policy.md/.zh.md add hardening coverage summary (5 areas + 53 guard cases); full suite 408/408 pass, check 206 modules, eval exit 0.
