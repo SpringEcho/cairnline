@@ -271,3 +271,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`cmd /d /c set`、`cmd.exe /d /s /c set`、`cmd /q /c "set"` 此前 allow（旧模式只允许 `/c` 紧跟在 cmd 后）。
 - 修复：ENV_DUMP_RE 改为 `\bcmd(?:\.exe)?\s+(?:\/[a-z]+\s+)*\/[ck]\s+["']?set\b`；`cmd /d /c echo hi`、`cmd /c echo hi`、`cmd /c dir` 等不误报。
 - 测试：cmd set 用例扩展 3 条 deny + 1 条 allow；守卫测试 42/42（hardening 38/38 + 原 4/4）。
+
+## 追加 42：cmd 延迟展开 `!NAME!` 秘密变量读取（2026-12-26）
+
+- 绕过面：`cmd /v:on /c echo !OPENAI_API_KEY!`、`cmd /v:on /c "echo !DEEPSEEK_API_KEY!"`、`cmd.exe /v:on /c echo !AWS_SECRET_ACCESS_KEY!` 此前 allow（`%NAME%` 与 PowerShell `$env:` 不覆盖 cmd 延迟展开）。
+- 修复：ENV_READ_RES 新增 `(?:^|[\s"'`(=,;&|])!([A-Za-z_][A-Za-z0-9_]*)!`，按 isSecretEnvName 过滤；`!PATH!`、`echo !NODE_ENV!`、`echo hello!` 不误报。
+- 测试：新增用例（3 deny + 3 allow）；守卫测试 43/43（hardening 39/39 + 原 4/4）。

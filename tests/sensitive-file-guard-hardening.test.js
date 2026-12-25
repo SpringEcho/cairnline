@@ -462,3 +462,9 @@ test('cmd /c set environment dump forms require approval', async () => {
   for (const command of ['cmd /c echo hi', 'cmd /c dir', 'cmd /c echo set is a command', 'cmd /d /c echo hi']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'cmd /c set' }, callId: 'cmdset1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('cmd delayed expansion (!NAME!) secret env reads require approval', async () => {
+  for (const command of ['cmd /v:on /c echo !OPENAI_API_KEY!', 'cmd /v:on /c \"echo !DEEPSEEK_API_KEY!\"', 'cmd.exe /v:on /c echo !AWS_SECRET_ACCESS_KEY!']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  for (const command of ['cmd /v:on /c echo !PATH!', 'cmd /v:on /c echo hello!', 'echo !NODE_ENV!']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'cmd /v:on /c echo !OPENAI_API_KEY!' }, callId: 'delayed1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})
