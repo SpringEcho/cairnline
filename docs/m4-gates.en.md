@@ -240,3 +240,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 49: local container-runtime socket guard
 
 - local-service-socket covers docker/containerd/podman/crio sockets; SHELL_TOKEN_RE updated; guard tests 23/23; full suite 384/384 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 50: scheme-less IPv6 + short numeric false-positive control
+
+- OBFUSCATED_HOST_RE adds bare IPv6 (fe80::1/fc00::1/fd00:ec2::254/::1%25eth0/::ffff:127.0.0.1); skips HH:MM-like short values to avoid --retry-delay 10:30 false positive; keeps short host:port blocked; shell-ssrf 9/9; full suite 384/384 pass, check 205 modules, eval exit 0.

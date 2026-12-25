@@ -201,6 +201,8 @@
 
 - **守卫追加（本地容器运行时 socket）**：新增 local-service-socket（/var/run/docker.sock、/run/docker.sock、/run/containerd/containerd.sock、/var/run/podman/podman.sock、/run/crio/crio.sock），SHELL_TOKEN_RE 同步；普通 /run/app.sock 不误报；守卫测试 23/23；全量 node --test **384/384 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **Shell SSRF 补充（无 scheme IPv6 与短数值误报控制）**：OBFUSCATED_HOST_RE 新增 `[::1%25eth0]`、`fe80::1`、`fc00::1`、`fd00:ec2::254`、`::ffff:127.0.0.1` 等裸 IPv6；对 `HH:MM` 样式短数值跳过避免 `curl --retry-delay 10:30` 误报（保留 0:8080/127:8080/0x7f:8080 与 decimal 2130706433:80 拦截）；shell-ssrf 测试 9/9；全量 node --test **384/384 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

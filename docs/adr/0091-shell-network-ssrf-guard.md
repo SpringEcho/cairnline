@@ -69,3 +69,9 @@
 - 补充 `OBFUSCATED_HOST_RE` 支持 `(?:0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}`：`curl 0:8080/x`、`curl 127:8080/x`、`curl 0x7f:8080/x`、`curl 0x7f:8080` 等现在被提取并 deny（通常归一为 unspecified 或 loopback）。
 - 公网参数如 `curl --max-time 10 https://example.com` 不含 host:port 形式不误报。
 - 测试：scheme-less 用例扩展 4 条命令；shell-ssrf 测试 9/9。
+
+## 追加 5：无 scheme IPv6（含 zone）与短数值误报控制（2026-12-26）
+
+- OBFUSCATED_HOST_RE 新增无 scheme IPv6：带 zone 的方括号形式 `[::1%25eth0]`、裸 `fe80::1`、`fc00::1`、`fd00:ec2::254`、`::ffff:127.0.0.1`（checkUrl 解析为 invalid-url/link-local/unique-local 等 deny）。
+- 对 `HH:MM` 样式的短数值（`^\d{1,3}:\d{1,2}$`）跳过，避免 `curl --retry-delay 10:30 https://example.com` 误报；保留 `0:8080`、`127:8080`、`0x7f:8080` 等短 host:port 拦截，decimal 整数 host 带端口仍被拦截（`curl 2130706433:80` deny loopback）。
+- shell-ssrf 测试 9/9。

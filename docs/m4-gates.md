@@ -243,3 +243,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第四十九轮：本地容器运行时 socket 防护
 
 - local-service-socket 覆盖 docker/containerd/podman/crio sockets；SHELL_TOKEN_RE 同步；守卫测试 23/23；全量 **384/384 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第五十轮：无 scheme IPv6 + 短数值误报控制
+
+- OBFUSCATED_HOST_RE 新增裸 IPv6（fe80::1/fc00::1/fd00:ec2::254/::1%25eth0/::ffff:127.0.0.1）；跳过 HH:MM 样式短数值避免 --retry-delay 10:30 误报；保留短 host:port 拦截；shell-ssrf 9/9；全量 **384/384 pass**，check 205 modules，eval exit 0。
