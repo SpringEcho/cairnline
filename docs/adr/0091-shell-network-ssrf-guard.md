@@ -87,3 +87,8 @@
 - NETWORK_CLIENT_RE 新增 `\bgit\b[^\n]*\b(?:clone|fetch|pull|push|ls-remote|submodule)\b`；OBFUSCATED_HOST_RE 前缀分隔符加入 `/`，使 ssh://2130706433/repo 等 schema 后整数主机也能提取。
 - 修复 `git clone git://127.0.0.1/repo`、`git clone ssh://2130706433/repo`、`git fetch git://10.0.0.5/repo`、`git ls-remote ssh://[::1]/repo`、`git pull ssh://127.0.0.1/repo` 等曾被 allow；公网 `git clone https://example.com/repo.git`、`git status --short`、`git log --grep=127.0.0.1`、`git commit -m "fix 10.0.0.5 docs"` 仍 allow。
 - 测试：新增 git 网络操作用例（5 deny + 4 allow）；shell-ssrf 测试 11/11。
+
+## 追加 8：URL userinfo（user@host）后的混淆主机提取（2026-12-26）
+
+- OBFUSCATED_HOST_RE 前缀分隔符加入 `@`，覆盖 `git clone ssh://user@2130706433/repo`、`git clone ssh://user@[::1]/repo`、`curl ssh://user@2130706433/repo` 等 userinfo 后的混淆/整数/IPv6 主机；公网 `git clone https://user@example.com/repo.git` 仍 allow。
+- 测试：git 用例扩展 2 条 userinfo deny 命令；shell-ssrf 测试 11/11。

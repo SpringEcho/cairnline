@@ -170,7 +170,7 @@ test('checkShellCommand: database/container CLIs targeting loopback/private host
 })
 
 test('checkShellCommand: git clone/fetch/ls-remote to loopback/private git/ssh URLs are denied', async () => {
-  const denied = ['git clone git://127.0.0.1/repo', 'git clone ssh://2130706433/repo', 'git fetch git://10.0.0.5/repo', 'git ls-remote ssh://[::1]/repo', 'git pull ssh://127.0.0.1/repo']
+  const denied = ['git clone git://127.0.0.1/repo', 'git clone ssh://2130706433/repo', 'git fetch git://10.0.0.5/repo', 'git ls-remote ssh://[::1]/repo', 'git pull ssh://127.0.0.1/repo', 'git clone ssh://user@2130706433/repo', 'git clone ssh://user@[::1]/repo']
   for (const command of denied) { const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'deny', command); assert.ok(['loopback', 'private', 'shell-private-host', 'unspecified', 'metadata', 'link-local'].includes(r.category), `${command}: ${r.category}`) }
   for (const command of ['git clone https://example.com/repo.git', 'git status --short', 'git log --grep=127.0.0.1', 'git commit -m "fix 10.0.0.5 docs"']) { const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'allow', command) }
   const d = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'git clone git://127.0.0.1/repo' }, callId: 'git1' })

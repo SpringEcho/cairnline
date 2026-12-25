@@ -271,3 +271,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第五十六轮：git 网络操作 SSRF 覆盖
 
 - NETWORK_CLIENT_RE 新增 git clone/fetch/pull/push/ls-remote/submodule；OBFUSCATED 前缀加入 `/`；shell-ssrf 11/11；全量 **390/390 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第五十七轮：URL userinfo 后混淆主机 SSRF
+
+- OBFUSCATED_HOST_RE 前缀加入 `@`；git/curl userinfo 后整数/IPv6 主机 deny；shell-ssrf 11/11；全量 **390/390 pass**，check 205 modules，eval exit 0。

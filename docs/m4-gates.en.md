@@ -268,3 +268,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 56: git network operation SSRF coverage
 
 - NETWORK_CLIENT_RE adds git clone/fetch/pull/push/ls-remote/submodule; OBFUSCATED prefix includes `/`; shell-ssrf 11/11; full suite 390/390 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 57: obfuscated host after userinfo SSRF
+
+- OBFUSCATED_HOST_RE prefix adds `@`; git/curl userinfo integer/IPv6 hosts denied; shell-ssrf 11/11; full suite 390/390 pass, check 205 modules, eval exit 0.

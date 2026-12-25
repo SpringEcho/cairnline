@@ -215,6 +215,8 @@
 
 - **Shell SSRF 加固追加（git 网络操作）**：NETWORK_CLIENT_RE 新增 git clone/fetch/pull/push/ls-remote/submodule；OBFUSCATED_HOST_RE 前缀加入 `/`；修复 git://127.0.0.1、ssh://2130706433、git://10.0.0.5、ssh://[::1] 等曾被 allow；公网 clone/普通 git 命令仍 allow；shell-ssrf 测试 11/11；全量 node --test **390/390 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **Shell SSRF 补充（userinfo 后混淆主机）**：OBFUSCATED_HOST_RE 前缀加入 `@`，覆盖 `git clone ssh://user@2130706433/repo`、`ssh://user@[::1]/repo`、`curl ssh://user@2130706433/repo`；公网 user@example.com 仍 allow；shell-ssrf 11/11；全量 node --test **390/390 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
