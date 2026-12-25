@@ -36,6 +36,15 @@ test('stage5 repo task seeds a buggy repository whose hidden contract tests reje
   const v = await task.verify(d); assert.equal(v.pass, false); assert.ok(v.failures.length > 0)
 })
 
+test('stage5 repo-bestofn seeds an earlier Cairnline snapshot whose hidden tests reject the missing implementation', async (t) => {
+  const task = REPO_TASKS.find((x) => x.id === 'repo-bestofn'); assert.ok(task)
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-s5-bestofn-')); t.after(() => { try { fs.rmSync(d, { recursive: true, force: true }) } catch {} })
+  task.setup(d)
+  for (const f of ['TASK.md', 'src/mission/driver.js', 'src/autopilot/auto-runner.js', 'src/index.js']) assert.ok(fs.existsSync(path.join(d, f)), f)
+  assert.equal(fs.existsSync(path.join(d, 'src', 'mission', 'best-of-n.js')), false)
+  const v = await task.verify(d); assert.equal(v.pass, false); assert.ok(v.failures.some((x) => /best-of-n|ERR_MODULE_NOT_FOUND/.test(x)))
+})
+
 test('stage5 CLI is fail-closed without DEEPSEEK_API_KEY and --self-test exits 0', () => {
   const script = path.join(root, 'scripts', 'm4-stage5-orchestration-ab.mjs')
   const env = { ...process.env }; delete env.DEEPSEEK_API_KEY

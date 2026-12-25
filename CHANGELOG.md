@@ -109,6 +109,16 @@
 
 - **stage5 calibration 3 (repo-interval)**: added `scripts/m4-stage5-repo-tasks.mjs` repo fixture (README half-open interval contract + visible test + buggy src/interval-set.mjs; 45 hidden checks; best-of-N candidates fix in isolated worktrees seeded from initial commit); new repo-fixture test in tests/m4-stage5-orchestration-ab.test.js (354 tests total). Real single-pass 2 repeats **2/2 pass (p=1)**, each ~2.3k-2.7k output tokens / 18-20s / 13,211/14,884 micro-CNY (mean 14,048/solved). Small repo fixture still saturated; next need larger multi-file SWE task corpus.
 
+#### Round 8: real repo-level p<1 task repo-bestofn same-budget A/B (ADR-0097)
+
+- New repo-bestofn task (scripts/m4-stage5-repo-tasks.mjs): git archive 9c4c00c snapshot of the Cairnline repo + TASK.md (ADR-0094 design); worker implements BestOfNExecutor, MissionDriver.runBestOfN, AutoPilotRunner.runBestOfN and index export; hidden acceptance = real project tests/best-of-n.test.js (5 tests).
+- Real result (2 repeats/arm, DeepSeek chat, canonical evals/reports/m4-stage5-repo-bestofn-ab.json/.md):
+  - single-pass: 0/2 (0%), mean 1 call / 149,453 in / 124,232 out tokens / 741,490 micro-CNY / 267,467ms; both failed hidden test 2 (stopOnPass=false full evaluation / cost-cap accounting).
+  - verifier-retry: 2/2 (100%), exactly 2 calls each (first-attempt hidden-test evidence fed back via verificationFeedback fixed it), 273,141 in / 119,627 out tokens / 865,091 micro-CNY (+16.7%) / 432,546 per solved / 339,543ms.
+  - best-of-N: 0/2 (0%), all 3 independent candidates repeated the same misinterpretation without feedback; 520,522 in / 322,740 out tokens / 2,150,774 micro-CNY (~2.9x single-pass) / 546,701ms.
+- Conclusion: on a real verifiable p<1 repo task, verifier-evidence retry is decisive; best-of-N without feedback pays for correlated samples.
+- Verification: stage5 tests 5/5; full suite 355/355 pass; check 204 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

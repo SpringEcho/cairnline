@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-12-25T17:54:49.928Z",
+  "kind": "m4-stage5-repo-bestofn-ab",
+  "realProvider": true,
+  "provider": {
+    "name": "DeepSeek chat",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "credentialSource": "environment only (not persisted)"
+  },
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "repeats": 2,
+  "callBudget": 3,
+  "tasks": [
+    {
+      "id": "repo-bestofn",
+      "goal": "Implement ADR-0094 Best-of-N executor in this Cairnline repository snapshot (new src/mission/best-of-n.js, MissionDriver.runBestOfN, AutoPilotRunner.runBestOfN); hidden tests tests/best-of-n.test.js.",
+      "hiddenCases": 5
+    }
+  ],
+  "arms": {
+    "single-pass": {
+      "runs": 2,
+      "passed": 0,
+      "successRate": 0,
+      "meanModelCalls": 1,
+      "totalModelCalls": 2,
+      "totalTokensIn": 149453,
+      "totalTokensOut": 124232,
+      "totalTokens": 273685,
+      "totalCostMicros": 741490,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 267467
+    },
+    "verifier-retry": {
+      "runs": 2,
+      "passed": 2,
+      "successRate": 1,
+      "meanModelCalls": 2,
+      "totalModelCalls": 4,
+      "totalTokensIn": 273141,
+      "totalTokensOut": 119627,
+      "totalTokens": 392768,
+      "totalCostMicros": 865091,
+      "costPerSolvedMicros": 432546,
+      "meanDurationMs": 339543
+    },
+    "best-of-n": {
+      "runs": 2,
+      "passed": 0,
+      "successRate": 0,
+      "meanModelCalls": 3,
+      "totalModelCalls": 6,
+      "totalTokensIn": 520522,
+      "totalTokensOut": 322740,
+      "totalTokens": 843262,
+      "totalCostMicros": 2150774,
+      "costPerSolvedMicros": null,
+      "meanDurationMs": 546701
+    }
+  },
+  "runs": [
+    {
+      "arm": "single-pass",
+      "taskId": "repo-bestofn",
+      "repeat": 1,
+      "pass": false,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 84736,
+        "outputTokens": 63095,
+        "cacheReadTokens": 2614912,
+        "cacheWriteTokens": 0,
+        "requests": 25
+      },
+      "durationMs": 283088,
+      "failures": [
+        "✖ BestOfNExecutor: stopOnPass=false evaluates all candidates and picks highest score; cost cap stops launching (3943.3248ms)",
+        "✖ failing tests:",
+        "✖ BestOfNExecutor: stopOnPass=false evaluates all candidates and picks highest score; cost cap stops launching (3943.3248ms)"
+      ],
+      "costMicros": 389414
+    },
+    {
+      "arm": "single-pass",
+      "taskId": "repo-bestofn",
+      "repeat": 2,
+      "pass": false,
+      "modelCalls": 1,
+      "usage": {
+        "inputTokens": 64717,
+        "outputTokens": 61137,
+        "cacheReadTokens": 2140544,
+        "cacheWriteTokens": 0,
+        "requests": 23
+      },
+      "durationMs": 251846,
+      "failures": [
+        "✖ BestOfNExecutor: stopOnPass=false evaluates all candidates and picks highest score; cost cap stops launching (6307.7147ms)",
+        "✖ AutoPilotRunner.runBestOfN runs isolated candidate subagents, merges the verified winner and leaves failures out (3472.4558ms)",
+        "✖ failing tests:"
+      ],
+      "costMicros": 352076
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "repo-bestofn",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 2,
+      "usage": {
+        "inputTokens": 128935,
+        "outputTokens": 59471,
+        "cacheReadTokens": 2836736,
+        "cacheWriteTokens": 0,
+        "requests": 37
+      },
+      "durationMs": 341592,
+      "retries": 1,
+      "feedbackDeliveries": 1,
+      "failures": [],
+      "costMicros": 423554
+    },
+    {
+      "arm": "verifier-retry",
+      "taskId": "repo-bestofn",
+      "repeat": 2,
+      "pass": true,
+      "modelCalls": 2,
+      "usage": {
+        "inputTokens": 144206,
+        "outputTokens": 60156,
+        "cacheReadTokens": 2835328,
+        "cacheWriteTokens": 0,
+        "requests": 34
+      },
+      "durationMs": 337493,
+      "retries": 1,
+      "feedbackDeliveries": 1,
+      "failures": [],
+      "costMicros": 441537
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "repo-bestofn",
+      "repeat": 1,
+      "pass": false,
+      "modelCalls": 3,
+      "candidatesStarted": 3,
+      "selected": {
+        "index": 0,
+        "verdict": "fail",
+        "reason": "Hidden tests failed (7 shown)",
+        "branch": "cairnline/bon-repo-bestofn-1-bon-affb1f-1"
+      },
+      "usage": {
+        "inputTokens": 274714,
+        "outputTokens": 170252,
+        "cacheReadTokens": 8937344,
+        "cacheWriteTokens": 0,
+        "requests": 80
+      },
+      "durationMs": 562077,
+      "failures": [
+        "✖ BestOfNExecutor: stopOnPass=false evaluates all candidates and picks highest score; cost cap stops launching (3598.491ms)",
+        "✖ failing tests:",
+        "✖ BestOfNExecutor: stopOnPass=false evaluates all candidates and picks highest score; cost cap stops launching (3598.491ms)"
+      ],
+      "costMicros": 1134469
+    },
+    {
+      "arm": "best-of-n",
+      "taskId": "repo-bestofn",
+      "repeat": 2,
+      "pass": false,
+      "modelCalls": 3,
+      "candidatesStarted": 3,
+      "selected": {
+        "index": 0,
+        "verdict": "fail",
+        "reason": "Hidden tests failed (7 shown)",
+        "branch": "cairnline/bon-repo-bestofn-2-bon-4f9656-1"
+      },
+      "usage": {
+        "inputTokens": 245808,
+        "outputTokens": 152488,
+        "cacheReadTokens": 8027264,
+        "cacheWriteTokens": 0,
+        "requests": 78
+      },
+      "durationMs": 531325,
+      "failures": [
+        "✖ BestOfNExecutor: stopOnPass=false evaluates all candidates and picks highest score; cost cap stops launching (3727.3658ms)",
+        "✖ AutoPilotRunner.runBestOfN runs isolated candidate subagents, merges the verified winner and leaves failures out (3431.4082ms)",
+        "✖ failing tests:"
+      ],
+      "costMicros": 1016305
+    }
+  ],
+  "caveat": "Pilot: repo-level real task repo-bestofn (Cairnline snapshot 9c4c00c + ADR-0094 TASK.md; implement BestOfNExecutor + MissionDriver.runBestOfN + AutoPilotRunner.runBestOfN; hidden tests = tests/best-of-n.test.js, 5 tests), 2 repeats/arm, one model/day. single-pass 1 model call; verifier-retry up to 3 sequential attempts with hidden-test failure evidence fed back; best-of-N up to 3 isolated worktree candidates with early stop on pass and no feedback. Verifier is deterministic hidden tests. costMicros is a PriceTable estimate, not billing. Small sample: no statistical-significance claim.",
+  "note": "single-pass runs recorded in the calibration pass immediately before verifier-retry/best-of-n (same task, prompt, fixture commit 9c4c00c and hidden tests; only failure-detail extraction was enriched afterwards, pass/fail unchanged)."
+}

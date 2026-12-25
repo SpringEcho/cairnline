@@ -109,6 +109,16 @@
 
 - **stage5 扩展校准 3（repo-interval）**：新增 `scripts/m4-stage5-repo-tasks.mjs` 仓库级 fixture（README 半开区间契约 + 可见测试 + 有 bug 的 `src/interval-set.mjs`；隐藏 45 项；best-of-N 候选在 init 提交的隔离 worktree 修复）；新增测试 `tests/m4-stage5-orchestration-ab.test.js` 仓库 fixture 用例（总 354 tests）。真实 single-pass 2 repeats **2/2 pass（p=1）**，每次 ~2.3k–2.7k output tokens / 18–20s / 13,211/14,884 µCNY（平均 14,048/solved）。结论：仓库级小 fixture 仍饱和 p=1，下一步需更大规模多文件 SWE 任务集校准。
 
+#### 第八轮：真实仓库级 p<1 任务 repo-bestofn 同预算 A/B（ADR-0097）
+
+- 新增 `repo-bestofn` 任务（`scripts/m4-stage5-repo-tasks.mjs`）：`git archive 9c4c00c` 解包 Cairnline 真实仓库快照 + TASK.md（ADR-0094 设计），worker 实现 `BestOfNExecutor`、`MissionDriver.runBestOfN`、`AutoPilotRunner.runBestOfN` 与 index 导出；隐藏验收为项目真实测试 `tests/best-of-n.test.js`（5 tests）。
+- **真实结果（2 repeats/arm，DeepSeek chat，canonical `evals/reports/m4-stage5-repo-bestofn-ab.json/.md`）**：
+  - single-pass：**0/2（0%）**，平均 1 call / 149,453 in / 124,232 out tokens / 741,490 µCNY / 267,467ms；两次都失败于 `stopOnPass=false` 全量评估与 cost-cap 记账隐藏测试。
+  - verifier-retry：**2/2（100%）**，恰用 2 calls（首次失败 evidence 经 `verificationFeedback` 回灌后第二次修正），273,141 in / 119,627 out tokens / 865,091 µCNY（+16.7%）/ 432,546 µCNY per solved / 339,543ms。
+  - best-of-N：**0/2（0%）**，3 候选全部重复同一误解、无反馈；520,522 in / 322,740 out tokens / 2,150,774 µCNY（≈2.9x single-pass）/ 546,701ms。
+- **结论**：真实 p<1（p=0）可验证仓库任务上，验证器证据驱动重试是决定性的；best-of-N 无反馈只是为相关样本重复付费。
+- 验证：stage5 测试 5/5；全量 `node --test` **355/355 pass**；`check.mjs` **204 JS modules**；`eval.mjs` exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

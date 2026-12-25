@@ -4,7 +4,10 @@
 // visible test, buggy implementation) and verifies the hidden contract tests.
 import fs from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 const INTERVAL_README = `# interval-set
 
@@ -190,4 +193,43 @@ export const REPO_TASKS = [
     },
     verify: verifyIntervalSet,
   },
+  {
+    id: 'repo-bestofn',
+    goal: 'Implement ADR-0094 Best-of-N executor in this Cairnline repository snapshot (new src/mission/best-of-n.js, MissionDriver.runBestOfN, AutoPilotRunner.runBestOfN); hidden tests tests/best-of-n.test.js.',
+    prompt: [
+      'You are working in a snapshot of the Cairnline repository in the current working directory.',
+      'Read TASK.md (ADR-0094) and inspect the existing architecture in src/mission/driver.js, src/mission/worktree.js, src/autopilot/auto-runner.js and src/index.js.',
+      'Implement ADR-0094: create src/mission/best-of-n.js exporting BestOfNExecutor, integrate MissionDriver.runBestOfN and AutoPilotRunner.runBestOfN, and export BestOfNExecutor from src/index.js.',
+      'Keep existing behavior/tests working; do not add dependencies. Hidden acceptance tests are tests/best-of-n.test.js from the project (not present in this snapshot) and will be run with node --test after your edits.',
+      'Reply with one word when finished: done.',
+    ].join('\n'),
+    setup(dir) {
+      const arch = spawnSync('git', ['-C', REPO_ROOT, 'archive', '--format=tar', '9c4c00c'], { maxBuffer: 128 * 1024 * 1024, windowsHide: true })
+      if (arch.status !== 0) throw new Error('git archive snapshot failed: ' + String(arch.stderr ?? '').slice(0, 200))
+      const untar = spawnSync('tar', ['-xf', '-', '-C', dir], { input: arch.stdout, maxBuffer: 128 * 1024 * 1024, windowsHide: true })
+      if (untar.status !== 0) throw new Error('tar extract snapshot failed: ' + String(untar.stderr ?? '').slice(0, 200))
+      const adr = fs.readFileSync(path.join(REPO_ROOT, 'docs', 'adr', '0094-best-of-n-executor.md'), 'utf8')
+      fs.writeFileSync(path.join(dir, 'TASK.md'), adr, 'utf8')
+    },
+    async verify(dir) {
+      const hiddenSource = path.join(REPO_ROOT, 'tests', 'best-of-n.test.js')
+      const hiddenTarget = path.join(dir, 'tests', 'best-of-n.test.js')
+      fs.mkdirSync(path.dirname(hiddenTarget), { recursive: true })
+      fs.copyFileSync(hiddenSource, hiddenTarget)
+      const childEnv = { ...process.env }; delete childEnv.NODE_TEST_CONTEXT
+      const r = spawnSync(process.execPath, ['--test', 'tests/best-of-n.test.js'], { cwd: dir, encoding: 'utf8', timeout: 180000, windowsHide: true, env: childEnv })
+      if (r.status === 0) return { pass: true, failures: [] }
+      const raw = ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).split(/\r?\n/)
+      const failures = []
+      for (let i = 0; i < raw.length && failures.length < 14; i++) {
+        const line = raw[i].trim(); if (!line) continue
+        if (/✖|AssertionError|Error:|not ok|Cannot find|ERR_/.test(line)) {
+          failures.push(line.slice(0, 300))
+          if (/AssertionError/.test(line)) for (let j = i + 1; j < Math.min(raw.length, i + 8) && failures.length < 14; j++) { const n = raw[j].trim(); if (n && !/^at /.test(n)) failures.push(n.slice(0, 200)) }
+        }
+      }
+      if (!failures.length) failures.push('hidden test command failed with exit ' + r.status + ': ' + ((r.stderr || r.stdout || '').trim().slice(-240)))
+      return { pass: false, failures }
+    },
+  }
 ]

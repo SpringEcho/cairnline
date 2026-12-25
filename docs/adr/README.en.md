@@ -105,3 +105,4 @@ This directory records the finalized architecture decisions for Cairnline. See [
 | [0094](0094-best-of-n-executor.md) | Best-of-N executor (isolated candidate worktrees / verifier selection / budget caps; wired into MissionDriver and AutoPilotRunner) (Chinese only) | Accepted |
 | [0095](0095-orchestration-ab-pilot.md) | Same-budget orchestration A/B pilot (single-pass vs verifier-retry vs best-of-N; real provider; all 3 synthetic tasks saturated p=1) (Chinese only) | Accepted |
 | [0096](0096-sensitive-file-guard-hardening.md) | Sensitive-file guard hardening (.envrc/.yarnrc.yml, cloud CLI/SSO caches, browser credential stores, keychain) (Chinese only) | Accepted |
+| [0097](0097-repo-bestofn-verifier-retry-ab.md) | Real repo-level p<1 task repo-bestofn same-budget A/B (single-pass 0/2, verifier-retry 2/2, best-of-N 0/2) (Chinese only) | Accepted |
