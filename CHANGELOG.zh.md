@@ -213,6 +213,8 @@
 
 - **Shell SSRF 加固追加（DB/容器 CLI）**：NETWORK_CLIENT_RE 新增 redis-cli/psql/mysql/mariadb/mongosh/mongo/sqlcmd/clickhouse-client/etcdctl/kubectl/helm/docker/podman/nerdctl/crictl/ctr/grpcurl/openssl s_client；修复 redis-cli/psql/mysql 等访问 loopback/private 被 allow；公网连接与 docker ps/kubectl version 仍 allow；shell-ssrf 测试 10/10；全量 node --test **389/389 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **Shell SSRF 加固追加（git 网络操作）**：NETWORK_CLIENT_RE 新增 git clone/fetch/pull/push/ls-remote/submodule；OBFUSCATED_HOST_RE 前缀加入 `/`；修复 git://127.0.0.1、ssh://2130706433、git://10.0.0.5、ssh://[::1] 等曾被 allow；公网 clone/普通 git 命令仍 allow；shell-ssrf 测试 11/11；全量 node --test **390/390 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

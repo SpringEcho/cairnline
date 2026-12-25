@@ -83,7 +83,7 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 
 ## 测试
 
-- `tests/shell-ssrf-guard.test.js`（10 tests：URL、IPv4/IPv6 混淆、DNS、启发式、编码载荷、编码 PowerShell/解码→解释器、插件接线）
+- `tests/shell-ssrf-guard.test.js`（11 tests：URL、IPv4/IPv6 混淆、DNS、启发式、编码载荷、编码 PowerShell/解码→解释器、插件接线）
 - `tests/sensitive-file-guard.test.js`（4 tests）
 - `tests/sensitive-file-guard-hardening.test.js`（22 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
 - 相关 ADR：[0091](adr/0091-shell-network-ssrf-guard.md)、[0092](adr/0092-sensitive-file-guard.md)、[0096](adr/0096-sensitive-file-guard-hardening.md)

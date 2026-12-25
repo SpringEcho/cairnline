@@ -81,3 +81,9 @@
 - NETWORK_CLIENT_RE 新增 redis-cli、psql、mysql、mariadb、mongosh/mongo、sqlcmd、clickhouse-client、etcdctl、kubectl、helm、docker、podman、nerdctl、crictl、ctr、grpcurl、openssl s_client。
 - 修复 `redis-cli -h 127.0.0.1 -p 6379`、`psql -h 127.0.0.1 -U postgres`、`mysql -h 127.0.0.1 -u root`、`redis-cli -h 2130706433 -p 6379` 等对 loopback/private 服务的访问被 allow；公网 `redis-cli -h example.com`、`docker ps`、`kubectl version` 等仍 allow。
 - 测试：新增 DB/容器 CLI 用例（9 deny + 5 allow）；shell-ssrf 测试 10/10。
+
+## 追加 7：git 网络操作（clone/fetch/pull/push/ls-remote/submodule）与 OBFUSCATED 前缀 `/`（2026-12-26）
+
+- NETWORK_CLIENT_RE 新增 `\bgit\b[^\n]*\b(?:clone|fetch|pull|push|ls-remote|submodule)\b`；OBFUSCATED_HOST_RE 前缀分隔符加入 `/`，使 ssh://2130706433/repo 等 schema 后整数主机也能提取。
+- 修复 `git clone git://127.0.0.1/repo`、`git clone ssh://2130706433/repo`、`git fetch git://10.0.0.5/repo`、`git ls-remote ssh://[::1]/repo`、`git pull ssh://127.0.0.1/repo` 等曾被 allow；公网 `git clone https://example.com/repo.git`、`git status --short`、`git log --grep=127.0.0.1`、`git commit -m "fix 10.0.0.5 docs"` 仍 allow。
+- 测试：新增 git 网络操作用例（5 deny + 4 allow）；shell-ssrf 测试 11/11。

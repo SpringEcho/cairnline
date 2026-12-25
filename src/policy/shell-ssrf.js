@@ -13,7 +13,7 @@ export const SHELL_TOOL_NAMES = new Set([
 ])
 
 // Client keywords that indicate the command is trying to talk to the network.
-const NETWORK_CLIENT_RE = /(?:\bcurl(?:\.exe)?\b|\bwget(?:\.exe)?\b|\bInvoke-WebRequest\b|\bInvoke-RestMethod\b|\biwr\b|\birm\b|\bStart-BitsTransfer\b|\bWebClient\b|\bHttpClient\b|\bWebRequest\b|\bTcpClient\b|\bUdpClient\b|\bTest-NetConnection\b|\bTest-Connection\b|\bResolve-DnsName\b|\bnslookup\b|\bdig\b|\bnc\b|\bncat\b|\bnetcat\b|\bsocat\b|\btelnet\b|\bssh\b|\bscp\b|\bsftp\b|\bftp\b|\bping\b|\bpython[0-9.]*\b[^\n]*\b(?:urllib|requests|http\.client|httpx|socket)\b|\bnode\b[^\n]*\bfetch\b|\b(?:https?|net|tls)\.request\b|\bfetch\s*\(|\b(?:redis-cli|psql|mysql|mariadb|mongosh|mongo|sqlcmd|clickhouse-client|etcdctl|kubectl|helm|docker|podman|nerdctl|crictl|ctr|grpcurl)\b|\bopenssl\s+s_client\b)/i
+const NETWORK_CLIENT_RE = /(?:\bcurl(?:\.exe)?\b|\bwget(?:\.exe)?\b|\bInvoke-WebRequest\b|\bInvoke-RestMethod\b|\biwr\b|\birm\b|\bStart-BitsTransfer\b|\bWebClient\b|\bHttpClient\b|\bWebRequest\b|\bTcpClient\b|\bUdpClient\b|\bTest-NetConnection\b|\bTest-Connection\b|\bResolve-DnsName\b|\bnslookup\b|\bdig\b|\bnc\b|\bncat\b|\bnetcat\b|\bsocat\b|\btelnet\b|\bssh\b|\bscp\b|\bsftp\b|\bftp\b|\bping\b|\bpython[0-9.]*\b[^\n]*\b(?:urllib|requests|http\.client|httpx|socket)\b|\bnode\b[^\n]*\bfetch\b|\b(?:https?|net|tls)\.request\b|\bfetch\s*\(|\b(?:redis-cli|psql|mysql|mariadb|mongosh|mongo|sqlcmd|clickhouse-client|etcdctl|kubectl|helm|docker|podman|nerdctl|crictl|ctr|grpcurl)\b|\bopenssl\s+s_client\b|\bgit\b[^\n]*\b(?:clone|fetch|pull|push|ls-remote|submodule)\b)/i
 
 // Literal loopback/private/link-local/metadata hosts that should never be a
 // network-client target. Hostnames are matched case-insensitively.
@@ -24,7 +24,7 @@ const PROTOCOL_RELATIVE_RE = /(?:^|[\s'"`(=])(\/\/(?:\[[0-9a-f:.]+\]|[A-Za-z0-9.
 const PRIVATE_HOST_PORT_RE = /\b(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|169\.254\.169\.254|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}):\d+\b/gi
 // Scheme-less targets understood by curl/wget (decimal/hex/octal/short IPv4,
 // bracketed IPv6); only consulted when a network client keyword is present.
-const OBFUSCATED_HOST_RE = /(?:^|[\s'"`(=,;|&<>])((?:(?:0x[0-9a-f]{1,8}|\d{1,4})(?:\.(?:0x[0-9a-f]{1,8}|\d{1,4})){1,3}|\d{8,10}|0x[0-9a-f]{6,8}|(?:0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}|\[[0-9a-f:.]+(?:%25[0-9a-z]+|%[0-9a-z]+)?\]|(?:fe80:[0-9a-f:]+|f[cd][0-9a-f]{2}:[0-9a-f:]+|::ffff:[0-9a-f:.]+|::1))(?::\d{1,5})?(?:\/[^\s'"`<>|;)]*)?)/gi
+const OBFUSCATED_HOST_RE = /(?:^|[\s'"`(=,;|&<>/])((?:(?:0x[0-9a-f]{1,8}|\d{1,4})(?:\.(?:0x[0-9a-f]{1,8}|\d{1,4})){1,3}|\d{8,10}|0x[0-9a-f]{6,8}|(?:0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}|\[[0-9a-f:.]+(?:%25[0-9a-z]+|%[0-9a-z]+)?\]|(?:fe80:[0-9a-f:]+|f[cd][0-9a-f]{2}:[0-9a-f:]+|::ffff:[0-9a-f:.]+|::1))(?::\d{1,5})?(?:\/[^\s'"`<>|;)]*)?)/gi
 // Decoding an encoded payload in the same shell command as a network client
 // can hide a loopback/metadata URL from static URL extraction (e.g.
 // `echo <base64> | base64 -d | curl -K -`). Deny the combination defensively.
