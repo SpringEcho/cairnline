@@ -253,6 +253,8 @@
 
 - **Guard addendum (bare environ alias)**: ENV_READ_RES/ENV_DUMP_RE support environ[NAME]/environ.get(secret)/environ.copy()/dict(environ) after from os import environ; NODE_ENV not flagged; guard tests 39/39; full suite 406/406 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (Python import aliases)**: addEnvReads dynamically detects from os import environ as X and import os as Y, covering aliased secret reads and whole-env dumps; NODE_ENV/getcwd not flagged; guard tests 40/40; full suite 407/407 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

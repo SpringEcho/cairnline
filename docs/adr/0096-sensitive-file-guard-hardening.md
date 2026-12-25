@@ -246,3 +246,10 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`python -c "from os import environ; print(environ['OPENAI_API_KEY'])"`、`environ.get('DEEPSEEK_API_KEY')`、`dict(environ)`、`environ.copy()`、`environ.items()` 此前返回 allow（规则只匹配 `os.environ`）。
 - 修复：ENV_READ_RES 新增裸 `environ.get('NAME')` 与 `environ['NAME']`（负向后顾排除 `[\w.]` 前缀）；ENV_DUMP_RE 新增 `(?<![\w.])environ\s*(?=[),}])` 与 `environ.copy/items/keys/values(`；非秘密 `environ.get('NODE_ENV')` 仍 allow，`from os import environ` 本身不误报。
 - 测试：新增用例（5 deny + 1 allow）；守卫测试 39/39（hardening 35/35 + 原 4/4）。
+
+## 追加 38：Python import 别名（environ as X / os as Y）（2026-12-26）
+
+- 绕过面：`from os import environ as env; env['OPENAI_API_KEY']`、`e.get('GITHUB_TOKEN')`、`dict(e)`、`e.copy()`、`import os as o; o.environ['DEEPSEEK_API_KEY']`、`dict(o.environ)`、`o.environ.items()` 此前 allow。
+- 修复：addEnvReads 动态提取 `from os import environ as ALIAS` 与 `import os as ALIAS`，按别名扫描定向读取（ALIAS['NAME'] / ALIAS.get('NAME')、ALIAS.environ[...] / ALIAS.environ.get(...)）与整体导出（dict/e.copy/items、o.environ 裸对象）；按 isSecretEnvName 过滤。
+- 非秘密 `e.get('NODE_ENV')`、`o.environ.get('NODE_ENV')`、`o.getcwd()` 不误报。
+- 测试：新增用例（8 deny + 3 allow）；守卫测试 40/40（hardening 36/36 + 原 4/4）。

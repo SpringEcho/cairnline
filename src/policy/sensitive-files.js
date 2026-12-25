@@ -208,6 +208,29 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
         const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
       }
     }
+    const noteVar = (name) => { if (!isSecretEnvName(name)) return; const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) } }
+    const noteDump = () => { if (!seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) } }
+    const escapeRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const scanOsEnvironAlias = (alias) => {
+      const id = escapeRe(alias)
+      const base = `(?<![\\w.])${id}\\.environ`
+      for (const source of [`${base}\\.get\\s*\\(\\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]`, `${base}\\[\\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\\s*\\]`]) {
+        for (const m of s.matchAll(new RegExp(source, 'g'))) noteVar(m[1])
+      }
+      if (new RegExp(`${base}\\b(?!\\s*(?:\\.|\\[))`).test(s) || new RegExp(`${base}\\s*\\.\\s*(?:copy|items|keys|values)\\s*\\(`).test(s)) noteDump()
+    }
+    const scanImportedEnvironAlias = (alias) => {
+      const id = escapeRe(alias)
+      for (const source of [`${id}\\.get\\s*\\(\\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]`, `${id}\\[\\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\\s*\\]`]) {
+        for (const m of s.matchAll(new RegExp(source, 'g'))) noteVar(m[1])
+      }
+      const base = `(?<![\\w.])${id}`
+      if (new RegExp(`${base}\\s*(?=[),}])`).test(s) || new RegExp(`${base}\\s*\\.\\s*(?:copy|items|keys|values)\\s*\\(`).test(s)) noteDump()
+    }
+    // Python import aliases: `from os import environ as env; env['SECRET']`
+    // and `import os as o; o.environ.get('SECRET')` / dict(o.environ).
+    for (const m of s.matchAll(/\bfrom\s+os\s+import\s+environ\s+as\s+([A-Za-z_][A-Za-z0-9_]*)/g)) scanImportedEnvironAlias(m[1])
+    for (const m of s.matchAll(/\bimport\s+os\s+as\s+([A-Za-z_][A-Za-z0-9_]*)/g)) scanOsEnvironAlias(m[1])
   }
   const addEnvDumpText = (text) => {
     const s = String(text ?? '')

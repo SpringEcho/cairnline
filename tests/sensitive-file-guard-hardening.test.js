@@ -434,3 +434,19 @@ test('bare environ alias (from os import environ) secret reads and dumps require
   const allowed = findSensitiveFileAccess('bash', { command: "python -c \"from os import environ; print(environ.get('NODE_ENV'))\"" }); assert.equal(allowed.length, 0)
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[0] }, callId: 'environ1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('Python import aliases for os/environ secret reads and dumps require approval', async () => {
+  const denied = [
+    "python -c \"from os import environ as env; print(env['OPENAI_API_KEY'])\"",
+    "python -c \"from os import environ as e; print(e.get('GITHUB_TOKEN'))\"",
+    "python -c \"from os import environ as e; print(dict(e))\"",
+    "python -c \"from os import environ as e; print(e.copy())\"",
+    "python -c \"import os as o; print(o.environ['DEEPSEEK_API_KEY'])\"",
+    "python -c \"import os as o; print(o.environ.get('AWS_SECRET_ACCESS_KEY'))\"",
+    "python -c \"import os as o; print(dict(o.environ))\"",
+    "python -c \"import os as o; print(o.environ.items())\"",
+  ]
+  for (const command of denied) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  for (const command of ["python -c \"from os import environ as e; print(e.get('NODE_ENV'))\"", "python -c \"import os as o; print(o.environ.get('NODE_ENV'))\"", "python -c \"import os as o; print(o.getcwd())\""]) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[0] }, callId: 'alias1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})
