@@ -149,79 +149,81 @@
 
 - **策略参考页面（docs/policy.md/.zh.md）**：新增运维策略参考（PolicyEngine 判定顺序、builtin:ssrf/ssrf-shell/sensitive-file 规则与类别、默认配置键、审计/审批边界、测试清单）；SECURITY 文档链接该页；m4-gates 将「完整政策页面/兼容矩阵/安全公告流程收口」标记为 2026-12-26 已收口。
 
-- **敏感文件守卫追加（定向读取秘密环境变量）**：新增 ENV_READ_RES 检测 $env:NAME、${NAME}、%NAME%、process.env.NAME/Bun.env/Deno.env、process.env[...]、os.environ[...]、os.environ.get、os.getenv，按 _ 分词仅当含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE 时命中 environment-variables 审批（KEYBOARD_LAYOUT、PATH、HOME、USERNAME、NODE_ENV 不误报）；守卫测试 13/13；全量 node --test **369/369 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **敏感文件守卫追加（定向读取秘密环境变量）**：新增 ENV_READ_RES 检测 $env:NAME、${NAME}、%NAME%、process.env.NAME/Bun.env/Deno.env、process.env[...]、os.environ[...]、os.environ.get、os.getenv，按 _ 分词仅当含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE 时命中 environment-variables 审批（KEYBOARD_LAYOUT、PATH、HOME、USERNAME、NODE_ENV 不误报）；守卫测试 13/13；全量 node --test **369/369 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **敏感文件守卫追加（helper/委派中的秘密环境变量读取）**：addEnvReads 现覆盖 write/edit/apply_patch 内容与 subagent/send_message/workflow 文本（此前仅 shell）；helper 中 process.env.OPENAI_API_KEY、edit os.environ["API_TOKEN"]、subagent 读取 DEEPSEEK_API_KEY 等均命中 environment-variables 审批；README 提 process.env.NODE_ENV 不误报。守卫测试 14/14；全量 node --test **370/370 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **敏感文件守卫追加（helper/委派中的秘密环境变量读取）**：addEnvReads 现覆盖 write/edit/apply_patch 内容与 subagent/send_message/workflow 文本（此前仅 shell）；helper 中 process.env.OPENAI_API_KEY、edit os.environ["API_TOKEN"]、subagent 读取 DEEPSEEK_API_KEY 等均命中 environment-variables 审批；README 提 process.env.NODE_ENV 不误报。守卫测试 14/14；全量 node --test **370/370 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫插件配置接线测试**：新增 apply/FakeCtx 测试验证 `policy.sensitiveFilesExtraPaths` + `sensitiveFilesMode: deny` 映射到 pre-execute（extra arg 文件 deny、普通源码 allow）；守卫测试 15/15；全量 node --test **371/371 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫插件配置接线测试**：新增 apply/FakeCtx 测试验证 `policy.sensitiveFilesExtraPaths` + `sensitiveFilesMode: deny` 映射到 pre-execute（extra arg 文件 deny、普通源码 allow）；守卫测试 15/15；全量 node --test **371/371 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫 RegExp 状态修复**：`classifySensitivePath` 的 allow / extraPaths RegExp 每次 test 前重置 lastIndex（extraPaths 在 norm/classifyNorm 两次 test 间均重置），修复带 `/g` 正则跨调用结果漂移；新增 stateful regex 测试；守卫测试 16/16；全量 node --test **372/372 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫 RegExp 状态修复**：`classifySensitivePath` 的 allow / extraPaths RegExp 每次 test 前重置 lastIndex（extraPaths 在 norm/classifyNorm 两次 test 间均重置），修复带 `/g` 正则跨调用结果漂移；新增 stateful regex 测试；守卫测试 16/16；全量 node --test **372/372 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（/proc environ）**：classifySensitivePath 新增 SENSITIVE_ENV_FILES（/proc/self/environ、/proc/<pid>/environ → environment-variables；status/cmdline 不命中），SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message；守卫测试 17/17；全量 node --test **373/373 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（/proc environ）**：classifySensitivePath 新增 SENSITIVE_ENV_FILES（/proc/self/environ、/proc/<pid>/environ → environment-variables；status/cmdline 不命中），SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message；守卫测试 17/17；全量 node --test **373/373 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **BestOfNExecutor 修复**：stopOnPass=false 且 concurrency < candidates 时，原实现按批次覆盖 selected，可能选到最后一个批次的低分候选；现改为全部完成后在全部 passing trials 中按 score 全局选优（同分取最早 index），无 pass 才选最佳 fail；全量完成 stopReason=all-candidates。新增回归测试（scores 0.95/0.2/0.7 → 选 index0），best-of-n 测试 6/6；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **BestOfNExecutor 修复**：stopOnPass=false 且 concurrency < candidates 时，原实现按批次覆盖 selected，可能选到最后一个批次的低分候选；现改为全部完成后在全部 passing trials 中按 score 全局选优（同分取最早 index），无 pass 才选最佳 fail；全量完成 stopReason=all-candidates。新增回归测试（scores 0.95/0.2/0.7 → 选 index0），best-of-n 测试 6/6；全量 node --test **374/374 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **BestOfNExecutor 修复（checkpoint/handoff 保留）**：trial 新增并保留 worker 返回的 checkpoint/handoff；MissionDriver.runBestOfN 提交权威 attempt 时优先使用 chosenTrial.checkpoint/handoff，不再只从 output 里找；测试断言选中候选 checkpoint {sessionSeq:2}/handoff {summary:cand-1} 被保留。best-of-n 6/6；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **BestOfNExecutor 修复（checkpoint/handoff 保留）**：trial 新增并保留 worker 返回的 checkpoint/handoff；MissionDriver.runBestOfN 提交权威 attempt 时优先使用 chosenTrial.checkpoint/handoff，不再只从 output 里找；测试断言选中候选 checkpoint {sessionSeq:2}/handoff {summary:cand-1} 被保留。best-of-n 6/6；全量 node --test **374/374 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **BestOfNExecutor 输家分支清理**：新增 `WorktreeManager.deleteBranch`（仅允许 `cairnline/bon-*` 命名空间，拒绝非法名）；BestOfNExecutor 清理输家/worktree 时同步删除分支（cleaned 记录 branchDeleted），赢家分支保留；失败轮全部候选分支清理。测试断言输家分支删除/赢家保留；best-of-n + worktree-merge 10/10；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **BestOfNExecutor 输家分支清理**：新增 `WorktreeManager.deleteBranch`（仅允许 `cairnline/bon-*` 命名空间，拒绝非法名）；BestOfNExecutor 清理输家/worktree 时同步删除分支（cleaned 记录 branchDeleted），赢家分支保留；失败轮全部候选分支清理。测试断言输家分支删除/赢家保留；best-of-n + worktree-merge 10/10；全量 node --test **374/374 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫补充**：ENV_READ_RES 新增 PowerShell `${env:NAME}` 花括号变量读取模式（如 `${env:OPENAI_API_KEY}` 命中 environment-variables 审批，`${env:PATH}` 不误报）；守卫测试 17/17；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫补充**：ENV_READ_RES 新增 PowerShell `${env:NAME}` 花括号变量读取模式（如 `${env:OPENAI_API_KEY}` 命中 environment-variables 审批，`${env:PATH}` 不误报）；守卫测试 17/17；全量 node --test **374/374 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（系统/运行时凭据库）**：新增 system-credential：/etc/shadow、/etc/gshadow、/etc/master.passwd、/etc/ssh/ssh_host_*_key、/run/secrets/*、/var/run/secrets/kubernetes.io/serviceaccount/token；SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message；/etc/passwd 与 *.pub 不误报。守卫测试 18/18；全量 node --test **375/375 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（系统/运行时凭据库）**：新增 system-credential：/etc/shadow、/etc/gshadow、/etc/master.passwd、/etc/ssh/ssh_host_*_key、/run/secrets/*、/var/run/secrets/kubernetes.io/serviceaccount/token；SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message；/etc/passwd 与 *.pub 不误报。守卫测试 18/18；全量 node --test **375/375 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（Windows SAM/SECURITY hives）**：system-credential 新增 windows/system32/config/(sam|security)；SOFTWARE/SYSTEM hive 不误报；SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 node --test **376/376 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（Windows SAM/SECURITY hives）**：system-credential 新增 windows/system32/config/(sam|security)；SOFTWARE/SYSTEM hive 不误报；SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 node --test **376/376 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **MissionDriver.runBestOfN 真实 provider 验收**：stage5 新增 `mission-best-of-n` 臂，对 repo-interval 走真实 DSH headless + DeepSeek chat worker、隐藏测试 evaluator、真实隔离 worktree；1 repeat **pass=true**，2 model calls / 19,599 µCNY / 16,817ms；missionStatus=completed、attempts=1、evaluations=1、pass；权威 attempt checkpoint 保留 `{sessionSeq:1,candidate:0}`；报告 `evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md`。全量 node --test **376/376 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **MissionDriver.runBestOfN 真实 provider 验收**：stage5 新增 `mission-best-of-n` 臂，对 repo-interval 走真实 DSH headless + DeepSeek chat worker、隐藏测试 evaluator、真实隔离 worktree；1 repeat **pass=true**，2 model calls / 19,599 µCNY / 16,817ms；missionStatus=completed、attempts=1、evaluations=1、pass；权威 attempt checkpoint 保留 `{sessionSeq:1,candidate:0}`；报告 `evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md`。全量 node --test **376/376 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **WorktreeManager.remove 路径安全防护**：remove 现只允许严格位于本 manager worktreeDir 内的路径（拒绝 repoDir、worktreeDir 自身、外部目录、../ outside），避免 force fs.rmSync 兜底误删；合法 worktree 仍可删除。新增用例 best-of-n + worktree-merge 11/11；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **WorktreeManager.remove 路径安全防护**：remove 现只允许严格位于本 manager worktreeDir 内的路径（拒绝 repoDir、worktreeDir 自身、外部目录、../ outside），避免 force fs.rmSync 兜底误删；合法 worktree 仍可删除。新增用例 best-of-n + worktree-merge 11/11；全量 node --test **377/377 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫补充（整体环境对象导出）**：ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象（后非 ./[）→ environment-variables 审批；process.env.NODE_ENV / os.environ["NODE_ENV"] 不误报。守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫补充（整体环境对象导出）**：ENV_DUMP_RE 增加 process.env/Bun.env/Deno.env/os.environ 裸对象（后非 ./[）→ environment-variables 审批；process.env.NODE_ENV / os.environ["NODE_ENV"] 不误报。守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
 - **README/ADR 状态同步**：更新 README 中 Best-of-N 条目，移除"真实 provider 同预算 A/B 尚未跑"陈旧表述，补充六合成任务 p=1、两个真实 p<1 仓库任务（repo-bestofn/repo-guard）三臂结果与 MissionDriver.runBestOfN 真实验收；ADR-0094 追加状态更新。
 
-- **守卫补充（/proc/<pid>/cmdline）**：SENSITIVE_ENV_FILES 新增 /proc/<pid>/cmdline（命令行可能含密钥），与 environ 同归 environment-variables；SHELL_TOKEN_RE 同步；/proc/self/status 不误报；守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫补充（/proc/<pid>/cmdline）**：SENSITIVE_ENV_FILES 新增 /proc/<pid>/cmdline（命令行可能含密钥），与 environ 同归 environment-variables；SHELL_TOKEN_RE 同步；/proc/self/status 不误报；守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **BestOfN 预算接线测试**：新增 MissionDriver.runBestOfN 集成用例（candidates:3 + budget.maxCandidates:1 + concurrency:2 → 只启动 1 候选、selected index0、pass、runtime evaluations=1）；best-of-n 测试 7/7；全量 node --test **378/378 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **BestOfN 预算接线测试**：新增 MissionDriver.runBestOfN 集成用例（candidates:3 + budget.maxCandidates:1 + concurrency:2 → 只启动 1 候选、selected index0、pass、runtime evaluations=1）；best-of-n 测试 7/7；全量 node --test **378/378 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **BestOfNExecutor 健壮性修复**：单候选 worktree.create 异常不再让整批 Promise.all reject；捕获为 failed trial（workerError="worktree create failed: ..."，不调用 worker/evaluator），其余候选继续，赢家可正常选中与清理；新增注入失败测试；best-of-n 测试 8/8；全量 node --test **379/379 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **BestOfNExecutor 健壮性修复**：单候选 worktree.create 异常不再让整批 Promise.all reject；捕获为 failed trial（workerError="worktree create failed: ..."，不调用 worker/evaluator），其余候选继续，赢家可正常选中与清理；新增注入失败测试；best-of-n 测试 8/8；全量 node --test **379/379 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（ntds.dit / NTUSER.DAT）**：system-credential 新增 ntds.dit 与 NTUSER.DAT；SHELL_TOKEN_RE 同步；普通 user.dat/docs 不误报；守卫测试 20/20；全量 node --test **380/380 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（ntds.dit / NTUSER.DAT）**：system-credential 新增 ntds.dit 与 NTUSER.DAT；SHELL_TOKEN_RE 同步；普通 user.dat/docs 不误报；守卫测试 20/20；全量 node --test **380/380 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **敏感文件守卫修复（alternate shell payload keys）**：shell 分支改为复用 `shellCommandFromArgs`（与 SSRF 守卫一致），覆盖 `code`/`input`/`script`/数组 `command`，修复 `{code:"cat .env"}`、`{command:["bash","-c","cat .env"]}` 等绕过；新增用例守卫+SSRF 共 29/29；全量 node --test **381/381 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **敏感文件守卫修复（alternate shell payload keys）**：shell 分支改为复用 `shellCommandFromArgs`（与 SSRF 守卫一致），覆盖 `code`/`input`/`script`/数组 `command`，修复 `{code:"cat .env"}`、`{command:["bash","-c","cat .env"]}` 等绕过；新增用例守卫+SSRF 共 29/29；全量 node --test **381/381 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（helper/委派整体环境对象）**：代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 文本中裸 process.env/os.environ 对象读取 → environment-variables 审批；README/docs 提及 process.env 不误报；守卫测试 22/22；全量 node --test **382/382 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（helper/委派整体环境对象）**：代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 文本中裸 process.env/os.environ 对象读取 → environment-variables 审批；README/docs 提及 process.env 不误报；守卫测试 22/22；全量 node --test **382/382 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫补充（helper/委派完整 ENV_DUMP_RE）**：addEnvDumpText 用完整 ENV_DUMP_RE 扫描代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 文本（printenv/Get-ChildItem Env:/裸 env/set 等也命中）；README 提及 printenv 不误报；守卫测试 22/22；全量 node --test **382/382 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫补充（helper/委派完整 ENV_DUMP_RE）**：addEnvDumpText 用完整 ENV_DUMP_RE 扫描代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 文本（printenv/Get-ChildItem Env:/裸 env/set 等也命中）；README 提及 printenv 不误报；守卫测试 22/22；全量 node --test **382/382 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Shell SSRF 加固追加（无 scheme 混淆主机）**：新增 OBFUSCATED_HOST_RE，网络客户端命令中提取十进制/十六进制/八进制/短 IPv4、纯数字、0x 整型、方括号 IPv6（可带 port/path）并交给 checkUrl；修复 `curl 2130706433:8080/x`、`curl 0x7f000001:8080/x`、`curl 0177.0.0.1:8080/x`、`curl 127.1:8080/x`、`wget 2130706433`、`curl 2852039166` 等绕过；公网 IP/域名/version 命令仍 allow。shell-ssrf 测试 9/9；全量 node --test **383/383 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Shell SSRF 加固追加（无 scheme 混淆主机）**：新增 OBFUSCATED_HOST_RE，网络客户端命令中提取十进制/十六进制/八进制/短 IPv4、纯数字、0x 整型、方括号 IPv6（可带 port/path）并交给 checkUrl；修复 `curl 2130706433:8080/x`、`curl 0x7f000001:8080/x`、`curl 0177.0.0.1:8080/x`、`curl 127.1:8080/x`、`wget 2130706433`、`curl 2852039166` 等绕过；公网 IP/域名/version 命令仍 allow。shell-ssrf 测试 9/9；全量 node --test **383/383 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Shell SSRF 补充（短整数/hex 主机 + 端口）**：OBFUSCATED_HOST_RE 新增 (0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}，覆盖 curl 0:8080、127:8080、0x7f:8080 等；`curl --max-time 10 https://example.com` 不误报；shell-ssrf 测试 9/9；全量 node --test **383/383 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Shell SSRF 补充（短整数/hex 主机 + 端口）**：OBFUSCATED_HOST_RE 新增 (0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}，覆盖 curl 0:8080、127:8080、0x7f:8080 等；`curl --max-time 10 https://example.com` 不误报；shell-ssrf 测试 9/9；全量 node --test **383/383 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
 - **文档计数同步**：docs/STRONGER（中英）验证快照 367→**383 tests**；docs/policy.md hardening 测试数 8→**18**（policy.zh 已为 18）。
 
-- **守卫追加（本地容器运行时 socket）**：新增 local-service-socket（/var/run/docker.sock、/run/docker.sock、/run/containerd/containerd.sock、/var/run/podman/podman.sock、/run/crio/crio.sock），SHELL_TOKEN_RE 同步；普通 /run/app.sock 不误报；守卫测试 23/23；全量 node --test **384/384 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（本地容器运行时 socket）**：新增 local-service-socket（/var/run/docker.sock、/run/docker.sock、/run/containerd/containerd.sock、/var/run/podman/podman.sock、/run/crio/crio.sock），SHELL_TOKEN_RE 同步；普通 /run/app.sock 不误报；守卫测试 23/23；全量 node --test **384/384 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Shell SSRF 补充（无 scheme IPv6 与短数值误报控制）**：OBFUSCATED_HOST_RE 新增 `[::1%25eth0]`、`fe80::1`、`fc00::1`、`fd00:ec2::254`、`::ffff:127.0.0.1` 等裸 IPv6；对 `HH:MM` 样式短数值跳过避免 `curl --retry-delay 10:30` 误报（保留 0:8080/127:8080/0x7f:8080 与 decimal 2130706433:80 拦截）；shell-ssrf 测试 9/9；全量 node --test **384/384 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Shell SSRF 补充（无 scheme IPv6 与短数值误报控制）**：OBFUSCATED_HOST_RE 新增 `[::1%25eth0]`、`fe80::1`、`fc00::1`、`fd00:ec2::254`、`::ffff:127.0.0.1` 等裸 IPv6；对 `HH:MM` 样式短数值跳过避免 `curl --retry-delay 10:30` 误报（保留 0:8080/127:8080/0x7f:8080 与 decimal 2130706433:80 拦截）；shell-ssrf 测试 9/9；全量 node --test **384/384 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **deleteBranch 命名空间测试**：新增用例验证 main/cairnline/wt-other/cairnline/bon-../x/cairnline/bon- 均被拒绝且分支保留，合法 cairnline/bon-candidate 可删除；worktree-merge 6/6；全量 node --test **385/385 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **deleteBranch 命名空间测试**：新增用例验证 main/cairnline/wt-other/cairnline/bon-../x/cairnline/bon- 均被拒绝且分支保留，合法 cairnline/bon-candidate 可删除；worktree-merge 6/6；全量 node --test **385/385 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫修复（curl/wget helper + @file）**：ACCESS_HINT_RE 覆盖 curl/wget/fetch 等；SHELL_TOKEN_RE 支持 `@` 前缀并剥离 `@path` 后分类；`curl --data-binary @.env ...`、`curl --unix-socket /var/run/docker.sock ...` 写入 helper 脚本时命中 dotenv/local-service-socket；守卫测试 24/24；全量 node --test **386/386 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫修复（curl/wget helper + @file）**：ACCESS_HINT_RE 覆盖 curl/wget/fetch 等；SHELL_TOKEN_RE 支持 `@` 前缀并剥离 `@path` 后分类；`curl --data-binary @.env ...`、`curl --unix-socket /var/run/docker.sock ...` 写入 helper 脚本时命中 dotenv/local-service-socket；守卫测试 24/24；全量 node --test **386/386 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（.curlrc/.wgetrc）**：新增 cli-credentials（.curlrc/.wgetrc），SHELL_TOKEN_RE 同步；curl/wget --config 与 cat ~/.curlrc 命中；守卫测试 25/25；全量 node --test **387/387 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（.curlrc/.wgetrc）**：新增 cli-credentials（.curlrc/.wgetrc），SHELL_TOKEN_RE 同步；curl/wget --config 与 cat ~/.curlrc 命中；守卫测试 25/25；全量 node --test **387/387 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（shell 历史）**：新增 shell-history（.bash_history/.zsh_history/.python_history/ConsoleHost_history.txt），SHELL_TOKEN_RE 同步；守卫测试 26/26；全量 node --test **388/388 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（shell 历史）**：新增 shell-history（.bash_history/.zsh_history/.python_history/ConsoleHost_history.txt），SHELL_TOKEN_RE 同步；守卫测试 26/26；全量 node --test **388/388 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Shell SSRF 加固追加（DB/容器 CLI）**：NETWORK_CLIENT_RE 新增 redis-cli/psql/mysql/mariadb/mongosh/mongo/sqlcmd/clickhouse-client/etcdctl/kubectl/helm/docker/podman/nerdctl/crictl/ctr/grpcurl/openssl s_client；修复 redis-cli/psql/mysql 等访问 loopback/private 被 allow；公网连接与 docker ps/kubectl version 仍 allow；shell-ssrf 测试 10/10；全量 node --test **389/389 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Shell SSRF 加固追加（DB/容器 CLI）**：NETWORK_CLIENT_RE 新增 redis-cli/psql/mysql/mariadb/mongosh/mongo/sqlcmd/clickhouse-client/etcdctl/kubectl/helm/docker/podman/nerdctl/crictl/ctr/grpcurl/openssl s_client；修复 redis-cli/psql/mysql 等访问 loopback/private 被 allow；公网连接与 docker ps/kubectl version 仍 allow；shell-ssrf 测试 10/10；全量 node --test **389/389 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Shell SSRF 加固追加（git 网络操作）**：NETWORK_CLIENT_RE 新增 git clone/fetch/pull/push/ls-remote/submodule；OBFUSCATED_HOST_RE 前缀加入 `/`；修复 git://127.0.0.1、ssh://2130706433、git://10.0.0.5、ssh://[::1] 等曾被 allow；公网 clone/普通 git 命令仍 allow；shell-ssrf 测试 11/11；全量 node --test **390/390 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Shell SSRF 加固追加（git 网络操作）**：NETWORK_CLIENT_RE 新增 git clone/fetch/pull/push/ls-remote/submodule；OBFUSCATED_HOST_RE 前缀加入 `/`；修复 git://127.0.0.1、ssh://2130706433、git://10.0.0.5、ssh://[::1] 等曾被 allow；公网 clone/普通 git 命令仍 allow；shell-ssrf 测试 11/11；全量 node --test **390/390 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Shell SSRF 补充（userinfo 后混淆主机）**：OBFUSCATED_HOST_RE 前缀加入 `@`，覆盖 `git clone ssh://user@2130706433/repo`、`ssh://user@[::1]/repo`、`curl ssh://user@2130706433/repo`；公网 user@example.com 仍 allow；shell-ssrf 11/11；全量 node --test **390/390 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Shell SSRF 补充（userinfo 后混淆主机）**：OBFUSCATED_HOST_RE 前缀加入 `@`，覆盖 `git clone ssh://user@2130706433/repo`、`ssh://user@[::1]/repo`、`curl ssh://user@2130706433/repo`；公网 user@example.com 仍 allow；shell-ssrf 11/11；全量 node --test **390/390 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Shell SSRF 加固追加（curl --resolve/--connect-to）**：OBFUSCATED_HOST_RE 前缀加入 `:` 并防止短 host:port 吞噬 `:0x...`；修复 `curl --resolve example.com:80:2130706433 ...`、`curl --resolve example.com:80:0x7f000001 ...`、`curl --connect-to example.com:80:2130706433:8080 ...` 曾被 allow；公网 resolve 与 --retry-delay 仍 allow；shell-ssrf 测试 12/12；全量 node --test **391/391 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Shell SSRF 加固追加（curl --resolve/--connect-to）**：OBFUSCATED_HOST_RE 前缀加入 `:` 并防止短 host:port 吞噬 `:0x...`；修复 `curl --resolve example.com:80:2130706433 ...`、`curl --resolve example.com:80:0x7f000001 ...`、`curl --connect-to example.com:80:2130706433:8080 ...` 曾被 allow；公网 resolve 与 --retry-delay 仍 allow；shell-ssrf 测试 12/12；全量 node --test **391/391 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **守卫追加（Kubernetes 管理配置）**：cloud-credentials 新增 /etc/kubernetes/(admin|controller-manager|scheduler|kubelet).conf；SHELL_TOKEN_RE 同步；守卫测试 27/27；全量 node --test **392/392 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **守卫追加（Kubernetes 管理配置）**：cloud-credentials 新增 /etc/kubernetes/(admin|controller-manager|scheduler|kubelet).conf；SHELL_TOKEN_RE 同步；守卫测试 27/27；全量 node --test **392/392 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
-- **Nightly 调度接线（M4 门禁）**：`.github/workflows/m4-benchmark.yml` 新增 `schedule` cron `17 18 * * *` UTC 并保留 `workflow_dispatch`；新增 `Check DEEPSEEK_API_KEY secret` 预检（`steps.secret.outputs.has_key`），无 secret 时 install/provision/stage-1..4/聚合/门禁全部跳过并 notice、整轮绿色；有 secret 时同一流水线执行真实 stage-1..4 并写 trend.json。真实 nightly 结果仍待配置 secret；全量 node --test **392/392 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+- **Nightly 调度接线（M4 门禁）**：`.github/workflows/m4-benchmark.yml` 新增 `schedule` cron `17 18 * * *` UTC 并保留 `workflow_dispatch`；新增 `Check DEEPSEEK_API_KEY secret` 预检（`steps.secret.outputs.has_key`），无 secret 时 install/provision/stage-1..4/聚合/门禁全部跳过并 notice、整轮绿色；有 secret 时同一流水线执行真实 stage-1..4 并写 trend.json。真实 nightly 结果仍待配置 secret；全量 node --test **392/392 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
+- **M4 workflow 回归测试**：新增 tests/m4-benchmark-workflow.test.js（cron/workflow_dispatch/预检/GITHUB_OUTPUT/所有 stage 条件/if 不直引 secrets/upload always）；workflow_dispatch run 51854441117 无 key 预检 success、stage skipped、job success；全量 node --test **393/393 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
