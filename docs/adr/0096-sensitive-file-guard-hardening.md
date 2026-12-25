@@ -160,3 +160,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - SENSITIVE_EXACT 新增 `.bash_history`、`.zsh_history`、`.python_history`、`ConsoleHost_history.txt`（category `shell-history`）：历史命令可能含 token/密码；普通 `src/history.js`/docs 不误报。
 - SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message 的历史文件访问（`cat ~/.bash_history | grep TOKEN`、PowerShell PSReadLine 历史）。
 - 测试：新增用例；守卫测试 26/26（hardening 22/22 + 原 4/4）。
+
+## 追加 24：/etc/kubernetes admin/controller/kubelet/scheduler 配置防护（2026-12-26）
+
+- SENSITIVE_PATH_SEGMENTS（cloud-credentials）新增 `/etc/kubernetes/(admin|controller-manager|scheduler|kubelet).conf`；`/etc/kubernetes/manifests/*.yaml`、`src/kubeconfig.js`、README 不误报。
+- SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message：`cat /etc/kubernetes/admin.conf`、`Get-Content /etc/kubernetes/kubelet.conf`、`kubectl --kubeconfig=/etc/kubernetes/scheduler.conf get pods` 命中 cloud-credentials 审批。
+- 测试：新增用例；守卫测试 27/27（hardening 23/23 + 原 4/4）。

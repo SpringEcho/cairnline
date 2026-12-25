@@ -321,3 +321,11 @@ test('shell history files are protected as shell-history credentials', async () 
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   const r = await engine.evaluate({ tool: 'read', args: { file_path: '~/.bash_history' }, callId: 'hist1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'shell-history')
 })
+
+test('Kubernetes admin/controller configs under /etc/kubernetes are protected', async () => {
+  for (const p of ['/etc/kubernetes/admin.conf', '/etc/kubernetes/controller-manager.conf', '/etc/kubernetes/scheduler.conf', '/etc/kubernetes/kubelet.conf']) { const c = classifySensitivePath(p); assert.ok(c, p); assert.equal(c.category, 'cloud-credentials', p) }
+  for (const p of ['/etc/kubernetes/manifests/nginx.yaml', 'src/kubeconfig.js', 'README.md']) assert.equal(classifySensitivePath(p), null, p)
+  for (const command of ['cat /etc/kubernetes/admin.conf', 'Get-Content /etc/kubernetes/kubelet.conf', 'kubectl --kubeconfig=/etc/kubernetes/scheduler.conf get pods']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'cloud-credentials', command) }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'read', args: { file_path: '/etc/kubernetes/admin.conf' }, callId: 'kube1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'cloud-credentials')
+})
