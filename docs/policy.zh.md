@@ -85,7 +85,7 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 
 - `tests/shell-ssrf-guard.test.js`（12 tests：URL、IPv4/IPv6 混淆、DNS、启发式、编码载荷、编码 PowerShell/解码→解释器、插件接线）
 - `tests/sensitive-file-guard.test.js`（4 tests）
-- `tests/sensitive-file-guard-hardening.test.js`（37 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
+- `tests/sensitive-file-guard-hardening.test.js`（38 tests：扩展凭据位置、extraPaths、OS 凭据库、ADS、环境导出、策略引擎模式）
 - 相关 ADR：[0091](adr/0091-shell-network-ssrf-guard.md)、[0092](adr/0092-sensitive-file-guard.md)、[0096](adr/0096-sensitive-file-guard-hardening.md)
 
 ## 加固覆盖摘要（截至 2026-12-26，ADR-0091/0096 追加）
@@ -95,4 +95,4 @@ shell 守卫还会检查 shell 文本中的私有 host:port、协议相对 URL�
 - **整体导出**：`printenv`、裸/绝对路径 `env`（含 `-0`/`--null`/`--`/`command env`）、`Get-ChildItem Env:`、`export -p`、`declare -x`、裸 `set`、`process.env`/`Deno.env.toObject()`、`os.environ.copy()/items()/keys()/values()`、`/proc/<pid>/environ|cmdline`。
 - **helper/委派**：写入代码或 subagent/send_message/workflow 文本中的 curl/wget `@file`、tar/zip/unzip/zcat/dd/7za/Expand-Archive、base64/scp/rsync/grep/awk/sed、.NET `ReadAllText/ReadAllBytes`、Ruby `File.read`、Java `Files.read` 等引用秘密文件均进入审批；shell 参数键 `command/code/input/script/数组` 统一提取。
 - **Shell SSRF**：无 scheme 混淆 IPv4/IPv6（十进制/hex/八进制/短形式/zone/userinfo/`--resolve`/`--connect-to`）、数据库/容器/git 网络客户端访问 loopback/private、编码命令检测。
-- 测试：`shell-ssrf-guard` 12 + `sensitive-file-guard` 4 + `sensitive-file-guard-hardening` 37 = 53 条守卫用例（全量 408 tests，check 206 modules）。
+- 测试：`shell-ssrf-guard` 12 + `sensitive-file-guard` 4 + `sensitive-file-guard-hardening` 38 = 54 条守卫用例（全量 409 tests，check 206 modules）。

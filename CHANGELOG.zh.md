@@ -259,6 +259,8 @@
 
 - **Policy 文档加固摘要**：docs/policy.md/.zh.md 新增「加固覆盖摘要（截至 2026-12-26）」：凭据存储 / 环境读取 / 整体导出 / helper 委派 / Shell SSRF 五类覆盖与守卫用例 53 条（shell-ssrf 12 + sensitive 4 + hardening 37）；全量 408 tests，check 206 modules。
 
+- **守卫修复（cmd /c set）**：ENV_DUMP_RE 覆盖 cmd /c|/k set、cmd.exe、带引号与嵌套形式；cmd /c echo hi/dir 不误报；守卫测试 42/42；全量 node --test **409/409 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

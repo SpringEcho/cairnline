@@ -259,6 +259,8 @@
 
 - **Policy docs hardening summary**: docs/policy.md/.zh.md add Hardening coverage summary (as of 2026-12-26): credential stores / env reads / whole-env dumps / helper delegation / Shell SSRF and 53 guard cases (shell-ssrf 12 + sensitive 4 + hardening 37); full suite 408 tests, check 206 modules.
 
+- **Guard fix (cmd /c set)**: ENV_DUMP_RE covers cmd /c|/k set, cmd.exe, quoted and nested forms; cmd /c echo hi/dir not flagged; guard tests 42/42; full suite 409/409 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

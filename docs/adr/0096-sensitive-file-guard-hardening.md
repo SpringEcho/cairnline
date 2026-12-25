@@ -259,3 +259,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`deno eval "console.log(Deno.env.get('OPENAI_API_KEY'))"`、`Deno.env.get('DEEPSEEK_API_KEY')`、`Deno.env.toObject()` 此前返回 allow。
 - 修复：ENV_READ_RES 新增 `\bDeno\.env\.get\s*\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]`（按 isSecretEnvName 过滤）；ENV_DUMP_RE 新增 `\bDeno\.env\s*\.\s*toObject\s*\(`；`Deno.env.get('NODE_ENV')` 仍 allow。
 - 测试：新增用例；守卫测试 41/41（hardening 37/37 + 原 4/4）。
+
+## 追加 40：cmd /c set 环境导出（2026-12-26）
+
+- 绕过面：`cmd /c set`、`cmd.exe /c set`、`cmd /c "set"`、`powershell -Command "cmd /c set"`、`cmd /k set | findstr TOKEN` 此前 allow（旧规则只匹配命令开头的裸 `set`）。
+- 修复：ENV_DUMP_RE 增加 `\bcmd(?:\.exe)?\s+\/[ck]\s+["']?set\b`；`cmd /c echo hi`、`cmd /c dir`、`cmd /c echo set is a command` 不误报。
+- 测试：新增用例（5 deny + 3 allow）；守卫测试 42/42（hardening 38/38 + 原 4/4）。
