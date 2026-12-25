@@ -76,3 +76,9 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 - 问题：`BestOfNExecutor` 只保留 worker 返回的 `output`，`checkpoint`/`handoff` 未写入 trial；`MissionDriver.runBestOfN` 提交权威 attempt 时只能从 `chosenTrial.output?.checkpoint` 取值，导致真实 worker 的 checkpoint/handoff 丢失，影响恢复/handoff 语义。
 - 修复：trial 新增 `checkpoint: result?.checkpoint ?? null` 与 `handoff: result?.handoff ?? null`；`MissionDriver.runBestOfN` 的 submitAttempt 使用 `chosenTrial.checkpoint ?? chosenTrial.output?.checkpoint ?? null` 与 `chosenTrial.handoff ?? chosenTrial.output?.handoff ?? null`。
 - 测试：MissionDriver.runBestOfN 用例的 worker 返回 per-candidate checkpoint/handoff，断言权威 attempt 保留选中候选的 `{sessionSeq:2}` 与 `{summary:'cand-1'}`；best-of-n 测试 6/6。
+
+## 追加：失败候选分支清理（2026-12-26）
+
+- 问题：此前 `BestOfNExecutor` 只移除失败候选 worktree，对应 `cairnline/bon-*` 分支保留，长期运行会累积大量分支。
+- 修复：`WorktreeManager.deleteBranch(branch, {force})` 仅允许删除 `cairnline/bon-*` 命名空间下的候选分支（拒绝 `..` 等非法名字）；`BestOfNExecutor` 清理非选中 worktree 后同步删除其分支，`cleaned[]` 记录 `branch/branchDeleted`。选中且 pass 的赢家分支/worktree 保留；失败轮所有候选（含 selected failure）均清理并删除分支。
+- 测试：best-of-n 测试断言失败候选分支已删除、赢家分支仍存在；best-of-n + worktree-merge 10/10 通过。

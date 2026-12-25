@@ -83,6 +83,18 @@ export class WorktreeManager {
   }
 
   /**
+   * Delete a best-of-N candidate branch after its losing worktree was removed.
+   * Restricted to the cairnline/bon-* namespace so callers cannot delete
+   * arbitrary repository branches through cleanup.
+   */
+  deleteBranch(branch, { force = true } = {}) {
+    const b = String(branch ?? '')
+    if (!/^cairnline\/bon-[A-Za-z0-9._/-]+$/.test(b) || b.includes('..')) return false
+    const r = git(this.repoDir, ['branch', ...(force ? ['-D'] : ['-d']), b], { allowFail: true })
+    return r.status === 0
+  }
+
+  /**
    * Remove stale worker worktrees under worktreeDir (never the primary
    * checkout or the MergeQueue integration worktree), optionally deleting
    * their cairnline/wt-* branches. Active attempt ids are always kept.

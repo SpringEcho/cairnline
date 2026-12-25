@@ -30,7 +30,7 @@ const setupMission = (dir, id, taskId = 'fix') => {
 }
 
 test('BestOfNExecutor: isolated worktrees, early stop on pass, score-based winner, losing worktree cleanup', async (t) => {
-  const { repo } = makeRepo(t); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(tempDir(t), 'wt') })
+  const { repo, git } = makeRepo(t); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(tempDir(t), 'wt') })
   const worker = { id: 'w', run: async (input) => { fs.writeFileSync(path.join(input.cwd, `candidate-${input.candidate.index}.txt`), `candidate ${input.candidate.index}\n`); await new Promise((r) => setTimeout(r, input.candidate.index === 0 ? 30 : 5)); return { output: { text: `candidate-${input.candidate.index}` }, costMicros: 100 } } }
   const evaluator = { id: 'ev', evaluate: ({ candidate }) => candidate.index === 0 ? { verdict: 'fail', reason: 'check failed', evidence: [{ note: 'check.txt mismatch' }], score: 0.2 } : { verdict: 'pass', reason: 'ok', evidence: [{ hash: `h-${candidate.index}` }], score: candidate.index === 1 ? 0.8 : 0.95 } }
   const executor = new BestOfNExecutor()
@@ -42,6 +42,7 @@ test('BestOfNExecutor: isolated worktrees, early stop on pass, score-based winne
   assert.ok(r.selected.worktreePath && fs.existsSync(r.selected.worktreePath), 'winning worktree kept for integration')
   assert.ok(r.selected.branch && r.selected.commit, 'winning candidate committed to a branch')
   assert.ok(fs.existsSync(path.join(r.selected.worktreePath, 'candidate-1.txt')), 'winning worktree contains its own candidate change')
+  const branches = git('branch', '--list', 'cairnline/bon-*'); assert.match(branches, new RegExp(r.selected.branch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))); assert.doesNotMatch(branches, new RegExp(losing.branch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'losing candidate branch deleted')
   assert.equal(r.spentCostMicros, 200)
 })
 

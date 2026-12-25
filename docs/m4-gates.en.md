@@ -164,3 +164,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 30: BestOfNExecutor checkpoint/handoff preservation fix
 
 - BestOfNExecutor trials preserve worker checkpoint/handoff; MissionDriver.runBestOfN submitAttempt prefers chosenTrial.checkpoint/handoff; test asserts selected candidate checkpoint/handoff preserved; best-of-n 6/6; full suite 374/374 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 31: BestOfNExecutor losing branch cleanup
+
+- Added WorktreeManager.deleteBranch (cairnline/bon-* only); BestOfNExecutor deletes losing branches with worktrees, keeps winner branch, cleans all in failed rounds; test asserts loser branch deleted/winner kept; best-of-n + worktree-merge 10/10; full suite 374/374 pass, check 205 modules, eval exit 0.

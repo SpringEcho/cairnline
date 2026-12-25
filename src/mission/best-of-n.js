@@ -142,7 +142,12 @@ export class BestOfNExecutor {
       for (const t of trials) {
         if (!t.worktreePath) continue
         if (selected && selected.verdict === 'pass' && t.index === selected.index) continue
-        try { const ok = worktrees.remove(t.worktreePath); cleaned.push({ index: t.index, removed: ok }) } catch { cleaned.push({ index: t.index, removed: false }) }
+        try {
+          const ok = worktrees.remove(t.worktreePath)
+          let branchDeleted = false
+          if (t.branch && typeof worktrees.deleteBranch === 'function') { try { branchDeleted = worktrees.deleteBranch(t.branch) } catch { branchDeleted = false } }
+          cleaned.push({ index: t.index, removed: ok, branch: t.branch ?? null, branchDeleted })
+        } catch { cleaned.push({ index: t.index, removed: false, branch: t.branch ?? null, branchDeleted: false }) }
       }
     }
     return {

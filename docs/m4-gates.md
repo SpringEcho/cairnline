@@ -167,3 +167,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第三十轮：BestOfNExecutor checkpoint/handoff 保留修复
 
 - BestOfNExecutor trial 保留 worker checkpoint/handoff；MissionDriver.runBestOfN 权威 attempt 提交时优先使用 chosenTrial.checkpoint/handoff；测试断言选中候选 checkpoint/handoff 被保留；best-of-n 6/6；全量 **374/374 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第三十一轮：BestOfNExecutor 输家分支清理
+
+- 新增 WorktreeManager.deleteBranch（仅 cairnline/bon-*）；BestOfNExecutor 清理输家 worktree 时同步删除分支，赢家保留，失败轮全部清理；测试断言输家分支删除/赢家保留；best-of-n + worktree-merge 10/10；全量 **374/374 pass**，check 205 modules，eval exit 0。

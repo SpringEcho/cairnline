@@ -163,6 +163,8 @@
 
 - **BestOfNExecutor 修复（checkpoint/handoff 保留）**：trial 新增并保留 worker 返回的 checkpoint/handoff；MissionDriver.runBestOfN 提交权威 attempt 时优先使用 chosenTrial.checkpoint/handoff，不再只从 output 里找；测试断言选中候选 checkpoint {sessionSeq:2}/handoff {summary:cand-1} 被保留。best-of-n 6/6；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **BestOfNExecutor 输家分支清理**：新增 `WorktreeManager.deleteBranch`（仅允许 `cairnline/bon-*` 命名空间，拒绝非法名）；BestOfNExecutor 清理输家/worktree 时同步删除分支（cleaned 记录 branchDeleted），赢家分支保留；失败轮全部候选分支清理。测试断言输家分支删除/赢家保留；best-of-n + worktree-merge 10/10；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

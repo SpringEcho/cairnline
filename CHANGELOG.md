@@ -163,6 +163,8 @@
 
 - **BestOfNExecutor fix (checkpoint/handoff preservation)**: trials now keep worker-returned checkpoint/handoff; MissionDriver.runBestOfN submitAttempt prefers chosenTrial.checkpoint/handoff rather than only output; test asserts selected candidate checkpoint {sessionSeq:2}/handoff {summary:cand-1} preserved. best-of-n 6/6; full suite 374/374 pass; check 205 JS modules; eval exit 0.
 
+- **BestOfNExecutor losing branch cleanup**: added WorktreeManager.deleteBranch (only cairnline/bon-* namespace, rejects invalid names); BestOfNExecutor deletes losing branches with their worktrees (cleaned records branchDeleted), keeps winner branch, and cleans all candidates in failed rounds. Test asserts loser branch deleted/winner kept; best-of-n + worktree-merge 10/10; full suite 374/374 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
