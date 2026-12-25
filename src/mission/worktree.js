@@ -74,10 +74,16 @@ export class WorktreeManager {
   }
 
   remove(worktreePath, { force = true } = {}) {
+    // Safety: only ever remove paths strictly inside this manager's worktreeDir
+    // (never the primary repo, its parent, or another checkout).
+    const target = path.resolve(String(worktreePath ?? ''))
+    const root = path.resolve(this.worktreeDir)
+    const rootPrefix = root.endsWith(path.sep) ? root : root + path.sep
+    if (!target.startsWith(rootPrefix)) return false
     const r = git(this.repoDir, ['worktree', 'remove', ...(force ? ['--force'] : []), worktreePath], { allowFail: true })
     // Some git versions report success (or refuse a dirty worktree remove) yet
     // leave the directory behind on Linux; always ensure it is gone with --force.
-    if (force && fs.existsSync(worktreePath)) { try { fs.rmSync(worktreePath, { recursive: true, force: true }) } catch { /* best-effort */ } }
+    if (force && fs.existsSync(target)) { try { fs.rmSync(target, { recursive: true, force: true }) } catch { /* best-effort */ } }
     git(this.repoDir, ['worktree', 'prune'], { allowFail: true })
     return r.status === 0 || !fs.existsSync(worktreePath)
   }

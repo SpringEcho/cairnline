@@ -88,3 +88,9 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 - 新增 stage5 `mission-best-of-n` 臂：对 `repo-interval`（真实 DSH headless + DeepSeek chat worker，确定性隐藏测试 evaluator，真实 WorktreeManager 隔离候选）走 `MissionDriver.runBestOfN`（不是直接调 BestOfNExecutor）。
 - 真实运行 1 repeat（canonical `evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md`）：**pass=true**；model calls=2、candidateRuns=2、19,599 µCNY、16,817ms；selected index=0 score=1 verdict=pass（branch cairnline/bon-solve-bon-*/commit 存在）；`missionStatus=completed`、attempts=1、evaluations=1、evaluationVerdict=pass；权威 attempt 的 checkpoint 保留为 `{sessionSeq:1, candidate:0}`（验证 checkpoint 保留修复）。
 - 说明：本验收证明 `MissionDriver.runBestOfN` 与真实 DSH worker/隐藏测试 verifier/隔离 worktree/runtime 权威记录端到端可用；样本 1 repeat，不是统计性 A/B（A/B 见 ADR-0097/0098）。
+
+## 追加：WorktreeManager.remove 路径安全边界（2026-12-26）
+
+- 风险：此前 `remove(worktreePath, {force:true})` 的强制 fs.rmSync 兜底可被传入任意路径（主仓库/父目录/worktreeDir 外）时误删。
+- 修复：`remove` 先将 target 解析为绝对路径并校验必须严格位于本 manager 的 `worktreeDir` 之内（不允许等于 worktreeDir/repoDir 或外部路径），否则直接返回 false；合法 worktree 仍走 git worktree remove + 兜底清理。
+- 测试：新增用例验证 remove(repo)、remove(worktreeDir root)、remove(外部目录)、remove(../outside) 均返回 false 且文件保留；合法 worktree 仍可删除；best-of-n + worktree-merge 11/11 通过。

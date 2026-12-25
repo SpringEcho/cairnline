@@ -173,6 +173,8 @@
 
 - **MissionDriver.runBestOfN real-provider acceptance**: stage5 adds mission-best-of-n arm on repo-interval with real DSH headless + DeepSeek chat worker, hidden-test evaluator, real isolated worktrees; 1 repeat pass=true, 2 model calls / 19,599 micro-CNY / 16,817ms; missionStatus=completed, attempts=1, evaluations=1, pass; authoritative attempt checkpoint preserved {sessionSeq:1,candidate:0}; report evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md. Full suite 376/376 pass; check 205 JS modules; eval exit 0.
 
+- **WorktreeManager.remove path safety**: remove now only accepts paths strictly inside its own worktreeDir (rejects repoDir, worktreeDir root, outside dirs, ../outside), preventing accidental deletion via the force fs.rmSync fallback while legitimate worktrees remain removable. New test, best-of-n + worktree-merge 11/11; full suite 377/377 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

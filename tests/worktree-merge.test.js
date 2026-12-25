@@ -85,3 +85,14 @@ test('MergeQueue reports a conflict cleanly and a resolver can complete the merg
   assert.equal(queue.status().integrated.length, 2); assert.equal(fs.existsSync(path.join(queue.integrationPath, '.git', 'MERGE_HEAD')), false)
   assert.equal(fs.readFileSync(path.join(repo, 'line.txt'), 'utf8'), 'line=base\n')
 })
+
+test('WorktreeManager.remove refuses paths outside its worktreeDir (never wipes primary repo or outside dirs)', (t) => {
+  const repo = initRepo(t, 'wt-guard'); const wtRoot = tmp(t, 'wt-guard-root'); const outside = tmp(t, 'wt-guard-outside'); fs.writeFileSync(path.join(outside, 'keep.txt'), 'keep\n')
+  const manager = new WorktreeManager({ repoDir: repo, worktreeDir: wtRoot })
+  const wt = manager.create({ taskId: 'guard', attemptId: 'att-guard' })
+  assert.equal(manager.remove(repo), false); assert.equal(fs.existsSync(path.join(repo, 'a.txt')), true, 'primary repo untouched')
+  assert.equal(manager.remove(wtRoot), false); assert.equal(fs.existsSync(wtRoot), true, 'worktree root itself untouched')
+  assert.equal(manager.remove(outside), false); assert.equal(fs.existsSync(path.join(outside, 'keep.txt')), true, 'outside dir untouched')
+  assert.equal(manager.remove(path.join(wtRoot, '..', path.basename(outside))), false)
+  assert.equal(manager.remove(wt.path), true); assert.equal(fs.existsSync(wt.path), false, 'legitimate worktree still removable')
+})
