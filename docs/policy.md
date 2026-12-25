@@ -82,5 +82,5 @@ Additional behavior:
 
 - `tests/shell-ssrf-guard.test.js` (9 tests: URLs, IPv4/IPv6 obfuscation, DNS, heuristics, encoded payloads, encoded PowerShell/decoder-to-shell, plugin wiring)
 - `tests/sensitive-file-guard.test.js` (4 tests)
-- `tests/sensitive-file-guard-hardening.test.js` (8 tests: extended stores, extraPaths, OS credential stores, ADS, environment dumps, policy engine modes)
+- `tests/sensitive-file-guard-hardening.test.js` (18 tests: extended stores, extraPaths, OS credential stores, ADS, environment dumps, policy engine modes)
 - Related ADRs: [0091](adr/0091-shell-network-ssrf-guard.md), [0092](adr/0092-sensitive-file-guard.md), [0096](adr/0096-sensitive-file-guard-hardening.md)

@@ -235,3 +235,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第四十七轮：短整数/hex 主机 + 端口 SSRF
 
 - OBFUSCATED_HOST_RE 新增短整数/hex host:port 形式；shell-ssrf 测试 9/9；全量 **383/383 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第四十八轮：文档计数同步
+
+- STRONGER（中英）367→383 tests；policy.md hardening 测试数 8→18；全量 **383/383 pass**，check 205 modules，eval exit 0。

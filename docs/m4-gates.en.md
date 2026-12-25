@@ -232,3 +232,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 47: short integer/hex host + port SSRF
 
 - OBFUSCATED_HOST_RE adds short integer/hex host:port forms; shell-ssrf tests 9/9; full suite 383/383 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 48: doc count sync
+
+- STRONGER (zh/en) 367→383 tests; policy.md hardening count 8→18; full suite 383/383 pass, check 205 modules, eval exit 0.

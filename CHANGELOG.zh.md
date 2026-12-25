@@ -197,6 +197,8 @@
 
 - **Shell SSRF 补充（短整数/hex 主机 + 端口）**：OBFUSCATED_HOST_RE 新增 (0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}，覆盖 curl 0:8080、127:8080、0x7f:8080 等；`curl --max-time 10 https://example.com` 不误报；shell-ssrf 测试 9/9；全量 node --test **383/383 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **文档计数同步**：docs/STRONGER（中英）验证快照 367→**383 tests**；docs/policy.md hardening 测试数 8→**18**（policy.zh 已为 18）。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

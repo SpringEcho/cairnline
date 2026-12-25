@@ -197,6 +197,8 @@
 
 - **Shell SSRF addendum (short integer/hex host + port)**: OBFUSCATED_HOST_RE adds (0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}, covering curl 0:8080, 127:8080, 0x7f:8080 etc; `curl --max-time 10 https://example.com` not flagged; shell-ssrf tests 9/9; full suite 383/383 pass; check 205 JS modules; eval exit 0.
 
+- **Doc count sync**: docs/STRONGER (zh/en) verification snapshot 367→**383 tests**; docs/policy.md hardening test count 8→**18** (policy.zh already 18).
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
