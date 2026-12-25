@@ -82,3 +82,9 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 - 问题：此前 `BestOfNExecutor` 只移除失败候选 worktree，对应 `cairnline/bon-*` 分支保留，长期运行会累积大量分支。
 - 修复：`WorktreeManager.deleteBranch(branch, {force})` 仅允许删除 `cairnline/bon-*` 命名空间下的候选分支（拒绝 `..` 等非法名字）；`BestOfNExecutor` 清理非选中 worktree 后同步删除其分支，`cleaned[]` 记录 `branch/branchDeleted`。选中且 pass 的赢家分支/worktree 保留；失败轮所有候选（含 selected failure）均清理并删除分支。
 - 测试：best-of-n 测试断言失败候选分支已删除、赢家分支仍存在；best-of-n + worktree-merge 10/10 通过。
+
+## 追加：真实 provider 的 MissionDriver.runBestOfN 验收（2026-12-26）
+
+- 新增 stage5 `mission-best-of-n` 臂：对 `repo-interval`（真实 DSH headless + DeepSeek chat worker，确定性隐藏测试 evaluator，真实 WorktreeManager 隔离候选）走 `MissionDriver.runBestOfN`（不是直接调 BestOfNExecutor）。
+- 真实运行 1 repeat（canonical `evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md`）：**pass=true**；model calls=2、candidateRuns=2、19,599 µCNY、16,817ms；selected index=0 score=1 verdict=pass（branch cairnline/bon-solve-bon-*/commit 存在）；`missionStatus=completed`、attempts=1、evaluations=1、evaluationVerdict=pass；权威 attempt 的 checkpoint 保留为 `{sessionSeq:1, candidate:0}`（验证 checkpoint 保留修复）。
+- 说明：本验收证明 `MissionDriver.runBestOfN` 与真实 DSH worker/隐藏测试 verifier/隔离 worktree/runtime 权威记录端到端可用；样本 1 repeat，不是统计性 A/B（A/B 见 ADR-0097/0098）。

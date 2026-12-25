@@ -183,3 +183,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第三十四轮：Windows SAM/SECURITY hive 守卫
 
 - system-credential 新增 windows/system32/config/(sam|security)，SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 **376/376 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第三十五轮：MissionDriver.runBestOfN 真实 provider 验收
+
+- stage5 新增 mission-best-of-n 臂；repo-interval 真实运行 1 repeat pass=true：2 calls / 19,599 µCNY / 16,817ms；mission completed、attempts=1、evaluations=1、pass、checkpoint 保留；报告 evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md。全量 **376/376 pass**，check 205 modules，eval exit 0。

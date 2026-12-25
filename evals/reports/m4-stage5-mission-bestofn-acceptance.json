@@ -1,0 +1,76 @@
+{
+  "generatedAt": "2026-12-25T20:05:14.518Z",
+  "kind": "m4-stage5-orchestration-ab",
+  "realProvider": true,
+  "provider": {
+    "name": "DeepSeek chat",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "credentialSource": "environment only (not persisted)"
+  },
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "repeats": 1,
+  "callBudget": 3,
+  "tasks": [
+    {
+      "id": "repo-interval",
+      "goal": "Fix src/interval-set.mjs in the repository so the documented half-open interval contract in README.md holds (hidden tests check the full contract, not only visible tests). Run node test/visible.test.mjs.",
+      "hiddenCases": 45
+    }
+  ],
+  "arms": {
+    "mission-best-of-n": {
+      "runs": 1,
+      "passed": 1,
+      "successRate": 1,
+      "meanModelCalls": 2,
+      "totalModelCalls": 2,
+      "totalTokensIn": 4734,
+      "totalTokensOut": 3395,
+      "totalTokens": 8129,
+      "totalCostMicros": 19599,
+      "costPerSolvedMicros": 19599,
+      "meanDurationMs": 16817
+    }
+  },
+  "runs": [
+    {
+      "arm": "mission-best-of-n",
+      "taskId": "repo-interval",
+      "repeat": 1,
+      "pass": true,
+      "modelCalls": 2,
+      "candidateRuns": 2,
+      "selected": {
+        "index": 0,
+        "candidateId": "solve-bon-e3d835-1",
+        "verdict": "pass",
+        "score": 1,
+        "branch": "cairnline/bon-solve-bon-e3d835-1",
+        "commit": "3f34e3b75b737ff1590cab021a1bcb2df03dcde5",
+        "worktreePath": "C:\\Users\\Fancy\\AppData\\Local\\Temp\\cairnline-m4s5-Il6I6X\\mission-bon-repo-interval-r1-wt\\solve-bon-e3d835-1",
+        "reason": "all hidden tests passed"
+      },
+      "status": "completed",
+      "missionStatus": "completed",
+      "attempts": 1,
+      "evaluations": 1,
+      "evaluationVerdict": "pass",
+      "checkpoint": {
+        "sessionSeq": 1,
+        "candidate": 0
+      },
+      "usage": {
+        "inputTokens": 4734,
+        "outputTokens": 3395,
+        "cacheReadTokens": 64256,
+        "cacheWriteTokens": 0,
+        "requests": 8
+      },
+      "durationMs": 16817,
+      "failures": [],
+      "costMicros": 19599
+    }
+  ],
+  "caveat": "Pilot: 1 synthetic verifiable tasks (repo-interval:45), 1 repeats per arm, one model/day. Arms share a 3-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to 3 sequential attempts with hidden-test failure evidence fed back; best-of-N up to 3 isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim."
+}

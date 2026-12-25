@@ -171,6 +171,8 @@
 
 - **Guard addendum (Windows SAM/SECURITY hives)**: system-credential adds windows/system32/config/(sam|security); SOFTWARE/SYSTEM hives not flagged; SHELL_TOKEN_RE updated; guard tests 19/19; full suite 376/376 pass; check 205 JS modules; eval exit 0.
 
+- **MissionDriver.runBestOfN real-provider acceptance**: stage5 adds mission-best-of-n arm on repo-interval with real DSH headless + DeepSeek chat worker, hidden-test evaluator, real isolated worktrees; 1 repeat pass=true, 2 model calls / 19,599 micro-CNY / 16,817ms; missionStatus=completed, attempts=1, evaluations=1, pass; authoritative attempt checkpoint preserved {sessionSeq:1,candidate:0}; report evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md. Full suite 376/376 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

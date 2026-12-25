@@ -171,6 +171,8 @@
 
 - **守卫追加（Windows SAM/SECURITY hives）**：system-credential 新增 windows/system32/config/(sam|security)；SOFTWARE/SYSTEM hive 不误报；SHELL_TOKEN_RE 同步；守卫测试 19/19；全量 node --test **376/376 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **MissionDriver.runBestOfN 真实 provider 验收**：stage5 新增 `mission-best-of-n` 臂，对 repo-interval 走真实 DSH headless + DeepSeek chat worker、隐藏测试 evaluator、真实隔离 worktree；1 repeat **pass=true**，2 model calls / 19,599 µCNY / 16,817ms；missionStatus=completed、attempts=1、evaluations=1、pass；权威 attempt checkpoint 保留 `{sessionSeq:1,candidate:0}`；报告 `evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md`。全量 node --test **376/376 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

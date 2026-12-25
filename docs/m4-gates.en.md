@@ -180,3 +180,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 34: Windows SAM/SECURITY hive guard
 
 - system-credential adds windows/system32/config/(sam|security), SHELL_TOKEN_RE updated; guard tests 19/19; full suite 376/376 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 35: MissionDriver.runBestOfN real-provider acceptance
+
+- stage5 mission-best-of-n arm; repo-interval real run 1 repeat pass=true: 2 calls / 19,599 micro-CNY / 16,817ms; mission completed, attempts=1, evaluations=1, pass, checkpoint preserved; report evals/reports/m4-stage5-mission-bestofn-acceptance.json/.md. Full suite 376/376 pass, check 205 modules, eval exit 0.

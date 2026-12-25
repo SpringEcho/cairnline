@@ -361,6 +361,18 @@ export async function runArm({ arm, task, repeat, ctx, baseDir, maxCalls = MAX_C
     const outcome = await new BestOfNExecutor().run({ task: { id: `${task.id}-${repeat}`, goal: task.goal }, worker, evaluator, candidates: maxCalls, concurrency: Math.min(2, maxCalls), worktrees, stopOnPass: true })
     return { arm, taskId: task.id, repeat, pass: outcome.passing, modelCalls: runUsage.calls, candidatesStarted: outcome.candidatesStarted, selected: outcome.selected ? { index: outcome.selected.index, verdict: outcome.selected.verdict, reason: outcome.selected.reason, branch: outcome.selected.branch } : null, usage: runUsage.usage, durationMs: Date.now() - started, failures: candidateFailures.slice(0, 3) }
   }
+  if (arm === 'mission-best-of-n') {
+    const repo = makeRepo(path.join(baseDir, `mission-bon-${task.id}-r${repeat}`), task.setup)
+    const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(baseDir, `mission-bon-${task.id}-r${repeat}-wt`) })
+    const rt = new MissionRuntime({ file: path.join(baseDir, `mission-bon-${task.id}-r${repeat}`, 'events.jsonl') })
+    const mid = `m4s5-mbon-${task.id}-${repeat}`
+    rt.createMission({ id: mid, goal: task.goal }); rt.acceptPlan(mid, { tasks: [{ id: 'solve', goal: task.goal, deps: [], maxAttempts: maxCalls }], expectedRevision: rt.getMission(mid).revision }); rt.armMission(mid, { expectedRevision: rt.getMission(mid).revision }); rt.startMission(mid, { expectedRevision: rt.getMission(mid).revision })
+    const worker = { id: 'dsh-headless-worker', run: async (input) => { const r = await callWorker(input.cwd, task.prompt); return { output: { text: r.finalText || 'done' }, checkpoint: { sessionSeq: 1, candidate: input.candidate.index }, costMicros: priceUsage(r.usage).costMicros } } }
+    const evaluator = { id: 'hidden-tests', evaluate: async (input) => { const dir = input.worktreePath || input.attempt?.output?.worktreePath || input.attempt?.worktreePath; const v = await verifyTask(dir, task); if (v.pass) return { verdict: 'pass', reason: 'all hidden tests passed', evidence: [{ hash: `hidden-pass-${(input.candidate?.index ?? 0) + 1}`, note: 'hidden tests passed' }], score: 1 }; return { verdict: 'fail', reason: 'Hidden tests failed (hidden acceptance)', evidence: [{ note: v.failures.slice(0, 5).join(' | '), category: 'hidden-test-failure' }] } } }
+    const result = await new MissionDriver({ runtime: rt }).runBestOfN(mid, { worker, evaluator, candidates: maxCalls, concurrency: Math.min(2, maxCalls), worktrees, baseRef: 'HEAD' })
+    const mission = rt.getMission(mid); const attempts = rt.listAttempts(mid); const evaluations = rt.listEvaluations(mid)
+    return { arm, taskId: task.id, repeat, pass: result.verdict === 'pass' && mission.status === 'completed', modelCalls: runUsage.calls, candidateRuns: result.candidateRuns ?? result.trials?.length ?? 0, selected: result.selected ?? null, status: result.status, missionStatus: mission.status, attempts: attempts.length, evaluations: evaluations.length, evaluationVerdict: evaluations[evaluations.length - 1]?.verdict ?? null, checkpoint: attempts[attempts.length - 1]?.checkpoint ?? null, usage: runUsage.usage, durationMs: Date.now() - started, failures: result.verdict === 'pass' ? [] : (result.trials?.[0]?.evidence ?? []).map((e) => e.note || JSON.stringify(e)).slice(0, 3) }
+  }
   throw new Error(`unknown arm: ${arm}`)
 }
 
