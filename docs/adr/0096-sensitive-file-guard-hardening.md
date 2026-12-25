@@ -265,3 +265,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 绕过面：`cmd /c set`、`cmd.exe /c set`、`cmd /c "set"`、`powershell -Command "cmd /c set"`、`cmd /k set | findstr TOKEN` 此前 allow（旧规则只匹配命令开头的裸 `set`）。
 - 修复：ENV_DUMP_RE 增加 `\bcmd(?:\.exe)?\s+\/[ck]\s+["']?set\b`；`cmd /c echo hi`、`cmd /c dir`、`cmd /c echo set is a command` 不误报。
 - 测试：新增用例（5 deny + 3 allow）；守卫测试 42/42（hardening 38/38 + 原 4/4）。
+
+## 追加 41：`cmd /d /c set` 等 flag-before-/c 形式（2026-12-26）
+
+- 绕过面：`cmd /d /c set`、`cmd.exe /d /s /c set`、`cmd /q /c "set"` 此前 allow（旧模式只允许 `/c` 紧跟在 cmd 后）。
+- 修复：ENV_DUMP_RE 改为 `\bcmd(?:\.exe)?\s+(?:\/[a-z]+\s+)*\/[ck]\s+["']?set\b`；`cmd /d /c echo hi`、`cmd /c echo hi`、`cmd /c dir` 等不误报。
+- 测试：cmd set 用例扩展 3 条 deny + 1 条 allow；守卫测试 42/42（hardening 38/38 + 原 4/4）。

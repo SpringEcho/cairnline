@@ -261,6 +261,8 @@
 
 - **Guard fix (cmd /c set)**: ENV_DUMP_RE covers cmd /c|/k set, cmd.exe, quoted and nested forms; cmd /c echo hi/dir not flagged; guard tests 42/42; full suite 409/409 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (cmd flags before /c set)**: ENV_DUMP_RE supports cmd /d /c set, cmd.exe /d /s /c set, cmd /q /c "set"; cmd /d /c echo hi not flagged; guard tests 42/42; full suite 409/409 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

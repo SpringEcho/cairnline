@@ -458,7 +458,7 @@ test('Deno.env.get secret reads and Deno.env.toObject dumps require approval', a
 })
 
 test('cmd /c set environment dump forms require approval', async () => {
-  for (const command of ['cmd /c set', 'cmd.exe /c set', 'cmd /c \"set\"', 'powershell -Command \"cmd /c set\"', 'cmd /k set | findstr TOKEN']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
-  for (const command of ['cmd /c echo hi', 'cmd /c dir', 'cmd /c echo set is a command']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
+  for (const command of ['cmd /c set', 'cmd.exe /c set', 'cmd /c \"set\"', 'powershell -Command \"cmd /c set\"', 'cmd /k set | findstr TOKEN', 'cmd /d /c set', 'cmd.exe /d /s /c set', 'cmd /q /c \"set\"']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) }
+  for (const command of ['cmd /c echo hi', 'cmd /c dir', 'cmd /c echo set is a command', 'cmd /d /c echo hi']) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: 'cmd /c set' }, callId: 'cmdset1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })

@@ -363,3 +363,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第七十九轮：cmd /c set 环境导出守卫
 
 - ENV_DUMP_RE 覆盖 cmd /c|/k set 各种形式；守卫测试 42/42；全量 **409/409 pass**，check 206 modules，eval exit 0。
+
+## 2026-12-26 凌晨第八十轮：cmd flags before /c set
+
+- ENV_DUMP_RE 支持 /d /s /q 等 flag 后 /c set；守卫测试 42/42；全量 **409/409 pass**，check 206 modules，eval exit 0。

@@ -360,3 +360,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 79: cmd /c set environment dump guard
 
 - ENV_DUMP_RE covers cmd /c|/k set forms; guard tests 42/42; full suite 409/409 pass, check 206 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 80: cmd flags before /c set
+
+- ENV_DUMP_RE supports /d /s /q flags before /c set; guard tests 42/42; full suite 409/409 pass, check 206 modules, eval exit 0.
