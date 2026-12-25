@@ -109,3 +109,14 @@ test('AutoPilotRunner.runBestOfN runs isolated candidate subagents, merges the v
   const missing = spawnSync('git', ['show', 'cairnline/bon-test:cand-1.txt'], { cwd: repo, encoding: 'utf8' }); assert.notEqual(missing.status, 0, 'losing candidate is not merged')
   const tree = git('ls-tree', '-r', '--name-only', 'cairnline/bon-test'); assert.match(tree, /cand-2\.txt/); assert.doesNotMatch(tree, /cand-1\.txt/)
 })
+
+test('BestOfNExecutor: stopOnPass=false selects globally highest score across batches (not just last batch)', async (t) => {
+  const { repo } = makeRepo(t); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(tempDir(t), 'wt') })
+  const scores = [0.95, 0.2, 0.7]
+  const worker = { id: 'w', run: async (input) => { fs.writeFileSync(path.join(input.cwd, `c${input.candidate.index}.txt`), 'x\n'); return { output: { n: input.candidate.index }, costMicros: 10 } } }
+  const evaluator = { id: 'ev', evaluate: ({ candidate }) => candidate.index === 1 ? { verdict: 'fail', reason: 'bad', evidence: [], score: 0.2 } : { verdict: 'pass', reason: 'ok', evidence: [{ hash: `h-${candidate.index}` }], score: scores[candidate.index] } }
+  const r = await new BestOfNExecutor().run({ task: { id: 't-global', goal: 'g' }, worker, evaluator, candidates: 3, concurrency: 1, worktrees, stopOnPass: false })
+  assert.equal(r.candidatesStarted, 3); assert.equal(r.selected.index, 0); assert.equal(r.selected.score, 0.95); assert.equal(r.stopReason, 'all-candidates')
+  assert.equal(fs.existsSync(r.trials.find((x) => x.index === 2).worktreePath), false, 'lower-scoring passing loser worktree removed')
+  assert.ok(fs.existsSync(r.selected.worktreePath))
+})

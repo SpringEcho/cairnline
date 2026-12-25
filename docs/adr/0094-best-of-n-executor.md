@@ -64,3 +64,9 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 
 - `AutoPilotRunner.runRouted(missionId, { parent, signal, routing })` 把 ADR-0093 的 routing 决策接到执行层：`routing.mode === 'best-of-n'` → `runBestOfN({candidates, concurrency, budget, taskId})`；`mission`（或默认）→ 现有 `run()` 并行 DAG；`single-pass` → 返回 `{status:'skipped', reason:'single-pass-not-orchestrated'}` 且不派发 mission（调用方直接回答）；未传 routing 时回退 `config.routing.mode ?? 'mission'`。
 - 新增 `tests/autopilot-run-routed.test.js` 3/3：best-of-n 参数透传、mission/single-pass 分流、缺 missionId 拒绝与 config.routing fallback。
+
+## 追加：stopOnPass=false 跨批次全局最高分选择修复（2026-12-26）
+
+- 问题：`BestOfNExecutor` 在 `stopOnPass=false` 且 `concurrency < candidates` 时，每个批次各自选出的 passing 候选会覆盖 `selected`，最终可能选中最后一个批次里的低分候选而非全局最高分。
+- 修复：所有批次结束后从全部已完成 `trials` 中筛选 `verdict==='pass'`，按 evaluator 数值 score 降序（同分取较小 index）全局选优；无 passing 时才选最佳失败候选；`stopOnPass=false` 全量完成时 stopReason 为 `all-candidates`（`stopOnPass=true` 仍为 `passed`/`passed-early`，cost cap 仍为 `cost-cap`）。
+- 测试：新增回归用例 candidates=3, concurrency=1, stopOnPass=false, scores=[0.95(pass), 0.2(fail), 0.7(pass)] → selected.index=0/score=0.95，低分 pass 候选 worktree 被清理；best-of-n 测试 6/6。

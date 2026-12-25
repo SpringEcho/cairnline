@@ -159,6 +159,8 @@
 
 - **守卫追加（/proc environ）**：classifySensitivePath 新增 SENSITIVE_ENV_FILES（/proc/self/environ、/proc/<pid>/environ → environment-variables；status/cmdline 不命中），SHELL_TOKEN_RE 同步覆盖 shell/helper/subagent/message；守卫测试 17/17；全量 node --test **373/373 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **BestOfNExecutor 修复**：stopOnPass=false 且 concurrency < candidates 时，原实现按批次覆盖 selected，可能选到最后一个批次的低分候选；现改为全部完成后在全部 passing trials 中按 score 全局选优（同分取最早 index），无 pass 才选最佳 fail；全量完成 stopReason=all-candidates。新增回归测试（scores 0.95/0.2/0.7 → 选 index0），best-of-n 测试 6/6；全量 node --test **374/374 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

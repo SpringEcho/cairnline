@@ -159,6 +159,8 @@
 
 - **Guard addendum (/proc environ)**: classifySensitivePath adds SENSITIVE_ENV_FILES (/proc/self/environ, /proc/<pid>/environ -> environment-variables; status/cmdline not flagged); SHELL_TOKEN_RE covers shell/helper/subagent/message; guard tests 17/17; full suite 373/373 pass; check 205 JS modules; eval exit 0.
 
+- **BestOfNExecutor fix**: with stopOnPass=false and concurrency < candidates, selected was overwritten per batch and could pick a lower-scoring candidate from the last batch; now after all batches it selects globally among all passing trials by score (ties earliest index), falling back to best failure only when none pass; full run stopReason=all-candidates. New regression test (scores 0.95/0.2/0.7 -> index0), best-of-n tests 6/6; full suite 374/374 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

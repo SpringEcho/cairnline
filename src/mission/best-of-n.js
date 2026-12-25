@@ -116,18 +116,20 @@ export class BestOfNExecutor {
       const batchTrials = await Promise.all(batch)
       const passing = batchTrials.filter((t) => t.verdict === 'pass')
       if (passing.length > 0) {
-        // Prefer the highest evaluator score among passing candidates; stable
-        // order for ties (lowest candidate index).
-        const ranked = [...passing].sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || a.index - b.index)
-        selected = ranked[0]
         if (stopOnPass && start + concurrency < totalCandidates) { stopReason = 'passed-early'; break }
         if (stopOnPass) { stopReason = 'passed'; break }
       }
       if (maxCostMicros != null && spentCostMicros >= maxCostMicros) { stopReason = 'cost-cap'; break }
     }
-    if (!selected) {
-      // No passing candidate: choose the best-ranked failure for the caller to
-      // record (highest score if provided, then earliest).
+    // Select globally across all completed trials: highest evaluator score among
+    // passing candidates (stable order for ties: lowest candidate index). With
+    // stopOnPass=false and concurrency < candidates this must not be limited to
+    // the last batch. If none passed, record the best-ranked failure instead.
+    const passing = trials.filter((t) => t.verdict === 'pass')
+    if (passing.length > 0) {
+      selected = [...passing].sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || a.index - b.index)[0]
+      if (!stopReason) stopReason = stopOnPass ? 'passed' : 'all-candidates'
+    } else {
       const fails = trials.filter((t) => t.verdict !== 'pass')
       if (fails.length) selected = [...fails].sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || a.index - b.index)[0]
       if (!stopReason) stopReason = 'no-passing-candidate'
