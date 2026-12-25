@@ -107,6 +107,8 @@
 
 - **stage5 扩展校准 2（combo）**：新增 `combo` 合并任务（单个 solution.mjs 导出 parseDuration/evaluate/parseSemver/compareSemver/parseCsv，193 隐藏用例；`--tasks`/`--arms` 过滤）；真实 single-pass 2 repeats **2/2 pass（p=1）**，每次 ~43k–46k output tokens、180s、~183k–190k µCNY（2 runs 合计 373,494 µCNY）。六个合成任务全部饱和 p=1；下一步构建真实仓库级多文件任务并先校准 p≈0.3–0.7。
 
+- **stage5 扩展校准 3（repo-interval）**：新增 `scripts/m4-stage5-repo-tasks.mjs` 仓库级 fixture（README 半开区间契约 + 可见测试 + 有 bug 的 `src/interval-set.mjs`；隐藏 45 项；best-of-N 候选在 init 提交的隔离 worktree 修复）；新增测试 `tests/m4-stage5-orchestration-ab.test.js` 仓库 fixture 用例（总 354 tests）。真实 single-pass 2 repeats **2/2 pass（p=1）**，每次 ~2.3k–2.7k output tokens / 18–20s / 13,211/14,884 µCNY（平均 14,048/solved）。结论：仓库级小 fixture 仍饱和 p=1，下一步需更大规模多文件 SWE 任务集校准。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

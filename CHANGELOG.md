@@ -107,6 +107,8 @@
 
 - **stage5 calibration 2 (combo)**: added combo task (one solution.mjs exporting parseDuration/evaluate/parseSemver/compareSemver/parseCsv; 193 hidden cases; --tasks/--arms filters); real single-pass 2 repeats **2/2 pass (p=1)**, each ~43k-46k output tokens, 180s, ~183k-190k micro-CNY (373,494 total). All six synthetic tasks saturated p=1; next build real repo-level multi-file tasks and calibrate to p~0.3-0.7 first.
 
+- **stage5 calibration 3 (repo-interval)**: added `scripts/m4-stage5-repo-tasks.mjs` repo fixture (README half-open interval contract + visible test + buggy src/interval-set.mjs; 45 hidden checks; best-of-N candidates fix in isolated worktrees seeded from initial commit); new repo-fixture test in tests/m4-stage5-orchestration-ab.test.js (354 tests total). Real single-pass 2 repeats **2/2 pass (p=1)**, each ~2.3k-2.7k output tokens / 18-20s / 13,211/14,884 micro-CNY (mean 14,048/solved). Small repo fixture still saturated; next need larger multi-file SWE task corpus.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

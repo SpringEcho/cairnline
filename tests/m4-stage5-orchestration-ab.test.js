@@ -8,6 +8,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { selfTest, verifySolution, DURATION_CASES, EXPR_CASES, SEMVER_VALID, SEMVER_INVALID, SEMVER_ORDER } from '../scripts/m4-stage5-orchestration-ab.mjs'
+import { REPO_TASKS } from '../scripts/m4-stage5-repo-tasks.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -24,6 +25,15 @@ test('stage5 verifier rejects missing solution and malformed module', async (t) 
   assert.equal((await verifySolution(d, 'parse-duration')).pass, false)
   assert.equal((await verifySolution(d, 'eval-expr')).pass, false)
   assert.equal((await verifySolution(d, 'semver')).pass, false)
+})
+
+test('stage5 repo task seeds a buggy repository whose hidden contract tests reject it', async (t) => {
+  const task = REPO_TASKS.find((x) => x.id === 'repo-interval'); assert.ok(task)
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cairnline-s5-repo-')); t.after(() => { try { fs.rmSync(d, { recursive: true, force: true }) } catch {} })
+  assert.equal(fs.existsSync(path.join(d, 'src', 'interval-set.mjs')), false)
+  task.setup(d)
+  for (const f of ['README.md', 'src/interval-set.mjs', 'test/visible.test.mjs', 'package.json']) assert.ok(fs.existsSync(path.join(d, f)), f)
+  const v = await task.verify(d); assert.equal(v.pass, false); assert.ok(v.failures.length > 0)
 })
 
 test('stage5 CLI is fail-closed without DEEPSEEK_API_KEY and --self-test exits 0', () => {

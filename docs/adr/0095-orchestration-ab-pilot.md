@@ -59,3 +59,9 @@ ADR-0093 实现了自适应路由、ADR-0094 实现了 best-of-N 执行器，但
 - 新增 `combo` 任务：单个 solution.mjs 同时导出 parseDuration、evaluate、parseSemver、compareSemver、parseCsv，覆盖全部 193 个隐藏用例；evaluate 仍要求 20k 嵌套括号/10k 一元链。`--tasks`/`--arms` 过滤便于校准。
 - 真实 pilot（单臂 single-pass，2 repeats）：**2/2 pass（p=1）**；每次约 43k–46k output tokens、180s、~183k–190k µCNY（2 runs 合计 373,494 µCNY，平均 180,080ms）。DeepSeek 一次写出全部五个解析器/求值器并通过 193/193 隐藏用例。
 - **结论：六个合成可验证任务（含 combo 合并）全部 p=1；自包含规范实现类任务已彻底饱和，继续加合成规格无助于找到 p<1。**下一步必须构建真实仓库级任务（既有代码库的多文件 bug 修复/特性，隐藏测试针对真实接口交互），先跑 single-pass pass@1 校准到 p≈0.3–0.7，再做同预算三臂 A/B。
+
+## 扩展校准 3：仓库级 bug-fix 任务（repo-interval，2026-12-26 01:11）
+
+- 新增 `scripts/m4-stage5-repo-tasks.mjs` 与任务 `repo-interval`：每个 run 先由 `setup(dir)` 写入一个小型仓库（README 完整半开区间契约、可见测试 `test/visible.test.mjs`、有 bug 的 `src/interval-set.mjs`）；worker 需读 README、运行可见测试并修复；隐藏验收测试 45 项（normalize 空区间/相邻合并/输入不变性、union、half-open intersect、subtract 多段/覆盖/相邻、containsPoint end-exclusive、非法输入抛错）。best-of-N 臂先把 fixture 写入 git repo 初始提交，候选在各自 worktree 修复。
+- 真实 single-pass 校准（2 repeats）：**2/2 pass（p=1）**；每次 ~2.3k–2.7k output tokens、~18–20s、13,211/14,884 µCNY（平均 14,048 µCNY/solved，18,721ms）。DeepSeek 直接重写 `interval-set.mjs` 并通过全部 45 隐藏测试。
+- 结论：即使换成带 README/可见测试/隐藏契约的仓库级 bug-fix fixture，单次 DeepSeek 仍 p=1；下一步需要更接近真实 SWE 任务的规模（多文件交互、真实依赖、跨模块重构、隐藏集成测试）或更多样的任务集，才能找到 p≈0.3–0.7 的校准区间。

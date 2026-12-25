@@ -20,6 +20,7 @@ import { MissionRuntime } from '../src/mission/runtime.js'
 import { MissionDriver, FunctionWorkerAdapter, FunctionEvaluator } from '../src/mission/driver.js'
 import { BestOfNExecutor } from '../src/mission/best-of-n.js'
 import { WorktreeManager } from '../src/mission/worktree.js'
+import { REPO_TASKS, INTERVAL_HIDDEN, INTERVAL_INVALID } from './m4-stage5-repo-tasks.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const REPO_ROOT = path.resolve(path.dirname(SELF), '..')
@@ -119,6 +120,7 @@ const TASKS = [
   const baseTasks = TASKS.filter((x) => ['parse-duration', 'eval-expr', 'semver', 'parse-csv'].includes(x.id))
   const body = baseTasks.map((x) => '### ' + x.id + '\n' + x.prompt.split('\n').slice(1, -1).join('\n')).join('\n\n')
   TASKS.push({ id: 'combo', goal: 'Implement parseDuration, evaluate, parseSemver, compareSemver and parseCsv in one solution.mjs per all contracts; run no network calls.', prompt: 'Create ONE file named solution.mjs in the current working directory (an ES module) exporting ALL of: parseDuration(input), evaluate(expr), parseSemver(v), compareSemver(a, b), parseCsv(text). Each function must obey its full contract below. evaluate must additionally handle 20,000 nested parentheses and 10,000 unary +/- chains within 2 seconds without stack overflow.\n\n' + body + '\n\nAfter creating the file, reply with one word: done.' })
+TASKS.push(...REPO_TASKS)
 }
 export const DURATION_CASES = [
   { input: '0s', expected: 0 }, { input: '1ms', expected: 1 }, { input: '1s', expected: 1000 }, { input: '250ms', expected: 250 },
@@ -316,7 +318,9 @@ const addUsage = (a, b) => ({ inputTokens: a.inputTokens + b.inputTokens, output
 const zeroUsage = () => emptyUsage()
 
 function git(cwd, args) { const r = spawnSync('git', ['-c', 'user.name=Cairnline', '-c', 'user.email=cairnline@local', ...args], { cwd, encoding: 'utf8', windowsHide: true }); if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${(r.stderr || r.stdout || '').slice(0, 300)}`); return r.stdout.trim() }
-function makeRepo(root) { const repo = path.join(root, 'repo'); fs.mkdirSync(repo, { recursive: true }); git(repo, ['init']); git(repo, ['commit', '--allow-empty', '-m', 'task base']); return repo }
+function makeRepo(root, setup) { const repo = path.join(root, 'repo'); fs.mkdirSync(repo, { recursive: true }); git(repo, ['init']); if (typeof setup === 'function') setup(repo); if (setup) { git(repo, ['add', '-A']); git(repo, ['commit', '-m', 'task base']) } else git(repo, ['commit', '--allow-empty', '-m', 'task base']); return repo }
+
+async function verifyTask(dir, task) { return typeof task.verify === 'function' ? task.verify(dir) : verifySolution(dir, task.id) }
 
 export async function runArm({ arm, task, repeat, ctx, baseDir, maxCalls = MAX_CALLS }) {
   const runUsage = { usage: zeroUsage(), calls: 0, durationMs: 0 }
@@ -324,12 +328,14 @@ export async function runArm({ arm, task, repeat, ctx, baseDir, maxCalls = MAX_C
   const started = Date.now()
   if (arm === 'single-pass') {
     const dir = path.join(baseDir, `single-${task.id}-r${repeat}`); fs.mkdirSync(dir, { recursive: true })
+    if (typeof task.setup === 'function') task.setup(dir)
     await callWorker(dir, task.prompt)
-    const v = await verifySolution(dir, task.id)
+    const v = await verifyTask(dir, task)
     return { arm, taskId: task.id, repeat, pass: v.pass, modelCalls: runUsage.calls, usage: runUsage.usage, durationMs: Date.now() - started, failures: v.failures.slice(0, 3) }
   }
   if (arm === 'verifier-retry') {
     const dir = path.join(baseDir, `retry-${task.id}-r${repeat}`); fs.mkdirSync(dir, { recursive: true })
+    if (typeof task.setup === 'function') task.setup(dir)
     const rt = new MissionRuntime({ file: path.join(baseDir, `retry-${task.id}-r${repeat}-mission`, 'events.jsonl') })
     const mid = `m4s5-retry-${task.id}-${repeat}`
     rt.createMission({ id: mid, goal: task.goal }); rt.acceptPlan(mid, { tasks: [{ id: 'solve', goal: task.goal, deps: [], maxAttempts: maxCalls }], expectedRevision: rt.getMission(mid).revision }); rt.armMission(mid, { expectedRevision: rt.getMission(mid).revision }); rt.startMission(mid, { expectedRevision: rt.getMission(mid).revision })
@@ -340,7 +346,7 @@ export async function runArm({ arm, task, repeat, ctx, baseDir, maxCalls = MAX_C
       await callWorker(dir, prompt); return { output: { text: 'submitted' } }
     } })
     const evaluator = new FunctionEvaluator({ id: 'hidden-tests', evaluate: async () => {
-      const v = await verifySolution(dir, task.id); lastFailures = v.failures
+      const v = await verifyTask(dir, task); lastFailures = v.failures
       if (v.pass) return { verdict: 'pass', evidence: [{ hash: `hidden-tests-pass-${runUsage.calls}`, note: `${task.id} hidden tests passed` }], reason: 'all hidden tests passed' }
       return { verdict: 'fail', reason: `Hidden tests failed (${v.failures.length} shown)`, evidence: [{ note: v.failures.slice(0, 5).join(' | '), category: 'hidden-test-failure' }] }
     } })
@@ -348,10 +354,10 @@ export async function runArm({ arm, task, repeat, ctx, baseDir, maxCalls = MAX_C
     return { arm, taskId: task.id, repeat, pass: result.status === 'completed', modelCalls: runUsage.calls, usage: runUsage.usage, durationMs: Date.now() - started, retries: result.retries, feedbackDeliveries: result.feedbackDeliveries, failures: lastFailures.slice(0, 3) }
   }
   if (arm === 'best-of-n') {
-    const repo = makeRepo(path.join(baseDir, `bon-${task.id}-r${repeat}`)); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(baseDir, `bon-${task.id}-r${repeat}-wt`) })
+    const repo = makeRepo(path.join(baseDir, `bon-${task.id}-r${repeat}`), task.setup); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(baseDir, `bon-${task.id}-r${repeat}-wt`) })
     let candidateFailures = []
     const worker = { id: 'dsh-headless-worker', run: async (input) => { const r = await callWorker(input.cwd, task.prompt); return { output: { text: r.finalText || 'done' }, costMicros: priceUsage(r.usage).costMicros } } }
-    const evaluator = { id: 'hidden-tests', evaluate: async (input) => { const v = await verifySolution(input.worktreePath, task.id); if (v.pass) return { verdict: 'pass', evidence: [{ hash: `hidden-tests-pass-${input.candidate.index + 1}`, note: `${DURATION_CASES.length} hidden cases passed` }], reason: 'all hidden tests passed', score: 1 }; candidateFailures = v.failures; return { verdict: 'fail', reason: `Hidden tests failed (${v.failures.length} shown)`, evidence: [{ note: v.failures.slice(0, 5).join(' | '), category: 'hidden-test-failure' }] } } }
+    const evaluator = { id: 'hidden-tests', evaluate: async (input) => { const v = await verifyTask(input.worktreePath, task); if (v.pass) return { verdict: 'pass', evidence: [{ hash: `hidden-tests-pass-${input.candidate.index + 1}`, note: `${DURATION_CASES.length} hidden cases passed` }], reason: 'all hidden tests passed', score: 1 }; candidateFailures = v.failures; return { verdict: 'fail', reason: `Hidden tests failed (${v.failures.length} shown)`, evidence: [{ note: v.failures.slice(0, 5).join(' | '), category: 'hidden-test-failure' }] } } }
     const outcome = await new BestOfNExecutor().run({ task: { id: `${task.id}-${repeat}`, goal: task.goal }, worker, evaluator, candidates: maxCalls, concurrency: Math.min(2, maxCalls), worktrees, stopOnPass: true })
     return { arm, taskId: task.id, repeat, pass: outcome.passing, modelCalls: runUsage.calls, candidatesStarted: outcome.candidatesStarted, selected: outcome.selected ? { index: outcome.selected.index, verdict: outcome.selected.verdict, reason: outcome.selected.reason, branch: outcome.selected.branch } : null, usage: runUsage.usage, durationMs: Date.now() - started, failures: candidateFailures.slice(0, 3) }
   }
@@ -406,7 +412,7 @@ async function main() {
   } finally { try { fs.rmSync(baseDir, { recursive: true, force: true }) } catch {} }
   const summarize = (arm) => { const rr = runs.filter((r) => r.arm === arm); const n = rr.length; const passed = rr.filter((r) => r.pass).length; const sum = (f) => rr.reduce((a, r) => a + (f(r) || 0), 0); return { runs: n, passed, successRate: n ? passed / n : 0, meanModelCalls: n ? sum((r) => r.modelCalls) / n : 0, totalModelCalls: sum((r) => r.modelCalls), totalTokensIn: sum((r) => r.usage.inputTokens), totalTokensOut: sum((r) => r.usage.outputTokens), totalTokens: sum((r) => r.usage.inputTokens + r.usage.outputTokens), totalCostMicros: sum((r) => r.costMicros), costPerSolvedMicros: passed ? Math.round(sum((r) => r.costMicros) / passed) : null, meanDurationMs: n ? Math.round(sum((r) => r.durationMs) / n) : null } }
   const arms = {}; for (const a of armsToRun) arms[a] = summarize(a)
-  const report = { generatedAt: new Date().toISOString(), kind: 'm4-stage5-orchestration-ab', realProvider: true, provider: { name: 'DeepSeek chat', baseUrl: 'https://api.deepseek.com/anthropic', credentialSource: 'environment only (not persisted)' }, dshVersion, node: process.version, repeats, callBudget: MAX_CALLS, tasks: tasksToRun.map((t) => ({ id: t.id, goal: t.goal, hiddenCases: t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : t.id === 'combo' ? DURATION_CASES.length + EXPR_CASES.length + 5 + SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length + CSV_CASES.length : DURATION_CASES.length })), arms, runs, caveat: `Pilot: ${tasksToRun.length} synthetic verifiable tasks (${tasksToRun.map((t) => t.id + ':' + (t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : t.id === 'combo' ? DURATION_CASES.length + EXPR_CASES.length + 5 + SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length + CSV_CASES.length : DURATION_CASES.length)).join(', ')}), ${repeats} repeats per arm, one model/day. Arms share a ${MAX_CALLS}-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to ${MAX_CALLS} sequential attempts with hidden-test failure evidence fed back; best-of-N up to ${MAX_CALLS} isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim.` }
+  const report = { generatedAt: new Date().toISOString(), kind: 'm4-stage5-orchestration-ab', realProvider: true, provider: { name: 'DeepSeek chat', baseUrl: 'https://api.deepseek.com/anthropic', credentialSource: 'environment only (not persisted)' }, dshVersion, node: process.version, repeats, callBudget: MAX_CALLS, tasks: tasksToRun.map((t) => ({ id: t.id, goal: t.goal, hiddenCases: t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : t.id === 'combo' ? DURATION_CASES.length + EXPR_CASES.length + 5 + SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length + CSV_CASES.length : t.id === 'repo-interval' ? INTERVAL_HIDDEN.length + INTERVAL_INVALID.length : DURATION_CASES.length })), arms, runs, caveat: `Pilot: ${tasksToRun.length} synthetic verifiable tasks (${tasksToRun.map((t) => t.id + ':' + (t.id === 'eval-expr' ? EXPR_CASES.length : t.id === 'eval-expr-deep' ? EXPR_CASES.length + 5 : t.id === 'semver' ? SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length : t.id === 'parse-csv' ? CSV_CASES.length : t.id === 'combo' ? DURATION_CASES.length + EXPR_CASES.length + 5 + SEMVER_VALID.length + SEMVER_INVALID.length + SEMVER_ORDER.length + CSV_CASES.length : t.id === 'repo-interval' ? INTERVAL_HIDDEN.length + INTERVAL_INVALID.length : DURATION_CASES.length)).join(', ')}), ${repeats} repeats per arm, one model/day. Arms share a ${MAX_CALLS}-model-call ceiling (single-pass uses 1 call by definition; verifier-retry up to ${MAX_CALLS} sequential attempts with hidden-test failure evidence fed back; best-of-N up to ${MAX_CALLS} isolated worktree candidates with early stop on pass). Verifier is deterministic hidden tests, not a model judge. costMicros is a PriceTable estimate, not provider billing. Small sample: no statistical-significance claim.` }
   fs.mkdirSync(path.dirname(outJson), { recursive: true }); fs.writeFileSync(outJson, JSON.stringify(report, null, 2) + '\n', 'utf8')
   const md = ['# M4 stage-5 real-provider same-budget orchestration A/B pilot', '', `- generated: ${report.generatedAt}`, `- DSH ${dshVersion}; Node ${process.version}; provider DeepSeek chat; repeats/arm: ${repeats}; call budget ceiling: ${MAX_CALLS}`, '', '| Arm | Passed / runs | Success rate | Mean model calls | Tokens in | Tokens out | Cost (micro-CNY) | Cost per solved (micro-CNY) | Mean duration ms |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|', ...Object.entries(arms).map(([name, a]) => `| ${name} | ${a.passed}/${a.runs} | ${a.successRate} | ${a.meanModelCalls} | ${a.totalTokensIn} | ${a.totalTokensOut} | ${a.totalCostMicros} | ${a.costPerSolvedMicros ?? 'n/a'} | ${a.meanDurationMs} |`), '', '## Per-run detail', '', '| Arm | r | pass | calls | tokens in/out | cost micro-CNY | ms | first failure |', '|---|---:|---|---:|---|---:|---:|---|', ...runs.map((r) => `| ${r.arm} | ${r.repeat} | ${r.pass} | ${r.modelCalls} | ${r.usage.inputTokens}/${r.usage.outputTokens} | ${r.costMicros} | ${r.durationMs} | ${(r.failures?.[0] ?? '').replace(/\|/g, '\\|').slice(0, 120)} |`), '', '> ' + report.caveat, ''].join('\n')
   fs.writeFileSync(outMd, md, 'utf8'); console.log(md)
