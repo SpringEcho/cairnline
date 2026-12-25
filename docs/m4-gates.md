@@ -223,3 +223,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第四十四轮：helper/委派整体环境对象守卫
 
 - ENV_OBJECT_DUMP_RE/addEnvObjectDump 覆盖代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 的裸 process.env/os.environ；README/docs 不误报；守卫测试 22/22；全量 **382/382 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第四十五轮：helper/委派完整 ENV_DUMP_RE
+
+- addEnvDumpText 用完整 ENV_DUMP_RE 扫描代码文件与委派文本（printenv 等）；README 不误报；守卫测试 22/22；全量 **382/382 pass**，check 205 modules，eval exit 0。

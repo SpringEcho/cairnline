@@ -191,6 +191,8 @@
 
 - **Guard addendum (whole env object in helpers/delegation)**: bare process.env/os.environ object reads in code-like write/edit/apply_patch content and subagent/send_message/workflow text -> environment-variables approval; README/docs mentions not flagged; guard tests 22/22; full suite 382/382 pass; check 205 JS modules; eval exit 0.
 
+- **Guard addendum (full ENV_DUMP_RE in helpers/delegation)**: addEnvDumpText scans code-file write/edit/apply_patch content and subagent/send_message/workflow text with full ENV_DUMP_RE (printenv/Get-ChildItem Env:/bare env/set etc now hit); README mentioning printenv not flagged; guard tests 22/22; full suite 382/382 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

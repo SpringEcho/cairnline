@@ -115,9 +115,6 @@ const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Con
 // Dumping the whole process environment can expose tokens/secrets without
 // touching a credential file; route it to the same approval gate.
 const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^|[;|&\n]\s*)(?:gci|dir|ls)\b[^\n]*\bEnv:|\[(?:System\.)?Environment\]::GetEnvironmentVariables\b|\bexport\s+-p\b|\bdeclare\s+-x\b|(?:^|[;|&\n]\s*)(?:env|set)\s*(?:$|[|&>])|\b(?:process|Bun|Deno)\.env(?!\s*(?:\.|\[))|\bos\.environ\b(?!\s*[.\[]))/i
-// Whole environment-object access in written helper/code content or delegated
-// prompts (not plain printenv words in docs). Only scanned for code-like files.
-const ENV_OBJECT_DUMP_RE = /\b(?:process|Bun|Deno)\.env(?!\s*(?:\.|\[))|\bos\.environ\b(?!\s*[.\[])/i
 const CODE_FILE_RE = /\.(?:mjs|cjs|js|jsx|ts|tsx|py|rb|go|sh|bash|zsh|ps1|bat|cmd)$/i
 // Reading a single secret-looking environment variable is another exfil path
 // that never touches a credential file. Names are split on '_' so KEYBOARD_
@@ -169,9 +166,9 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       }
     }
   }
-  const addEnvObjectDump = (text) => {
+  const addEnvDumpText = (text) => {
     const s = String(text ?? '')
-    if (ENV_OBJECT_DUMP_RE.test(s) && !seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) }
+    if (ENV_DUMP_RE.test(s) && !seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) }
   }
   if (FILE_TOOLS.has(tool)) {
     for (const key of FILE_ARG_KEYS) { if (typeof a[key] === 'string') add(a[key]) }
@@ -185,7 +182,7 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
           if (ACCESS_HINT_RE.test(value)) addMentions(value)
           addEnvReads(value)
           const targetPath = FILE_ARG_KEYS.map((k) => a[k]).find((v) => typeof v === 'string') || ''
-          if (CODE_FILE_RE.test(targetPath) || (tool === 'apply_patch' && /\b(?:function|const|let|return|import|=>)\b/.test(value))) addEnvObjectDump(value)
+          if (CODE_FILE_RE.test(targetPath) || (tool === 'apply_patch' && /\b(?:function|const|let|return|import|=>)\b/.test(value))) addEnvDumpText(value)
         }
       }
     }
@@ -208,7 +205,7 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       addExtras(cmd)
-      if (ENV_DUMP_RE.test(cmd) && !seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) }
+      addEnvDumpText(cmd)
       addEnvReads(cmd)
       // Touching a credential file from a shell command is suspicious; if the
       // command also performs content/copy/delete operations, treat it as access.
@@ -219,8 +216,8 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
     }
   } else if (MESSAGE_TOOLS.has(tool)) {
     for (const value of Object.values(a)) {
-      if (typeof value === 'string') { addMentions(value); addEnvReads(value); addEnvObjectDump(value) }
-      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') { addMentions(item); addEnvReads(item); addEnvObjectDump(item) }
+      if (typeof value === 'string') { addMentions(value); addEnvReads(value); addEnvDumpText(value) }
+      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') { addMentions(item); addEnvReads(item); addEnvDumpText(item) }
     }
   }
   return hits

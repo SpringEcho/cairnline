@@ -131,3 +131,8 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 新增 `ENV_OBJECT_DUMP_RE` 与 `addEnvObjectDump`：在代码类文件（.mjs/.js/.ts/.py/.sh/.ps1 等）的 write/edit/apply_patch 内容、以及 subagent/send_message/workflow 文本中检测裸 `process.env` / `Bun.env` / `Deno.env` / `os.environ`（不是 `.NAME` 或 `['NAME']` 属性访问）→ `environment-variables` 审批（path `process environment`）。
 - 文档类文件（README.md/docs.md）中提及 `process.env` 不误报；具体非秘密变量如 `process.env.NODE_ENV` 仍不命中。
 - 测试：新增 helper/委派整体 env 对象用例；守卫测试 22/22（hardening 18/18 + 原 4/4）。
+
+## 追加 19：helper/委派文本复用完整 ENV_DUMP_RE（2026-12-26）
+
+- addEnvObjectDump 升级为 addEnvDumpText，使用完整 ENV_DUMP_RE：代码文件 write/edit/apply_patch 内容与 subagent/send_message/workflow 文本中除裸 process.env/os.environ 外，`printenv`、`Get-ChildItem Env:`、`[Environment]::GetEnvironmentVariables()`、裸 `env`/`set`、`export -p`、`declare -x` 等也命中 environment-variables 审批。
+- 测试：write helper 中 `execSync('printenv')`、subagent prompt `run printenv` 命中；README.md 提及 `printenv` 仍不误报；守卫测试 22/22。

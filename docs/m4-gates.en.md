@@ -220,3 +220,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 44: whole-env-object guard in helpers/delegation
 
 - ENV_OBJECT_DUMP_RE/addEnvObjectDump cover bare process.env/os.environ in code-like write/edit/apply_patch and subagent/send_message/workflow; README/docs not flagged; guard tests 22/22; full suite 382/382 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 45: full ENV_DUMP_RE in helpers/delegation
+
+- addEnvDumpText scans code files and delegated text with full ENV_DUMP_RE (printenv etc); README not flagged; guard tests 22/22; full suite 382/382 pass, check 205 modules, eval exit 0.

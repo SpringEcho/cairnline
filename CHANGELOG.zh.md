@@ -191,6 +191,8 @@
 
 - **守卫追加（helper/委派整体环境对象）**：代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 文本中裸 process.env/os.environ 对象读取 → environment-variables 审批；README/docs 提及 process.env 不误报；守卫测试 22/22；全量 node --test **382/382 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫补充（helper/委派完整 ENV_DUMP_RE）**：addEnvDumpText 用完整 ENV_DUMP_RE 扫描代码文件 write/edit/apply_patch 与 subagent/send_message/workflow 文本（printenv/Get-ChildItem Env:/裸 env/set 等也命中）；README 提及 printenv 不误报；守卫测试 22/22；全量 node --test **382/382 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
