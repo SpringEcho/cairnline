@@ -181,6 +181,8 @@
 
 - **Guard addendum (/proc/<pid>/cmdline)**: SENSITIVE_ENV_FILES adds /proc/<pid>/cmdline (argv may contain secrets) alongside environ under environment-variables; SHELL_TOKEN_RE updated; /proc/self/status not flagged; guard tests 19/19; full suite 377/377 pass; check 205 JS modules; eval exit 0.
 
+- **BestOfN budget wiring test**: new MissionDriver.runBestOfN integration test (candidates:3 + budget.maxCandidates:1 + concurrency:2 -> only one candidate launched, selected index0, pass, runtime evaluations=1); best-of-n tests 7/7; full suite 378/378 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

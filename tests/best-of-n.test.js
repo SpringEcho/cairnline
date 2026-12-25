@@ -122,3 +122,13 @@ test('BestOfNExecutor: stopOnPass=false selects globally highest score across ba
   assert.equal(fs.existsSync(r.trials.find((x) => x.index === 2).worktreePath), false, 'lower-scoring passing loser worktree removed')
   assert.ok(fs.existsSync(r.selected.worktreePath))
 })
+
+test('MissionDriver.runBestOfN honors budget.maxCandidates and records the winning candidate', async (t) => {
+  const { repo } = makeRepo(t); const dir = tempDir(t); const rt = setupMission(dir, 'm-bon-budget'); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(dir, 'wt') })
+  const calls = []
+  const worker = { id: 'w', run: async (input) => { calls.push(input.candidate.index); fs.writeFileSync(path.join(input.cwd, `cand-${input.candidate.index}.txt`), 'ok\n'); return { output: { n: input.candidate.index } } } }
+  const evaluator = { id: 'ev', evaluate: () => ({ verdict: 'pass', reason: 'ok', evidence: [{ hash: 'h-budget' }], score: 1 }) }
+  const res = await new MissionDriver({ runtime: rt }).runBestOfN('m-bon-budget', { worker, evaluator, candidates: 3, concurrency: 2, budget: { maxCandidates: 1 }, worktrees })
+  assert.equal(res.candidateRuns, 1); assert.equal(res.candidatesStarted, 1); assert.equal(res.selected.index, 0); assert.equal(res.passing, true); assert.equal(res.status, 'completed')
+  assert.deepEqual(calls, [0], 'only one candidate launched under budget.maxCandidates=1'); assert.equal(rt.listEvaluations('m-bon-budget').length, 1)
+})

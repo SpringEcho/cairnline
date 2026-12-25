@@ -98,3 +98,7 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 ## 状态更新（2026-12-26）
 
 - 早期局限"真实 provider 同预算 A/B 尚未跑"已被后续证据取代：六个合成规范任务均饱和 p=1（ADR-0095 及校准）；两个真实仓库级 p<1 任务 repo-bestofn / repo-guard 完成同预算三臂 A/B（ADR-0097/0098：single-pass 0/2、verifier-retry 2/2、best-of-N 0/2）；MissionDriver.runBestOfN 真实 provider 验收通过（repo-interval，1 repeat，mission completed、attempts=1、evaluations=1、checkpoint 保留）。
+
+## 追加：MissionDriver.runBestOfN 预算接线测试（2026-12-26）
+
+- 新增集成测试：`candidates:3`、`budget:{maxCandidates:1}`、`concurrency:2` → MissionDriver.runBestOfN 只启动 1 个候选（calls=[0]）、selected.index=0、passing=true、status=completed、runtime evaluations=1；验证预算上限从 driver options → BestOfNExecutor 的端到端透传。best-of-n 测试 7/7。

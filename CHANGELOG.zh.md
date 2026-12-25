@@ -181,6 +181,8 @@
 
 - **守卫补充（/proc/<pid>/cmdline）**：SENSITIVE_ENV_FILES 新增 /proc/<pid>/cmdline（命令行可能含密钥），与 environ 同归 environment-variables；SHELL_TOKEN_RE 同步；/proc/self/status 不误报；守卫测试 19/19；全量 node --test **377/377 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **BestOfN 预算接线测试**：新增 MissionDriver.runBestOfN 集成用例（candidates:3 + budget.maxCandidates:1 + concurrency:2 → 只启动 1 候选、selected index0、pass、runtime evaluations=1）；best-of-n 测试 7/7；全量 node --test **378/378 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
