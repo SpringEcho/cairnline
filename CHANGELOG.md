@@ -155,6 +155,8 @@
 
 - **Guard plugin config wiring test**: new apply/FakeCtx test verifies policy.sensitiveFilesExtraPaths + sensitiveFilesMode: deny map through pre-execute (extra path denied, ordinary source allowed); guard tests 15/15; full suite 371/371 pass; check 205 JS modules; eval exit 0.
 
+- **Guard RegExp state fix**: classifySensitivePath now resets lastIndex before every allow/extraPaths RegExp test (extraPaths resets between norm and classifyNorm tests too), fixing /g regex result drift across calls; new stateful regex test; guard tests 16/16; full suite 372/372 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

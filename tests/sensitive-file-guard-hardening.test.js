@@ -197,3 +197,17 @@ test('plugin config maps policy.sensitiveFilesExtraPaths and sensitiveFilesMode'
     assert.deepEqual(allowed, { kind: 'allow' }); assert.equal(nextCalls, 1)
   } finally { ctx.dispose() }
 })
+
+test('stateful /g RegExp allow and extraPaths rules stay deterministic across repeated calls', () => {
+  const allowRe = /(?:^|\/)\.env(?:\.local)?$/g
+  for (let i = 0; i < 4; i++) {
+    assert.equal(classifySensitivePath('.env', { allow: [allowRe] }), null, 'allow regex call ' + i)
+    assert.equal(classifySensitivePath('.env.local', { allow: [allowRe] }), null, 'allow regex call2 ' + i)
+    assert.equal(classifySensitivePath('.env.production', { allow: [allowRe] })?.category, 'dotenv', 'non-matching .env.production stays guarded ' + i)
+  }
+  const extraRe = /secrets\/[^/]+\.json$/g
+  for (let i = 0; i < 4; i++) {
+    assert.equal(classifySensitivePath('secrets/prod.json', { extraPaths: [extraRe] })?.category, 'custom-sensitive', 'extra regex call ' + i)
+    assert.equal(classifySensitivePath('src/app.json', { extraPaths: [extraRe] }), null, 'non-match stays safe ' + i)
+  }
+})

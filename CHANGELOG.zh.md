@@ -155,6 +155,8 @@
 
 - **守卫插件配置接线测试**：新增 apply/FakeCtx 测试验证 `policy.sensitiveFilesExtraPaths` + `sensitiveFilesMode: deny` 映射到 pre-execute（extra arg 文件 deny、普通源码 allow）；守卫测试 15/15；全量 node --test **371/371 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫 RegExp 状态修复**：`classifySensitivePath` 的 allow / extraPaths RegExp 每次 test 前重置 lastIndex（extraPaths 在 norm/classifyNorm 两次 test 间均重置），修复带 `/g` 正则跨调用结果漂移；新增 stateful regex 测试；守卫测试 16/16；全量 node --test **372/372 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

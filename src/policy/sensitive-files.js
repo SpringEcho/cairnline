@@ -58,7 +58,10 @@ export function classifySensitivePath(p, options = {}) {
   const classifyNorm = ((slash >= 0 ? norm.slice(0, slash + 1) : '') + base).toLowerCase()
   const allow = Array.isArray(options.allow) ? options.allow : []
   for (const rule of allow) {
-    try { if (rule instanceof RegExp ? rule.test(norm) : typeof rule === 'string' && (norm === normalizePolicyPath(rule) || base === rule.toLowerCase() || rawBase === rule.toLowerCase())) return null } catch { /* ignore bad allow rule */ }
+    try {
+      if (rule instanceof RegExp) { rule.lastIndex = 0; if (rule.test(norm)) return null }
+      else if (typeof rule === 'string' && (norm === normalizePolicyPath(rule) || base === rule.toLowerCase() || rawBase === rule.toLowerCase())) return null
+    } catch { /* ignore bad allow rule */ }
   }
   if (base === '.env' || base === '.envrc' || base.startsWith('.env.') || base.startsWith('.envrc.')) {
     const suffix = base === '.env' || base === '.envrc' ? '' : base.startsWith('.env.') ? base.slice('.env.'.length) : base.slice('.envrc.'.length)
@@ -72,7 +75,7 @@ export function classifySensitivePath(p, options = {}) {
   const extraPaths = Array.isArray(options.extraPaths) ? options.extraPaths : []
   for (const rule of extraPaths) {
     try {
-      if (rule instanceof RegExp) { rule.lastIndex = 0; if (rule.test(norm) || rule.test(classifyNorm)) return { path: p, category: 'custom-sensitive' } }
+      if (rule instanceof RegExp) { rule.lastIndex = 0; const a = rule.test(norm); rule.lastIndex = 0; const b = rule.test(classifyNorm); if (a || b) return { path: p, category: 'custom-sensitive' } }
       else if (typeof rule === 'string') {
         const r = normalizePolicyPath(rule).toLowerCase(); const n = norm.toLowerCase()
         if (r && (n === r || base === r || n.endsWith('/' + r))) return { path: p, category: 'custom-sensitive' }

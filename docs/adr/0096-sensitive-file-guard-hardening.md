@@ -73,3 +73,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 
 - 新增插件级配置接线测试：`apply(ctx, { policy: { sensitiveFilesExtraPaths: ['config/my-token.txt'], sensitiveFilesMode: 'deny' } })` → `tools/pre-execute` 对 `read config/my-token.txt` 返回 deny（reason 含 sensitive-file，next 不调用），普通 `src/app.js` 仍 allow；验证 `src/index.js` 的 config → PolicyEngine 映射。
 - 测试：守卫测试 15/15（hardening 11/11 + 原 4/4）。
+
+## 追加 9：/g RegExp allow / extraPaths 状态重置修复（2026-12-26）
+
+- 问题：`classifySensitivePath` 对 allow 的 RegExp 直接 test，带 `/g` 标志时 lastIndex 会跨调用残留，导致同一规则重复调用结果交替变化；extraPaths RegExp 在 norm 与 classifyNorm 两次 test 之间同样未重置。
+- 修复：每次 allow/extraPaths RegExp test 前重置 `lastIndex = 0`（extraPaths 在 norm/classifyNorm 两次 test 间均重置）；普通源文件/非匹配路径确定性 allow/不误报。
+- 测试：新增 stateful /g RegExp 用例（allow 4 轮 + non-match、extraPaths 4 轮 + non-match）；守卫测试 16/16（hardening 12/12 + 原 4/4）。
