@@ -128,3 +128,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 19: encoded PowerShell / decode→interpreter delegation defense
 
 - checkShellCommand adds encoded-shell-command (PowerShell -EncodedCommand/-enc) and encoded-shell-execution (decode + shell/interpreter); encoded-network-target precedence preserved; plain decoding/scripts allowed. shell-ssrf tests 8/8; full suite 367/367 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 21: security announcement process + compatibility matrix
+
+- SECURITY.md/.zh.md add security advisories and announcement process (GHSA/CVE, versions/fix/timeline/channels); docs/compatibility.md/.zh.md M4 row updated with orchestration/guard status. Full suite 367/367 pass, check 205 modules, eval exit 0.

@@ -131,3 +131,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第十九轮：编码 PowerShell / 解码→解释器委派防护
 
 - `checkShellCommand` 新增 encoded-shell-command（PowerShell -EncodedCommand/-enc）与 encoded-shell-execution（解码 + shell/解释器）；encoded-network-target 优先级保持；普通解码/脚本 allow。shell-ssrf 测试 8/8；全量 **367/367 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第二十一轮：安全公告流程 + 兼容矩阵收口
+
+- SECURITY.md/.zh.md 新增安全公告与发布流程（GHSA/CVE、版本/修复/时间线/渠道）；docs/compatibility.md/.zh.md M4 行补齐编排/守卫最新状态。全量 **367/367 pass**，check 205 modules，eval exit 0。

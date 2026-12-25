@@ -143,6 +143,8 @@
 
 - **Shell SSRF hardening addendum**: powershell/pwsh -EncodedCommand|-enc → deny encoded-shell-command; decode operation + shell/interpreter (bash/sh/powershell/python/node/iex etc) → deny encoded-shell-execution (echo <base64> | base64 -d | bash, certutil→powershell, etc); encoded-network-target precedence preserved; plain decoding and powershell -File/-Command stay allowed. shell-ssrf tests 8/8; full suite 367/367 pass; check 205 JS modules; eval exit 0.
 
+- **Security announcement process and compatibility matrix**: SECURITY.md/.zh.md now document GHSA/CVE advisories, affected/fixed versions, 72h/7d/90d coordinated disclosure timeline, announcement channels, and that default policy-guard changes are documented in ADRs/CHANGELOG for review; docs/compatibility.md/.zh.md M4 row updated with orchestration routing/BestOfNExecutor/verifier-retry real A/B and guard hardening status.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

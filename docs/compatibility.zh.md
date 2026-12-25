@@ -13,7 +13,7 @@ Cairnline 是 DSH 的下游 bundle。本页记录了每个 Cairnline 版本已�
 | M1.1 `0.1.1-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2 | 本地已验证 | 事故修复后的实时 Web profile：fail-open 拒绝列表、会话总计 + 辅助子项汇总、手动预算管理恢复。推送后 CI 验证在 GitHub Actions 中跟踪。 |
 | M2 `0.2.0-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2 | 本地已验证 | 真实 DSH 无头宿主强杀恢复冒烟测试，使用本地 bundle + 确定性回环提供方（`scripts/m2-recovery-smoke.mjs`，PASS 9/9）；完整测试套件 106/106。 |
 | M3 `0.3.0-beta` | `@deepseek-ai/dsh` 0.3.0-rc.2 | 有条件关闭 | QEMU microVM 容器后端/真实冒烟测试、离线安装器/洁净室（同一主机）、4 worker 容器并行修复 PASS 8/8、重启 PASS 10/10、神经本地模型、冲突/HITL、实例锁；第二台物理洁净机器推迟。参见 [m3-acceptance.md](m3-acceptance.md)。 |
-| M4 `0.4.0-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2（开发中） | 进行中 | MemoryService + multilingual-e5-small INT8 ONNX + SQLite FTS5、提案、回归门禁、TieredModelRouter、memcore 桥接、真实 DeepSeek 聊天 + 百炼嵌入冒烟测试、记忆/提案工具。 |
+| M4 `0.4.0-alpha.0` | `@deepseek-ai/dsh` 0.3.0-rc.2（开发中） | 进行中 | MemoryService + multilingual-e5-small INT8 ONNX + SQLite FTS5、提案、回归门禁、TieredModelRouter、memcore 桥接、自适应编排路由 + BestOfNExecutor + 验证器驱动重试（ADR-0093/0094/0097/0098 真实 p<1 仓库 A/B）、敏感文件/shell-SSRF 守卫加固（ADR-0091/0096 追加）、真实 DeepSeek 聊天 + 百炼嵌入冒烟测试、记忆/提案工具。 |
 
 策略：在 DSH rc 期间，每个 Cairnline 版本固定精确的已验证版本；仅在 CI 验证后才放宽范围。启动时缺失接缝或版本不匹配会被明确报告（降级或拒绝加载），而不是在运行时失败。
 

@@ -39,6 +39,14 @@ Out of scope for this repository:
 | M0 (docs only) | n/a — no runtime code yet |
 | 0.1.x and later | security fixes on the latest minor; older minors on a best-effort basis |
 
+## Security advisories and announcements
+
+- Confirmed vulnerabilities affecting a released Cairnline version are published as a GitHub Security Advisory (GHSA) in this repository; we request a CVE when the impact and ecosystem warrant it.
+- Each advisory states affected versions/commits, fixed version, severity, mitigation/workaround, and credit (unless the reporter prefers to stay anonymous).
+- Announcements are made through the repository Security Advisories page, GitHub Releases and the Security section of CHANGELOG; no details are published in a public issue before an advisory/fix is available.
+- Target timeline: acknowledge within 72 hours, status update within 7 days, coordinated disclosure normally within 90 days of a valid report (or earlier by mutual agreement). If a report is declined or out of scope, we explain why and suggest the right maintainer when possible.
+- Policy-guard hardening that changes default approval/deny behavior is documented in ADRs and CHANGELOG so operators can review allow/deny/disable switches before upgrading.
+
 ## Design intent
 
 Cairnline's threat model and known limitations live in [docs/DESIGN.md](docs/DESIGN.en.md) §9.7 and §16. In particular: Cairnline is not a kernel-level sandbox by itself; the container backend (mandatory from M3, shipped with the installation) is the intended strong-isolation boundary, and Windows file policies remain partial. Reports that show a documented boundary can be bypassed are in scope.

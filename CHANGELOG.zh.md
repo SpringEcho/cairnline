@@ -143,6 +143,8 @@
 
 - **Shell SSRF 加固追加**：`powershell/pwsh -EncodedCommand|-enc` → deny `encoded-shell-command`；解码操作 + shell/解释器（bash/sh/powershell/python/node/iex 等）→ deny `encoded-shell-execution`（拦截 `echo <base64> | base64 -d | bash`、certutil→powershell 等）；规则顺序保持 encoded-network-target 优先；普通解码与 `powershell -File/-Command` 仍 allow。shell-ssrf 测试 8/8；全量 `node --test` **367/367 pass**；`check.mjs` **205 JS modules**；`eval.mjs` exit 0。
 
+- **安全公告流程与兼容矩阵收口**：SECURITY.md/.zh.md 新增「安全公告与发布流程」（GHSA/CVE、受影响/修复版本、披露时间线 72h/7d/90d、公告渠道、策略加固默认变更需 ADR/CHANGELOG 可审查）；docs/compatibility.md/.zh.md M4 行补齐编排路由/BestOfNExecutor/验证器重试真实 A/B 与守卫加固状态。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]
