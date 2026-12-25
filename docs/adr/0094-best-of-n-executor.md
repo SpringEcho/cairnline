@@ -112,3 +112,9 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 ## 追加：deleteBranch 命名空间限制测试（2026-12-26）
 
 - 新增测试：`deleteBranch('main')`、`deleteBranch('cairnline/wt-other')`、`deleteBranch('cairnline/bon-../x')`、`deleteBranch('cairnline/bon-')` 均 false 且原分支保留；`cairnline/bon-candidate` 可删除且删除后 branch list 为空；worktree-merge 测试 6/6。
+
+## 追加：workerRuns/evaluations/feedbackDeliveries 精确计数（2026-12-26）
+
+- 问题：MissionDriver.runBestOfN 之前硬编码 `workerRuns:1`、`evaluations: trials.length`、`feedbackDeliveries: handoff?.failure ? trials.length : 0`，当候选 worktree 创建失败（worker 未调用/evaluator 未调用）或 worker/evaluator 抛错时计数虚高。
+- 修复：trial 新增 `workerCalled` / `evaluated` 布尔；driver 返回 `workerRuns = trials.filter(workerCalled).length`、`evaluations = trials.filter(evaluated).length`、`feedbackDeliveries = handoff?.failure ? trials.filter(workerCalled).length : 0`；retries 语义保持不变。
+- 测试：新增 driver 级用例（candidates:2 concurrency:2 第 2 个 worktree.create 抛错 → workerCalls=1、evalCalls=1、res.workerRuns=1、evaluations=1、feedbackDeliveries=0；通过 trial workerCalled/evaluated=true，失败 trial 均 false）；best-of-n 测试 9/9。

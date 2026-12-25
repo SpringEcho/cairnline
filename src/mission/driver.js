@@ -306,12 +306,12 @@ export class MissionDriver {
     const finalMission = this.runtime.getMission(missionId)
     const trace = outcome.trials.map((t) => ({ taskId: ready.id, attemptId: t.candidateId, candidateIndex: t.index, verdict: t.verdict, score: t.score, reason: t.reason, branch: t.branch ?? null, commit: t.commit ?? null, durationMs: t.durationMs, costMicros: t.costMicros }))
     return {
-      missionId, taskId: ready.id, status: finalMission.status, skipped: false, steps: 1, candidateRuns: outcome.trials.length, evaluations: outcome.trials.length,
+      missionId, taskId: ready.id, status: finalMission.status, skipped: false, steps: 1, candidateRuns: outcome.trials.length, evaluations: outcome.trials.filter((t) => t.evaluated).length,
       candidatesRequested: outcome.candidatesRequested, candidatesStarted: outcome.candidatesStarted, concurrency: outcome.concurrency,
-      feedbackDeliveries: handoff?.failure ? outcome.trials.length : 0,
+      feedbackDeliveries: handoff?.failure ? outcome.trials.filter((t) => t.workerCalled).length : 0,
       evaluationId: evaluation.evaluationId, attemptId: attempt.id, epoch: attempt.epoch, verdict: normalizedVerdict,
       selected: outcome.selected, passing: outcome.passing, bestPass: outcome.bestPass, trials: outcome.trials, stopReason: outcome.stopReason, exhausted: outcome.exhausted, stoppedEarly: outcome.stoppedEarly, spentCostMicros: outcome.spentCostMicros, cleaned: outcome.cleaned, elapsedMs: outcome.elapsedMs,
-      mission: finalMission, trace, workerRuns: 1, retries: outcome.trials.length > 1 ? outcome.trials.length - 1 : 0,
+      mission: finalMission, trace, workerRuns: outcome.trials.filter((t) => t.workerCalled).length, retries: outcome.trials.length > 1 ? outcome.trials.length - 1 : 0,
     }
   }
 }

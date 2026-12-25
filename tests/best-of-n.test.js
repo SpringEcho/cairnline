@@ -146,3 +146,18 @@ test('BestOfNExecutor: one candidate worktree creation failure becomes a failed 
   assert.deepEqual(seen, [0], 'worker only runs for the candidate whose worktree was created')
   assert.equal(r.passing, true); assert.ok(fs.existsSync(r.selected.worktreePath))
 })
+
+test('MissionDriver.runBestOfN reports accurate workerRuns/evaluations when a candidate worktree creation fails', async (t) => {
+  const { repo } = makeRepo(t); const dir = tempDir(t); const rt = setupMission(dir, 'm-bon-accounting'); const worktrees = new WorktreeManager({ repoDir: repo, worktreeDir: path.join(dir, 'wt') })
+  const realCreate = worktrees.create.bind(worktrees); let creates = 0
+  worktrees.create = (spec) => { creates++; if (creates === 2) throw new Error('boom'); return realCreate(spec) }
+  let workerCalls = 0; let evalCalls = 0
+  const worker = { id: 'w', run: async (input) => { workerCalls++; fs.writeFileSync(path.join(input.cwd, `c-${input.candidate.index}.txt`), 'ok\n'); return { output: { n: input.candidate.index } } } }
+  const evaluator = { id: 'ev', evaluate: () => { evalCalls++; return { verdict: 'pass', reason: 'ok', evidence: [{ hash: 'h' }], score: 1 } } }
+  const res = await new MissionDriver({ runtime: rt }).runBestOfN('m-bon-accounting', { worker, evaluator, candidates: 2, concurrency: 2, worktrees })
+  assert.equal(res.passing, true); assert.equal(res.selected.index, 0)
+  assert.equal(res.workerRuns, 1); assert.equal(res.evaluations, 1); assert.equal(res.feedbackDeliveries, 0)
+  assert.equal(workerCalls, 1); assert.equal(evalCalls, 1)
+  const passed = res.trials.find((x) => x.index === 0); assert.equal(passed.workerCalled, true); assert.equal(passed.evaluated, true)
+  const failed = res.trials.find((x) => x.index === 1); assert.equal(failed.verdict, 'fail'); assert.equal(failed.workerCalled, false); assert.equal(failed.evaluated, false)
+})

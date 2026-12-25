@@ -233,6 +233,8 @@
 
 - **Guard fix (os.environ.copy/items/keys/values)**: ENV_DUMP_RE adds mapping-wide dump methods; python -c os.environ.copy()/items()/keys()/values() hit environment-variables; os.environ.get('NODE_ENV') still allowed; guard tests 31/31; full suite 397/397 pass; check 206 JS modules; eval exit 0.
 
+- **BestOfN accurate accounting**: trials gain workerCalled/evaluated; MissionDriver.runBestOfN workerRuns/evaluations/feedbackDeliveries now count real calls (no hardcoded 1 / trials.length); new worktree.create failure scenario test; best-of-n 9/9; full suite 398/398 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

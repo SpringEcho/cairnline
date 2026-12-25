@@ -233,6 +233,8 @@
 
 - **守卫修复（os.environ.copy/items/keys/values）**：ENV_DUMP_RE 新增映射整体导出方法；`python -c "import os; print(os.environ.copy())"` 等命中 environment-variables；`os.environ.get('NODE_ENV')` 仍 allow；守卫测试 31/31；全量 node --test **397/397 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **BestOfN 计数精确化**：trial 新增 workerCalled/evaluated；MissionDriver.runBestOfN 的 workerRuns/evaluations/feedbackDeliveries 改为按实际调用计数（不再硬编码 1 / trials.length）；新增 worktree.create 失败 scenario 测试；best-of-n 9/9；全量 node --test **398/398 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

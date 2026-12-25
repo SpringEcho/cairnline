@@ -74,7 +74,8 @@ export class BestOfNExecutor {
       const verificationFeedback = handoff?.failure ?? null
       const input = { missionId, task: structuredClone(task), attempt, candidate: { index, number: candidateNo, total: totalCandidates }, cwd: wt?.path, worktreePath: wt?.path ?? null, branch: wt?.branch ?? null, handoff, verificationFeedback, runtime: this.runtime, effects: this.runtime?.effects }
       let result = null; let workerError = worktreeCreateError ? `worktree create failed: ${worktreeCreateError}` : null
-      if (!workerError) { try { result = await worker.run(input) } catch (error) { workerError = error?.message ?? String(error) } }
+      let workerCalled = false; let evaluated = false
+      if (!workerError) { workerCalled = true; try { result = await worker.run(input) } catch (error) { workerError = error?.message ?? String(error) } }
       let committed = null; let output = null
       if (wt) {
         if (!workerError) {
@@ -87,7 +88,7 @@ export class BestOfNExecutor {
       let verdict = null; let evaluatorError = null
       if (!workerError) {
         const candidateAttempt = { id: attemptId, epoch: 1, taskId: task.id, missionId, status: 'submitted', output, submittedAt: this.clock(), candidateIndex: index }
-        try { verdict = await evaluator.evaluate({ missionId, task: structuredClone(task), attempt: candidateAttempt, candidate: { index, number: candidateNo, total: totalCandidates }, worktreePath: wt?.path ?? null, branch: wt?.branch ?? null, baseRef, runtime: this.runtime, effects: this.runtime?.effects }) } catch (error) { evaluatorError = error?.message ?? String(error) }
+        try { verdict = await evaluator.evaluate({ missionId, task: structuredClone(task), attempt: candidateAttempt, candidate: { index, number: candidateNo, total: totalCandidates }, worktreePath: wt?.path ?? null, branch: wt?.branch ?? null, baseRef, runtime: this.runtime, effects: this.runtime?.effects }); evaluated = true } catch (error) { evaluatorError = error?.message ?? String(error) }
       }
       const normalized = workerError ? { verdict: 'fail', reason: `worker error: ${workerError}`, evidence: [], score: null, evaluatorId: null }
         : evaluatorError ? { verdict: 'fail', reason: `evaluator error: ${evaluatorError}`, evidence: [], score: null, evaluatorId: null }
@@ -98,7 +99,7 @@ export class BestOfNExecutor {
         index, candidateNo, candidateId: attemptId, status: normalized.verdict, verdict: normalized.verdict,
         reason: normalized.reason, evidence: normalized.evidence, score: normalized.score, evaluatorId: normalized.evaluatorId ?? (evaluator.id ?? 'evaluator'),
         output, checkpoint: result?.checkpoint ?? null, handoff: result?.handoff ?? null,
-        workerError, evaluatorError, branch: wt?.branch ?? (output && typeof output === 'object' ? output.branch ?? null : null),
+        workerError, evaluatorError, workerCalled, evaluated, branch: wt?.branch ?? (output && typeof output === 'object' ? output.branch ?? null : null),
         commit: committed?.commit ?? null, changed: committed?.changed ?? null, worktreePath: wt?.path ?? null,
         costMicros, durationMs: Math.max(0, this.clock() - started),
       }
