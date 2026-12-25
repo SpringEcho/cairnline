@@ -78,10 +78,15 @@ export class WorktreeManager {
     // (never the primary repo, its parent, or another checkout).
     const target = path.resolve(String(worktreePath ?? ''))
     const root = path.resolve(this.worktreeDir)
-    const rootPrefix = root.endsWith(path.sep) ? root : root + path.sep
-    // Windows paths are case-insensitive; realpath may change drive/user case.
+    const withSep = (p) => p.endsWith(path.sep) ? p : p + path.sep
+    // Windows paths are case-insensitive and realpath may expand 8.3 short names
+    // (RUNNER~1) or change drive/user case; compare real paths on both sides.
     const fold = (s) => process.platform === 'win32' ? s.toLowerCase() : s
-    if (!fold(target).startsWith(fold(rootPrefix))) return false
+    let rootReal = root, targetReal = target
+    try { rootReal = fs.realpathSync.native(root) } catch { /* root may not exist yet */ }
+    try { targetReal = fs.realpathSync.native(target) } catch { /* target may already be gone */ }
+    const allowed = fold(targetReal).startsWith(fold(withSep(rootReal))) || fold(target).startsWith(fold(withSep(root)))
+    if (!allowed) return false
     const r = git(this.repoDir, ['worktree', 'remove', ...(force ? ['--force'] : []), worktreePath], { allowFail: true })
     // Some git versions report success (or refuse a dirty worktree remove) yet
     // leave the directory behind on Linux; always ensure it is gone with --force.
