@@ -38,7 +38,7 @@ test('BestOfNExecutor: isolated worktrees, early stop on pass, score-based winne
   assert.equal(r.passing, true); assert.equal(r.selected.index, 1); assert.equal(r.selected.verdict, 'pass'); assert.equal(r.selected.score, 0.8)
   assert.equal(r.candidatesStarted, 2, 'third candidate is not launched after a passing batch'); assert.equal(r.stopReason, 'passed-early'); assert.equal(r.exhausted, false)
   assert.equal(r.trials.length, 2)
-  assert.equal(r.trials[0].worktreePath && fs.existsSync(r.trials[0].worktreePath), false, 'losing candidate worktree removed')
+  const losing = r.trials.find((t) => t.index === 0); assert.equal(losing.worktreePath && fs.existsSync(losing.worktreePath), false, 'losing candidate worktree removed')
   assert.ok(r.selected.worktreePath && fs.existsSync(r.selected.worktreePath), 'winning worktree kept for integration')
   assert.ok(r.selected.branch && r.selected.commit, 'winning candidate committed to a branch')
   assert.ok(fs.existsSync(path.join(r.selected.worktreePath, 'candidate-1.txt')), 'winning worktree contains its own candidate change')

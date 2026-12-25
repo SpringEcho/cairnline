@@ -55,3 +55,7 @@ ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` �
 ## 追加修复（2026-12-26 00:0x，Ubuntu CI 暴露）
 
 - Ubuntu CI 上 `BestOfNExecutor` 用例的"losing candidate worktree removed"断言失败：`git worktree remove --force` 在 Linux Git 版本下可能拒绝/残留目录。`WorktreeManager.remove` 现在在 `--force` 且命令非零退出时用 `fs.rmSync(worktreePath,{recursive:true,force:true})` 兜底并 `git worktree prune`，返回值改为命令成功或目录已不存在。`tests/best-of-n.test.js` + `tests/worktree-merge.test.js` 本地 9/9 通过；此前 Windows CI 通过、Ubuntu 仅此一处失败。
+
+## 修正（2026-12-26 00:1x，Ubuntu CI 真实根因）
+
+- 上一注记把 Ubuntu 失败归因于 `git worktree remove` 残留目录并不准确：真实根因是测试在 `concurrency:2` 并发候选下假设 `trials[0]` 一定是 candidate index 0，而 `trials` 按完成顺序 push（Linux 调度下 index 1 先完成，`trials[0]` 其实是保留的赢家）。已修正测试为按 `t.index === 0` 查找失败候选；`WorktreeManager.remove` 的目录残留兜底作为跨平台加固保留。本地 `tests/best-of-n.test.js` 全过。
