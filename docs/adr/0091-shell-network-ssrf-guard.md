@@ -63,3 +63,9 @@
 - 绕过面：`curl 2130706433:8080/x`、`curl 0x7f000001:8080/x`、`curl 0177.0.0.1:8080/x`、`curl 127.1:8080/x`、`curl 0x7f.0.0.1:8080/x`、`wget 2130706433`、`curl 2852039166`（decimal metadata）、`curl [::ffff:127.0.0.1]:8080/x` 等无 scheme 混淆主机未被 URL_RE/PRIVATE_HOST_PORT_RE 提取，被 allow。
 - 修复：新增 `OBFUSCATED_HOST_RE`（十进制/十六进制/八进制/短 IPv4、纯数字、0x 整型、方括号 IPv6 及可选 :port/path）；当命令包含网络客户端（NETWORK_CLIENT_RE）时提取并构造 http:// 候选交给 checkUrl 规范化/分类；公网 IP/普通域名/版本号命令仍 allow。
 - 测试：新增无 scheme 混淆主机用例（8 deny + 3 allow）；shell-ssrf 测试 9/9。
+
+## 追加 4：短整数/十六进制主机 + 端口（无 scheme）覆盖（2026-12-26）
+
+- 补充 `OBFUSCATED_HOST_RE` 支持 `(?:0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}`：`curl 0:8080/x`、`curl 127:8080/x`、`curl 0x7f:8080/x`、`curl 0x7f:8080` 等现在被提取并 deny（通常归一为 unspecified 或 loopback）。
+- 公网参数如 `curl --max-time 10 https://example.com` 不含 host:port 形式不误报。
+- 测试：scheme-less 用例扩展 4 条命令；shell-ssrf 测试 9/9。

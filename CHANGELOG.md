@@ -195,6 +195,8 @@
 
 - **Shell SSRF hardening addendum (scheme-less obfuscated hosts)**: added OBFUSCATED_HOST_RE; for network-client commands it extracts decimal/hex/octal/short IPv4, integer/0x forms and bracketed IPv6 (optional port/path) and passes http:// candidates to checkUrl; closes curl 2130706433:8080/x, curl 0x7f000001:8080/x, curl 0177.0.0.1:8080/x, curl 127.1:8080/x, wget 2130706433, curl 2852039166 bypasses; public IP/domain/version commands still allowed. shell-ssrf tests 9/9; full suite 383/383 pass; check 205 JS modules; eval exit 0.
 
+- **Shell SSRF addendum (short integer/hex host + port)**: OBFUSCATED_HOST_RE adds (0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}, covering curl 0:8080, 127:8080, 0x7f:8080 etc; `curl --max-time 10 https://example.com` not flagged; shell-ssrf tests 9/9; full suite 383/383 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

@@ -231,3 +231,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第四十六轮：无 scheme 混淆主机 SSRF 提取
 
 - OBFUSCATED_HOST_RE 覆盖 decimal/hex/octal/短 IPv4/整数/0x/IPv6 无 scheme 形式；shell-ssrf 测试 9/9；全量 **383/383 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第四十七轮：短整数/hex 主机 + 端口 SSRF
+
+- OBFUSCATED_HOST_RE 新增短整数/hex host:port 形式；shell-ssrf 测试 9/9；全量 **383/383 pass**，check 205 modules，eval exit 0。

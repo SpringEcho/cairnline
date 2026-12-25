@@ -150,9 +150,9 @@ test('checkShellCommand: encoded PowerShell commands and decoded-payload-to-shel
 })
 
 test('checkShellCommand: scheme-less obfuscated IPv4/host forms are denied for network clients', async () => {
-  const denied = ['curl 2130706433:8080/x', 'curl 0x7f000001:8080/x', 'curl 0177.0.0.1:8080/x', 'curl 127.1:8080/x', 'curl 0x7f.0.0.1:8080/x', 'wget 2130706433', 'curl 2852039166', 'curl [::ffff:127.0.0.1]:8080/x']
+  const denied = ['curl 2130706433:8080/x', 'curl 0x7f000001:8080/x', 'curl 0177.0.0.1:8080/x', 'curl 127.1:8080/x', 'curl 0x7f.0.0.1:8080/x', 'wget 2130706433', 'curl 2852039166', 'curl [::ffff:127.0.0.1]:8080/x', 'curl 0:8080/x', 'curl 127:8080/x', 'curl 0x7f:8080/x', 'curl 0x7f:8080']
   for (const command of denied) {
-    const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'deny', command); assert.ok(['loopback', 'metadata', 'shell-private-host'].includes(r.category), `${command}: ${r.category}`)
+    const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'deny', command); assert.ok(['loopback', 'metadata', 'shell-private-host', 'unspecified', 'private'].includes(r.category), `${command}: ${r.category}`)
   }
   for (const command of ['curl 93.184.216.34:80', 'curl example.com:443/x', 'node -e "console.log(1.2.3)"']) {
     const r = await checkShellCommand(command, { resolveDns: false }); assert.equal(r.verdict, 'allow', command)

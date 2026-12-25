@@ -195,6 +195,8 @@
 
 - **Shell SSRF 加固追加（无 scheme 混淆主机）**：新增 OBFUSCATED_HOST_RE，网络客户端命令中提取十进制/十六进制/八进制/短 IPv4、纯数字、0x 整型、方括号 IPv6（可带 port/path）并交给 checkUrl；修复 `curl 2130706433:8080/x`、`curl 0x7f000001:8080/x`、`curl 0177.0.0.1:8080/x`、`curl 127.1:8080/x`、`wget 2130706433`、`curl 2852039166` 等绕过；公网 IP/域名/version 命令仍 allow。shell-ssrf 测试 9/9；全量 node --test **383/383 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **Shell SSRF 补充（短整数/hex 主机 + 端口）**：OBFUSCATED_HOST_RE 新增 (0x[0-9a-f]{1,8}|\d{1,10}):\d{1,5}，覆盖 curl 0:8080、127:8080、0x7f:8080 等；`curl --max-time 10 https://example.com` 不误报；shell-ssrf 测试 9/9；全量 node --test **383/383 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

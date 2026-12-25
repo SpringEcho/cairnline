@@ -228,3 +228,7 @@ M4 at `0.4.0-alpha.0` has landed Memory, neural embedding, FTS5, failure→propo
 ## Early morning 2026-12-26 — Round 46: scheme-less obfuscated host SSRF extraction
 
 - OBFUSCATED_HOST_RE covers decimal/hex/octal/short IPv4/integer/0x/IPv6 without scheme; shell-ssrf tests 9/9; full suite 383/383 pass, check 205 modules, eval exit 0.
+
+## Early morning 2026-12-26 — Round 47: short integer/hex host + port SSRF
+
+- OBFUSCATED_HOST_RE adds short integer/hex host:port forms; shell-ssrf tests 9/9; full suite 383/383 pass, check 205 modules, eval exit 0.
