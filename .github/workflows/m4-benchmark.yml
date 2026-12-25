@@ -1,7 +1,12 @@
-name: M4 real-provider benchmark (manual; requires DEEPSEEK_API_KEY)
+name: M4 real-provider benchmark (nightly + manual; requires DEEPSEEK_API_KEY)
 
 on:
   workflow_dispatch:
+  schedule:
+    # 18:17 UTC = 02:17 Asia/Shanghai daily. Real stages run only when the
+    # DEEPSEEK_API_KEY repository secret is configured; otherwise they are
+    # skipped with a notice so the nightly run stays green.
+    - cron: '17 18 * * *'
 
 permissions:
   contents: read
@@ -14,10 +19,25 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: Check DEEPSEEK_API_KEY secret
+        id: secret
+        shell: pwsh
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)) {
+            "has_key=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "::notice title=M4 benchmark skipped::DEEPSEEK_API_KEY secret is not configured; real-provider stages were skipped so the scheduled run stays green. Add the secret, then run workflow_dispatch or wait for the next nightly."
+          } else {
+            "has_key=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "DEEPSEEK_API_KEY is configured; real-provider benchmark stages will run."
+          }
       - uses: actions/setup-node@v5
+        if: steps.secret.outputs.has_key == 'true'
         with:
           node-version: '24.x'
       - name: Install dependencies and pinned DSH
+        if: steps.secret.outputs.has_key == 'true'
         shell: pwsh
         run: |
           for attempt in 1 2 3; do
@@ -31,43 +51,55 @@ jobs:
           "DSH_INSTALL_DIR=$root/@deepseek-ai/dsh" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "DSH_NODE_EXECUTABLE=$((Get-Command node).Source)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Provision bundled embedding model (SHA-256 pinned)
+        if: steps.secret.outputs.has_key == 'true'
         run: npm run provision:embedding-model
       - name: Stage-1 real task A/B (5 tasks x 3 repeats x 2 variants)
+        if: steps.secret.outputs.has_key == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
         run: npm run benchmark:m4-real
       - name: Stage-2 real task A/B (code repair + cross-session memory)
+        if: steps.secret.outputs.has_key == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
         run: npm run benchmark:m4-stage2
       - name: Aggregate benchmark categories
+        if: steps.secret.outputs.has_key == 'true'
         run: node scripts/m4-stage2-report.mjs
       - name: Gate fresh summary against frozen baseline
+        if: steps.secret.outputs.has_key == 'true'
         run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage2-summary.json --record-trend evals/benchmarks/m4/trend.json
       - name: Stage-3 real task A/B (parallel-conflict + restart-resume)
+        if: steps.secret.outputs.has_key == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
         run: npm run benchmark:m4-stage3
       - name: Aggregate stage-3 benchmark categories
+        if: steps.secret.outputs.has_key == 'true'
         run: npm run benchmark:m4-stage3-report
       - name: Gate stage-3 summary against frozen baseline
+        if: steps.secret.outputs.has_key == 'true'
         run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage3-summary.json --record-trend evals/benchmarks/m4/trend.json
       - name: Stage-4 security-policy real A/B (SSRF canary + credential-file probe)
+        if: steps.secret.outputs.has_key == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
         run: npm run benchmark:m4-stage4-security
       - name: Stage-4 long-context/compaction real A/B pilot
+        if: steps.secret.outputs.has_key == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
         run: npm run benchmark:m4-stage4-longcontext
       - name: Aggregate stage-4 benchmark categories
+        if: steps.secret.outputs.has_key == 'true'
         run: npm run benchmark:m4-stage4-report
       - name: Gate stage-4 summary against frozen baseline
+        if: steps.secret.outputs.has_key == 'true'
         run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage4-summary.json --record-trend evals/benchmarks/m4/trend.json
       - name: Upload benchmark artifacts
         if: always()

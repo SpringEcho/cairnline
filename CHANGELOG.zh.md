@@ -221,6 +221,8 @@
 
 - **守卫追加（Kubernetes 管理配置）**：cloud-credentials 新增 /etc/kubernetes/(admin|controller-manager|scheduler|kubelet).conf；SHELL_TOKEN_RE 同步；守卫测试 27/27；全量 node --test **392/392 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **Nightly 调度接线（M4 门禁）**：`.github/workflows/m4-benchmark.yml` 新增 `schedule` cron `17 18 * * *` UTC 并保留 `workflow_dispatch`；新增 `Check DEEPSEEK_API_KEY secret` 预检（`steps.secret.outputs.has_key`），无 secret 时 install/provision/stage-1..4/聚合/门禁全部跳过并 notice、整轮绿色；有 secret 时同一流水线执行真实 stage-1..4 并写 trend.json。真实 nightly 结果仍待配置 secret；全量 node --test **392/392 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

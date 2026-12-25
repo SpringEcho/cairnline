@@ -221,6 +221,8 @@
 
 - **Guard addendum (Kubernetes admin configs)**: cloud-credentials adds /etc/kubernetes/(admin|controller-manager|scheduler|kubelet).conf; SHELL_TOKEN_RE updated; guard tests 27/27; full suite 392/392 pass; check 205 JS modules; eval exit 0.
 
+- **Nightly schedule wired (M4 gate)**: `.github/workflows/m4-benchmark.yml` adds `schedule` cron `17 18 * * *` UTC while keeping `workflow_dispatch`; new `Check DEEPSEEK_API_KEY secret` preflight (`steps.secret.outputs.has_key`) skips install/provision/stage-1..4/aggregate/gate with a notice and stays green when the secret is absent; with the secret the same pipeline runs real stage-1..4 and writes trend.json. Real nightly results still await the secret; full suite 392/392 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

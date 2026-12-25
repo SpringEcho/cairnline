@@ -189,7 +189,7 @@ trace（字符数，诊断用非 token）：合并 reasoning chars 8899 → 1101
 4. **成本/账单与人工干预**：`costMicros` 全为 PriceTable 估算（long-context summarizer usage 已计入，漏算会少计约 1/3 成本），provider 账单对账未做；`humanInterventions`、标注语料上的记忆召回精确率/覆盖率、正式耗时/成本上限未测；`security-policy` v2 的 Cairnline 成本 198,892 vs vanilla 31,465 已触发旧基线回归，现为显式接受的 tradeoff，尚无独立成本上限。
 5. **提案 changeset 只到本地暂存**：ADR-0088 仅在隔离 `outDir/repo` 建本地分支/commit/patch/PR 正文与 `state.json`，`applied:false`、`pushed:false`，**不 push、不开 GitHub PR**；合入 live 目录仍需人工；补丁以暂存仓库空 `main` 为基，应用到真实仓库遇同路径已有文件需人工解冲突。
 6. **向量索引非 ANN**：ADR-0089 是 SQLite BLOB Float32 + 余弦暴力检索、`modelKey`/`dim` stale 重建（等价本地方案，非 sqlite-vec 扩展/ANN）；大规模需替换；同名但权重不同的外部模型需调用方用不同 `name` 区分。审核 UI/提案暂存/fencing 的首轮边界仍在（审核页 5 秒 meta refresh、默认 127.0.0.1；`BudgetLedger`/`GrantStore`/`Policy` 独立 `JsonlLog` 仍靠插件 apply 的 dataDir `instance.lock`，`effect.*` 只受锁保护不做 epoch 校验）。
-7. **其它未收口**：外部贡献者 0/3；nightly workflow 仍 manual-only（已加 stage-3/4 步骤，待 `DEEPSEEK_API_KEY` secret，无 cron）；独立物理机 clean install、完整政策页面/安全公告流程待补；`m4-baseline.json` 的 `unmeasured`：DSH 默认阈值长上下文行为、安全通用证明（ask 守卫仅部分有效/静态守卫非完整沙箱）、provider 账单对账、human interventions、标注语料记忆召回精确率/覆盖率、更大任务集/多模型统计显著性。
+7. **其它未收口**：外部贡献者 0/3；nightly workflow 已接 cron `17 18 * * *` UTC（无 `DEEPSEEK_API_KEY` secret 时各步骤跳过并 notice；真实 nightly 待 secret）；独立物理机 clean install、完整政策页面/安全公告流程待补；`m4-baseline.json` 的 `unmeasured`：DSH 默认阈值长上下文行为、安全通用证明（ask 守卫仅部分有效/静态守卫非完整沙箱）、provider 账单对账、human interventions、标注语料记忆召回精确率/覆盖率、更大任务集/多模型统计显著性。
 
 ## 8. 相关文档
 

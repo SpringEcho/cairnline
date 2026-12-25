@@ -52,7 +52,7 @@ Memory seam 与本地实现 + memcore 桥、评测回归门禁、失败→提案
 - **基线与门禁的证据边界**：基线已于 2026-12-25T15:07:31.634Z 从 `stage4-summary.json` 重冻结（commit `64b0915…`，dirty tree；该批改动随后提交为 `feat(m4): harness+ upgrade…`（见 `git log`），提交后工作树 clean，基线仍记录冻结时元数据；7 categories、6 个 real-AB、minRuns 3、五阈值均 1.5、metrics.samples 29 / taskSuccessRate 0.9667 / falseCompletionRate 0、unmeasured 更新）；per-run 门禁修复后，fresh stage2 对旧基线独立 PASS（trend 14:45:58.651Z，独立证据），v2 security 对旧基线 FAIL（15:07:22.723Z，真实成本/延迟回归），freeze minRuns bug FAIL（15:07:23.426Z，已修），重冻后自检 PASS（15:07:32.031Z）。重冻后 gate 对 `stage4-summary.json` PASS 属同源自检（比值=1），不是「v2 无回归」；deterministic-only gate 对 `stage2-summary.json` PASS 未写入 trend；`evals/benchmarks/m4/trend.json` 现有 8 条（见上）。
 - **accepted 提案远端 PR 自动化未做**：ADR-0088 本地 changeset 已落地（隔离 `outDir/repo` 的本地分支 `cairnline/proposal/<id>`、commit、`patches/<id>.patch`、`pr/<id>/pr-body.md`、`artifacts/`、`state.json`；`applied:false`、`pushed:false`，幂等且冲突保留，绝不 push 或改 Cairnline 主仓库；无 accepted 时退出 0）；但仅本地暂存，不 push、不开 GitHub PR，合入 live 目录仍需人工；补丁以暂存仓库空 `main` 为基，应用到真实仓库遇同路径已有文件需人工解冲突。审核 UI 仍为本地 dashboard 最小实现（5 秒 meta refresh、默认只绑定 127.0.0.1）。
 - **向量索引是等价本地方案而非 ANN**：ADR-0089 已落地 SQLite BLOB Float32 + 余弦暴力检索、`modelKey`/`dim` stale 检测与重建、forget/consolidate 清理，并接入 `src/index.js`（`<dataDir>/memory/vectors.sqlite`，`modelKey=embedder.name`，`dim=embedder.dimensions`）；不是 sqlite-vec 扩展/ANN，大规模需替换；同名但权重不同的外部模型需调用方用不同 `name`；未测任务级召回提升。
-- **Nightly 真实评测仍未接线**：`.github/workflows/m4-benchmark.yml` 仍只有 `workflow_dispatch` 手动触发（无 nightly cron），已加入 stage-3 与 stage-4 真实步骤并 `--record-trend`，待配置 `DEEPSEEK_API_KEY` secret；ADR-0081 原文的 nightly 表述以其文末 2026-12-25 现状注记为准。
+- **Nightly 真实评测调度已接线，真实结果仍待 secret**：`.github/workflows/m4-benchmark.yml` 已加入 `schedule` cron `17 18 * * *`（UTC，= Asia/Shanghai 02:17）并保留 `workflow_dispatch`；先运行 `Check DEEPSEEK_API_KEY secret` 预检，未配置 secret 时后续 install/stage-1..4/聚合/门禁步骤全部跳过并输出 notice，整轮保持绿色；配置 `DEEPSEEK_API_KEY` 后同一条流水线自动执行真实 stage-1..4 并写 `trend.json`。目前真实 nightly 结果尚未产生（secret 未配置）。ADR-0081 原文 nightly 表述以其文末现状注记与本条为准。
 - **独立物理机 clean install 待补**：M3 遗留——同机 clean-room 离线安装验收已通过，独立物理干净机器尚未验证。
 - **政策页面/兼容矩阵/安全公告流程（2026-12-26 已收口）**：运维策略参考 [docs/policy.zh.md](policy.zh.md)（判定顺序、SSRF/shell/sensitive-file 规则与类别、配置键、审计/审批边界、测试）；兼容矩阵见 [docs/compatibility.zh.md](compatibility.zh.md)；安全报告/公告流程（GHSA/CVE、时间线、渠道）见 [SECURITY.zh.md](../SECURITY.zh.md)。
 - **3 个外部贡献者合入**：M4 `1.0.0` 的社区治理目标，当前尚未有外部贡献者 PR 合入（0/3）。
@@ -283,3 +283,7 @@ M4 在 `0.4.0-alpha.0` 已落地 Memory、神经嵌入、FTS5、失败→提案�
 ## 2026-12-26 凌晨第五十九轮：Kubernetes 管理配置防护
 
 - cloud-credentials 新增 /etc/kubernetes/(admin|controller-manager|scheduler|kubelet).conf；SHELL_TOKEN_RE 同步；守卫测试 27/27；全量 **392/392 pass**，check 205 modules，eval exit 0。
+
+## 2026-12-26 凌晨第六十轮：Nightly 调度接线（M4 门禁）
+
+- `.github/workflows/m4-benchmark.yml` 新增 cron `17 18 * * *` UTC + workflow_dispatch；`Check DEEPSEEK_API_KEY secret` 预检输出 has_key；无 key 时安装/模型 provision/stage-1..4/聚合/门禁全部跳过并 notice，整轮绿色；有 key 时运行真实阶段并写 trend.json；真实 nightly 结果仍待 secret。
