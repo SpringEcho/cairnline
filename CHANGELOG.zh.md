@@ -255,6 +255,8 @@
 
 - **守卫追加（Python import 别名）**：addEnvReads 动态识别 from os import environ as X 与 import os as Y，覆盖别名后的秘密读取与整体导出；NODE_ENV/getcwd 不误报；守卫测试 40/40；全量 node --test **407/407 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
 
+- **守卫追加（Deno.env.get/toObject）**：ENV_READ_RES 新增 Deno.env.get(NAME)；ENV_DUMP_RE 新增 Deno.env.toObject()；NODE_ENV 不误报；守卫测试 41/41；全量 node --test **408/408 pass**；check.mjs **206 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

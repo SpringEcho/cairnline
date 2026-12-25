@@ -253,3 +253,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 修复：addEnvReads 动态提取 `from os import environ as ALIAS` 与 `import os as ALIAS`，按别名扫描定向读取（ALIAS['NAME'] / ALIAS.get('NAME')、ALIAS.environ[...] / ALIAS.environ.get(...)）与整体导出（dict/e.copy/items、o.environ 裸对象）；按 isSecretEnvName 过滤。
 - 非秘密 `e.get('NODE_ENV')`、`o.environ.get('NODE_ENV')`、`o.getcwd()` 不误报。
 - 测试：新增用例（8 deny + 3 allow）；守卫测试 40/40（hardening 36/36 + 原 4/4）。
+
+## 追加 39：Deno.env.get / Deno.env.toObject（2026-12-26）
+
+- 绕过面：`deno eval "console.log(Deno.env.get('OPENAI_API_KEY'))"`、`Deno.env.get('DEEPSEEK_API_KEY')`、`Deno.env.toObject()` 此前返回 allow。
+- 修复：ENV_READ_RES 新增 `\bDeno\.env\.get\s*\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]`（按 isSecretEnvName 过滤）；ENV_DUMP_RE 新增 `\bDeno\.env\s*\.\s*toObject\s*\(`；`Deno.env.get('NODE_ENV')` 仍 allow。
+- 测试：新增用例；守卫测试 41/41（hardening 37/37 + 原 4/4）。

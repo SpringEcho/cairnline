@@ -450,3 +450,9 @@ test('Python import aliases for os/environ secret reads and dumps require approv
   for (const command of ["python -c \"from os import environ as e; print(e.get('NODE_ENV'))\"", "python -c \"import os as o; print(o.environ.get('NODE_ENV'))\"", "python -c \"import os as o; print(o.getcwd())\""]) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(!hits.some((h) => h.category === 'environment-variables'), command) }
   const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: denied[0] }, callId: 'alias1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
 })
+
+test('Deno.env.get secret reads and Deno.env.toObject dumps require approval', async () => {
+  for (const command of ["deno eval \"console.log(Deno.env.get('OPENAI_API_KEY'))\"", "deno eval \"console.log(Deno.env.get('DEEPSEEK_API_KEY'))\"", "deno eval \"console.log(Deno.env.toObject())\"", "deno run --allow-env script.ts"] ) { if (command.includes('toObject') || command.includes('get(')) { const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command) } }
+  const allowed = findSensitiveFileAccess('bash', { command: "deno eval \"console.log(Deno.env.get('NODE_ENV'))\"" }); assert.ok(!allowed.some((h) => h.category === 'environment-variables'))
+  const r = await new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } }).evaluate({ tool: 'bash', args: { command: "deno eval \"console.log(Deno.env.toObject())\"" }, callId: 'deno1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+})

@@ -255,6 +255,8 @@
 
 - **Guard addendum (Python import aliases)**: addEnvReads dynamically detects from os import environ as X and import os as Y, covering aliased secret reads and whole-env dumps; NODE_ENV/getcwd not flagged; guard tests 40/40; full suite 407/407 pass; check 206 JS modules; eval exit 0.
 
+- **Guard addendum (Deno.env.get/toObject)**: ENV_READ_RES adds Deno.env.get(NAME); ENV_DUMP_RE adds Deno.env.toObject(); NODE_ENV not flagged; guard tests 41/41; full suite 408/408 pass; check 206 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
