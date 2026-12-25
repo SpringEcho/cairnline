@@ -98,6 +98,21 @@ const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Con
 // Dumping the whole process environment can expose tokens/secrets without
 // touching a credential file; route it to the same approval gate.
 const ENV_DUMP_RE = /(?:\bprintenv\b|\bGet-(?:ChildItem|Item)\b[^\n]*\bEnv:|(?:^|[;|&\n]\s*)(?:gci|dir|ls)\b[^\n]*\bEnv:|\[(?:System\.)?Environment\]::GetEnvironmentVariables\b|\bexport\s+-p\b|\bdeclare\s+-x\b|(?:^|[;|&\n]\s*)(?:env|set)\s*(?:$|[|&>]))/i
+// Reading a single secret-looking environment variable is another exfil path
+// that never touches a credential file. Names are split on '_' so KEYBOARD_
+// LAYOUT does not match KEY, while API_KEY / AWS_SECRET_ACCESS_KEY do.
+const ENV_READ_RES = [
+  /\$env:([A-Za-z_][A-Za-z0-9_]*)/gi,
+  /\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g,
+  /%([A-Za-z_][A-Za-z0-9_]*)%/g,
+  /\b(?:process|Bun|Deno)\.env\.([A-Za-z_][A-Za-z0-9_]*)/g,
+  /\b(?:process|Bun|Deno)\.env\[\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\]/g,
+  /\bos\.environ(?:\.get)?\s*\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g,
+  /\bos\.getenv\s*\(\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]/g,
+  /\bos\.environ\[\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]\s*\]/g,
+]
+const SECRET_ENV_TOKENS = new Set(['TOKEN', 'SECRET', 'KEY', 'APIKEY', 'PASSWORD', 'PASSWD', 'CREDENTIAL', 'CREDENTIALS', 'AUTH', 'PRIVATE'])
+const isSecretEnvName = (name) => String(name).toUpperCase().split('_').some((part) => SECRET_ENV_TOKENS.has(part))
 
 /**
  * Inspect a tool call for sensitive-file access. Returns matched targets.
@@ -150,6 +165,12 @@ export function findSensitiveFileAccess(tool, args, options = {}) {
       for (const m of cmd.matchAll(SHELL_SPACE_PATH_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
       addExtras(cmd)
       if (ENV_DUMP_RE.test(cmd) && !seen.has('process environment\u0000environment-variables')) { seen.add('process environment\u0000environment-variables'); hits.push({ path: 'process environment', category: 'environment-variables' }) }
+      for (const re of ENV_READ_RES) {
+        for (const m of cmd.matchAll(re)) {
+          const name = m[1]; if (!isSecretEnvName(name)) continue
+          const p = `environment variable ${name}`; if (!seen.has(p + '\u0000environment-variables')) { seen.add(p + '\u0000environment-variables'); hits.push({ path: p, category: 'environment-variables' }) }
+        }
+      }
       // Touching a credential file from a shell command is suspicious; if the
       // command also performs content/copy/delete operations, treat it as access.
       // Even without a content hint an exact `.env`-style token is still routed

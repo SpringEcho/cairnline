@@ -149,6 +149,8 @@
 
 - **Policy reference pages (docs/policy.md/.zh.md)**: added operator policy reference (PolicyEngine evaluation order, builtin:ssrf/ssrf-shell/sensitive-file rules & categories, default config keys, audit/approval boundaries, tests); SECURITY links to it; m4-gates marks the policy page/compatibility/advisory process item closed on 2026-12-26.
 
+- **Sensitive-file guard addendum (targeted secret env reads)**: ENV_READ_RES detects $env:NAME, ${NAME}, %NAME%, process.env.NAME/Bun.env/Deno.env, process.env[...], os.environ[...], os.environ.get, os.getenv; names split on _ match only TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE tokens (KEYBOARD_LAYOUT, PATH, HOME, USERNAME, NODE_ENV not flagged); guard tests 13/13; full suite 369/369 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

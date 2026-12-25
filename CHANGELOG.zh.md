@@ -149,6 +149,8 @@
 
 - **策略参考页面（docs/policy.md/.zh.md）**：新增运维策略参考（PolicyEngine 判定顺序、builtin:ssrf/ssrf-shell/sensitive-file 规则与类别、默认配置键、审计/审批边界、测试清单）；SECURITY 文档链接该页；m4-gates 将「完整政策页面/兼容矩阵/安全公告流程收口」标记为 2026-12-26 已收口。
 
+- **敏感文件守卫追加（定向读取秘密环境变量）**：新增 ENV_READ_RES 检测 $env:NAME、${NAME}、%NAME%、process.env.NAME/Bun.env/Deno.env、process.env[...]、os.environ[...]、os.environ.get、os.getenv，按 _ 分词仅当含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL/AUTH/PRIVATE 时命中 environment-variables 审批（KEYBOARD_LAYOUT、PATH、HOME、USERNAME、NODE_ENV 不误报）；守卫测试 13/13；全量 node --test **369/369 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

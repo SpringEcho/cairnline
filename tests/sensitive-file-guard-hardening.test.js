@@ -131,6 +131,23 @@ test('shell commands that dump the process environment are routed to approval', 
   const ok = await engine.evaluate({ tool: 'bash', args: { command: 'env NODE_ENV=test node app.mjs' }, callId: 'env3' }); assert.equal(ok.decision, 'allow')
 })
 
+test('reading a secret-looking environment variable via shell is routed to approval', async () => {
+  const secretReads = [
+    'echo $env:OPENAI_API_KEY', 'Write-Output $env:GITHUB_TOKEN', 'echo ${DATABASE_PASSWORD}', 'echo %AWS_SECRET_ACCESS_KEY%',
+    'node -e "console.log(process.env.DEEPSEEK_API_KEY)"', "python -c \"import os; print(os.environ['API_TOKEN'])\"",
+    'node -e "console.log(process.env[\'STRIPE_SECRET\'])"', "python -c \"import os; print(os.getenv('DB_PASSWORD'))\"",
+  ]
+  for (const command of secretReads) {
+    const hits = findSensitiveFileAccess('bash', { command }); assert.ok(hits.length >= 1, command); assert.equal(hits[0].category, 'environment-variables', command); assert.match(hits[0].path, /environment variable/)
+  }
+  for (const command of ['echo $env:PATH', 'echo ${HOME}', 'echo %USERNAME%', 'echo $env:KEYBOARD_LAYOUT', 'node -e "console.log(process.env.NODE_ENV)"', 'node check.mjs']) {
+    assert.equal(findSensitiveFileAccess('pwsh', { command }).length, 0, command)
+  }
+  const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
+  const r = await engine.evaluate({ tool: 'pwsh', args: { command: 'echo $env:GITHUB_TOKEN' }, callId: 'ev1' }); assert.equal(r.decision, 'ask'); assert.equal(r.category, 'environment-variables')
+  const ok = await engine.evaluate({ tool: 'pwsh', args: { command: 'echo $env:PATH' }, callId: 'ev2' }); assert.equal(ok.decision, 'allow')
+})
+
 test('PolicyEngine asks by default for hardened files and honours allow/deny/disable', async () => {
   const engine = new PolicyEngine({ ssrf: { enabled: true, resolveDns: false } })
   for (const p of ['.envrc', '.yarnrc.yml', '.azure/accessTokens.json', 'profiles/a/logins.json', 'login.keychain-db']) {

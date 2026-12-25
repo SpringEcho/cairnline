@@ -55,3 +55,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - `findSensitiveFileAccess` 对 shell 工具命令新增 `ENV_DUMP_RE` 检测，命中返回 `{path:"process environment", category:"environment-variables"}`，走同一 `builtin:sensitive-file` 审批门（默认 ask / deny 模式 deny / enabled 关闭 allow）。
 - 允许对照：`env NODE_ENV=test node app.mjs`（仅设变量跑命令）、`set -euo pipefail`、`echo hello`、`Get-ChildItem -Path src:` 不被误报。
 - 测试：守卫测试 12/12（hardening 8/8 + 原 4/4）。
+
+## 追加 6：定向读取秘密环境变量（2026-12-26）
+
+- 除整环境导出外，定向读取秘密命名环境变量同样走 environment-variables 审批：`$env:NAME`、`${NAME}`、`%NAME%`、`process.env.NAME` / `Bun.env` / `Deno.env`、`process.env['NAME']`、`os.environ['NAME']`、`os.environ.get('NAME')`、`os.getenv('NAME')`。
+- 名称按 `_` 分词，仅当包含 TOKEN/SECRET/KEY/APIKEY/PASSWORD/PASSWD/CREDENTIAL(S)/AUTH/PRIVATE 时才命中（API_KEY、AWS_SECRET_ACCESS_KEY 命中；KEYBOARD_LAYOUT、PATH、HOME、USERNAME、NODE_ENV 不命中）。命中 path 形如 `environment variable <NAME>`，category `environment-variables`。
+- 测试：新增定向读取用例（8 条命中命令 + 6 条允许对照）；守卫测试 13/13（hardening 9/9 + 原 4/4）。
