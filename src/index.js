@@ -19,19 +19,22 @@ import { createQemuIsolation } from './mission/qemu-container.js'
 import { createLocalModelRuntime } from './mission/local-model.js'
 import { selectDshModelTier } from './mission/model-tiers.js'
 import { buildMissionCompaction } from './mission/structured-compactor.js'
-import { buildDashboardState } from './ui/dashboard.js'
+import { buildDashboardState, createDashboardServer } from './ui/dashboard.js'
 import { MemoryService } from './memory/memory-service.js'
 import { ProposalPipeline } from './learning/proposals.js'
+import { materializeAccepted } from './learning/proposal-materializer.js'
+import { createProposalChangeset } from './learning/proposal-changeset.js'
 import { NeuralLocalEmbedding } from './memory/neural-embedding.js'
 import { LocalHashEmbedding, ExternalEmbeddingAdapter } from './memory/embeddings.js'
 import { SqliteMemoryIndex } from './memory/sqlite-memory-index.js'
+import { SqliteVectorIndex } from './memory/sqlite-vector-index.js'
 import { MissionSupervisor } from './mission/supervisor.js'
 import { createToolEffectInterceptor } from './mission/tool-effect-interceptor.js'
 import { assertWorkflowAuthorized, deniedToolsForAgent } from './mission/workflow-authorization.js'
 import { TokenEstimator, UsageCalibrator } from './context/tokenizer.js'
 import { PolicyEngine } from './policy/engine.js'
 import { GrantStore } from './policy/grants.js'
-import { normalizeConfig, DEFAULT_CORE_TOOLS } from './config.js'
+import { normalizeConfig, DEFAULT_CORE_TOOLS, TOOL_PRESET_OPTIONAL } from './config.js'
 import { DshToolExposure } from './runtime/dsh-tool-exposure.js'
 import { compactSkillCatalogMessages } from './context/skill-catalog.js'
 import { AdaptiveCalibration } from './context/calibration.js'
@@ -42,7 +45,7 @@ export const name = 'cairnline'
 export const inject = ['tools', 'subagents']
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-export { normalizeConfig, defaultConfig, DEFAULT_CORE_TOOLS } from './config.js'
+export { normalizeConfig, defaultConfig, DEFAULT_CORE_TOOLS, TOOL_PRESET_OPTIONAL, PRESET_NAMES } from './config.js'
 export { JsonlLog, parseJsonlEvents } from './core/jsonl-log.js'
 export { SqliteProjection } from './core/sqlite-projection.js'
 export { BudgetLedger, splitLimits, normalizeLimits } from './budget/ledger.js'
@@ -73,7 +76,10 @@ export { LocalHashEmbedding, ExternalEmbeddingAdapter, cosineSimilarity, tokeniz
 export { MemcoreBridge } from './memory/memcore-bridge.js'
 export { NeuralLocalEmbedding, EMBEDDING_MODEL_UNAVAILABLE_CODE } from './memory/neural-embedding.js'
 export { SqliteMemoryIndex } from './memory/sqlite-memory-index.js'
+export { SqliteVectorIndex } from './memory/sqlite-vector-index.js'
 export { ProposalPipeline, classifyFailure, proposalKindFor, FAILURE_CATEGORIES } from './learning/proposals.js'
+export { materializeAccepted, MATERIALIZE_KINDS } from './learning/proposal-materializer.js'
+export { createProposalChangeset } from './learning/proposal-changeset.js'
 export { evaluateRegressionGate, assertRegressionGate, DEFAULT_REGRESSION_THRESHOLDS } from './eval/regression-gate.js'
 export { TieredModelRouter, TIER_ORDER, MODEL_BUDGET_BLOCKED_CODE, MODEL_DEGRADATION_REQUIRED_CODE, selectDshModelTier } from './mission/model-tiers.js'
 export { JsonlOutbox, HttpNotifier, CompositeNotifier } from './mission/notifier.js'
@@ -120,7 +126,7 @@ function accountForCall(sessionId, purpose, config) {
  * `@deepseek-ai/*` packages keeps the bundle independent of install layout.
  */
 function toolDefinitions(ctx, deps) {
-  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner = null, autoPilot = null } = deps
+  const { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner = null, autoPilot = null, dataDir } = deps
 
   const toolSearch = {
     name: 'cairnline_tool_search',
@@ -381,11 +387,11 @@ function toolDefinitions(ctx, deps) {
     async execute(args = {}) { if (!memory) throw new Error('cairnline memory disabled'); const a = args.action; if (a === 'remember') { const r = await memory.remember({ scope: a.scope ?? args.scope ?? 'mission', kind: args.kind ?? 'semantic', content: args.content, summary: args.summary, refs: args.refs, source: args.source ?? 'tool', topic: args.topic, importance: args.importance, approved: args.approved }); return { summary: JSON.stringify({ id: r.record.id, status: r.record.status, duplicate: r.duplicate, conflictsWith: r.record.conflictsWith }) } } if (a === 'recall') { const r = await memory.recall(String(args.query ?? ''), { scope: args.scope ?? null, maxItems: Number.isFinite(args.maxItems) ? args.maxItems : undefined }); return { summary: JSON.stringify(r.map((x) => ({ id: x.id, scope: x.scope, content: x.content, source: x.source, refs: x.refs, score: x.score }))) } } if (a === 'forget') { const r = memory.forget({ id: args.id ?? null, scope: args.scope ?? null, reason: args.reason ?? 'tool' }); return { summary: JSON.stringify(r) } } if (a === 'consolidate') { const r = await memory.consolidate({ scope: args.scope ?? null }); return { summary: JSON.stringify(r) } } if (a === 'review') { const r = memory.review(String(args.id ?? ''), { approved: args.approved !== false }); return { summary: JSON.stringify(r ? { id: r.id, status: r.status } : { error: 'not found' }) } } if (a === 'status') return { summary: JSON.stringify(memory.status()) }; throw new Error(`cairnline_memory: unknown action ${a}`) },
   }
   const proposalsTool = {
-    name: 'cairnline_proposals', description: 'Cairnline M4 failure -> proposal pipeline: record/list/get/review/status. Proposals are draft pending_review and never auto-applied.',
+    name: 'cairnline_proposals', description: 'Cairnline M4 failure -> proposal pipeline: record/list/get/review/status/materialize/changeset. Proposals are draft pending_review and never auto-applied; materialize writes accepted proposals as staged files only; changeset builds an isolated local git branch + patch + PR body (never pushes).',
     host: 'independent',
-    parameters: { type: 'object', additionalProperties: false, properties: { action: { type: 'string', enum: ['record', 'list', 'get', 'review', 'status'] }, reason: { type: 'string' }, source: { type: 'string' }, evidence: { type: 'array', items: { type: 'string' } }, targetVersion: { type: 'string' }, category: { type: 'string' }, id: { type: 'string' }, decision: { type: 'string', enum: ['accept', 'reject'] }, reviewer: { type: 'string' }, note: { type: 'string' }, status: { type: 'string' } }, required: ['action'] },
+    parameters: { type: 'object', additionalProperties: false, properties: { action: { type: 'string', enum: ['record', 'list', 'get', 'review', 'status', 'materialize', 'changeset'] }, reason: { type: 'string' }, source: { type: 'string' }, evidence: { type: 'array', items: { type: 'string' } }, targetVersion: { type: 'string' }, category: { type: 'string' }, id: { type: 'string' }, decision: { type: 'string', enum: ['accept', 'reject'] }, reviewer: { type: 'string' }, note: { type: 'string' }, status: { type: 'string' }, outDir: { type: 'string' }, ids: { type: 'array', items: { type: 'string' } } }, required: ['action'] },
     output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
-    execute(args = {}) { if (!proposals) throw new Error('cairnline proposals unavailable'); const a = args.action; if (a === 'record') { const r = proposals.recordFailure({ reason: args.reason ?? 'unspecified failure', source: args.source ?? 'tool', evidence: args.evidence ?? [], targetVersion: args.targetVersion ?? null, category: args.category }); return { summary: JSON.stringify({ failureId: r.failure.id, proposalId: r.proposal.id, category: r.proposal.category, kind: r.proposal.kind, status: r.proposal.status, applied: r.proposal.applied }) } } if (a === 'list') return { summary: JSON.stringify(proposals.list({ status: args.status ?? null })) }; if (a === 'get') return { summary: JSON.stringify(proposals.get(String(args.id ?? ''))) }; if (a === 'review') { const r = proposals.review(String(args.id ?? ''), { decision: args.decision, reviewer: args.reviewer ?? 'human', note: args.note ?? '' }); return { summary: JSON.stringify(r ? { id: r.id, status: r.status, applied: r.applied } : { error: 'not found' }) } }; if (a === 'status') return { summary: JSON.stringify(proposals.status()) }; throw new Error(`cairnline_proposals: unknown action ${a}`) },
+    execute(args = {}) { if (!proposals) throw new Error('cairnline proposals unavailable'); const a = args.action; if (a === 'record') { const r = proposals.recordFailure({ reason: args.reason ?? 'unspecified failure', source: args.source ?? 'tool', evidence: args.evidence ?? [], targetVersion: args.targetVersion ?? null, category: args.category }); return { summary: JSON.stringify({ failureId: r.failure.id, proposalId: r.proposal.id, category: r.proposal.category, kind: r.proposal.kind, status: r.proposal.status, applied: r.proposal.applied }) } } if (a === 'list') return { summary: JSON.stringify(proposals.list({ status: args.status ?? null })) }; if (a === 'get') return { summary: JSON.stringify(proposals.get(String(args.id ?? ''))) }; if (a === 'review') { const r = proposals.review(String(args.id ?? ''), { decision: args.decision, reviewer: args.reviewer ?? 'human', note: args.note ?? '' }); return { summary: JSON.stringify(r ? { id: r.id, status: r.status, applied: r.applied } : { error: 'not found' }) } }; if (a === 'changeset') { if (!args.outDir) throw new Error('cairnline_proposals: changeset requires outDir (isolated staging root, never inside a git work tree)'); const r = createProposalChangeset(proposals, { outDir: path.resolve(dataDir, String(args.outDir)), ...(Array.isArray(args.ids) && args.ids.length ? { ids: args.ids.map(String) } : {}) }); return { summary: JSON.stringify({ outDir: r.outDir, repoDir: r.repoDir, counts: r.counts, skipped: r.skipped, items: r.items.map((i) => ({ id: i.id, kind: i.kind, status: i.status, branch: i.branch, commit: i.commit, files: i.files, patchPath: i.patchPath, prBodyPath: i.prBodyPath, reason: i.reason, error: i.error })), applied: false, pushed: false, error: r.error }) } } if (a === 'materialize') { if (!args.outDir) throw new Error('cairnline_proposals: materialize requires outDir (relative paths resolve under the Cairnline dataDir)'); const m = materializeAccepted(proposals, { outDir: path.resolve(dataDir, String(args.outDir)) }); return { summary: JSON.stringify({ outDir: m.outDir, counts: m.counts, items: m.items, skipped: m.skipped, applied: false }) } } if (a === 'status') return { summary: JSON.stringify(proposals.status()) }; throw new Error(`cairnline_proposals: unknown action ${a}`) },
   }
   const compactTool = {
     name: 'cairnline_compact', description: 'Build the structured mission compaction digest (deterministic, token-budgeted: goal/state/completed/pending/facts/evidence/verbatim tail) for a mission.',
@@ -397,7 +403,7 @@ function toolDefinitions(ctx, deps) {
     name: 'cairnline_dashboard', description: 'Return the current mission dashboard state as JSON (missions/tasks/attempts/evaluations/accounts/escalations) for the built-in local dashboard.',
     host: 'independent', parameters: { type: 'object', additionalProperties: false, properties: {} },
     output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
-    async execute() { return { summary: JSON.stringify(buildDashboardState({ runtime: missionRuntime, ledger, coordinator: missionCoordinator, mergeQueue: null })) } },
+    async execute() { return { summary: JSON.stringify(buildDashboardState({ runtime: missionRuntime, ledger, coordinator: missionCoordinator, mergeQueue: null, proposals, memory })) } },
   }
   const isolationTool = {
     name: 'cairnline_isolation', description: 'Report the active Cairnline worker isolation policy and runtime verification status (container default: QEMU microVM, explicit blocked when missing/invalid).',
@@ -405,10 +411,10 @@ function toolDefinitions(ctx, deps) {
     output: { schema: { type: 'object', additionalProperties: false, properties: { summary: { type: 'string' } }, required: ['summary'] }, render: (_a, v) => [{ type: 'text', text: v.summary }] },
     async execute() { return { summary: JSON.stringify(isolation ? { mode: isolation.mode, runtimeDir: isolation.runtimeDir, blocked: isolation.blocked, blockedReason: isolation.blockedReason, worktreeFallbackAllowed: isolation.worktreeFallbackAllowed, status: { available: isolation.status.available, code: isolation.status.code, runtime: isolation.status.runtime, version: isolation.status.version }, bundleOk: isolation.bundle?.ok ?? null } : { mode: 'disabled', blocked: true }) } },
   }
-  const preset = config.preset ?? 'balanced'
+  const preset = config.preset ?? 'lean'
   const baseTools = [toolSearch, toolActivate, budgetTool, missionTool, workflowTool]
   const optionalTools = { memory: memoryTool, compact: compactTool, proposals: proposalsTool, dashboard: dashboardTool, isolation: isolationTool }
-  const enabledOptional = preset === 'full' ? ['memory', 'compact', 'proposals', 'dashboard', 'isolation'] : preset === 'minimal' ? [] : ['memory', 'compact']
+  const enabledOptional = TOOL_PRESET_OPTIONAL[preset] ?? TOOL_PRESET_OPTIONAL.lean
   for (const tool of [...baseTools, ...enabledOptional.map((name) => optionalTools[name])]) ctx.tools.register(tool)
 }
 
@@ -434,7 +440,16 @@ export function apply(ctx, rawConfig = {}) {
   }
   const memoryIndex = config.memory?.enabled === false ? null : new SqliteMemoryIndex({ dbPath: path.join(dataDir, 'memory', 'memory.sqlite') })
   if (memoryIndex && typeof ctx.effect === 'function') ctx.effect(() => () => { try { memoryIndex.close() } catch { /* already closed */ } })
-  const memory = config.memory?.enabled === false ? null : new MemoryService({ file: path.join(dataDir, 'memory', 'records.json'), auditFile: path.join(dataDir, 'memory', 'audit.jsonl'), embedder: memoryEmbedder, index: memoryIndex })
+  // ADR-0089: persistent SQLite vector index (Float32 BLOBs + cosine) so memory
+  // recall survives restarts without re-embedding passages. Separate file from
+  // the FTS index to avoid two writers on one SQLite database.
+  const vectorIndex = config.memory?.enabled === false ? null : new SqliteVectorIndex({
+    dbPath: path.join(dataDir, 'memory', 'vectors.sqlite'),
+    modelKey: memoryEmbedder?.name ?? 'custom',
+    dim: memoryEmbedder?.dimensions ?? null,
+  })
+  if (vectorIndex && typeof ctx.effect === 'function') ctx.effect(() => () => { try { vectorIndex.close() } catch { /* already closed */ } })
+  const memory = config.memory?.enabled === false ? null : new MemoryService({ file: path.join(dataDir, 'memory', 'records.json'), auditFile: path.join(dataDir, 'memory', 'audit.jsonl'), embedder: memoryEmbedder, index: memoryIndex, vectorIndex })
   try { ctx.cairnlineMemory = memory } catch { /* read-only ctx host: helper still exported */ }
   const proposals = new ProposalPipeline({ file: path.join(dataDir, 'learning', 'proposals.json') })
   try { ctx.cairnlineProposals = proposals } catch { /* read-only ctx host: helper still exported */ }
@@ -459,6 +474,17 @@ export function apply(ctx, rawConfig = {}) {
   })
   const autoPilot = config.autoPilot?.mode === 'off' ? null : new AutoPilot({ dataDir, runtime: missionRuntime, config: config.autoPilot ?? {} })
   const autoPilotRunner = autoPilot ? new AutoPilotRunner({ runtime: missionRuntime, dataDir, repoDir: config.autoPilot?.repoDir || PLUGIN_ROOT, config: config.autoPilot ?? {}, proposalPipeline: proposals, subagentsProvider: () => { try { return ctx.subagents ?? (typeof ctx.get === 'function' ? ctx.get('subagents') : null) } catch { return null } } }) : null
+  // ADR-0085: optional built-in human review dashboard (config.dashboard.autoStart,
+  // default false). Wires proposals + memory so humans can review pending items;
+  // starting it must never block or break plugin load.
+  let dashboardHandle = null
+  if (config.dashboard?.autoStart === true) {
+    createDashboardServer({
+      runtime: missionRuntime, ledger, coordinator: missionCoordinator, mergeQueue: null, proposals, memory,
+      host: config.dashboard.host ?? '127.0.0.1', port: Number.isFinite(config.dashboard.port) ? config.dashboard.port : 4310,
+    }).then((handle) => { dashboardHandle = handle }).catch(() => { /* dashboard auto-start is best-effort */ })
+    if (typeof ctx.effect === 'function') ctx.effect(() => () => { try { dashboardHandle?.close?.() } catch { /* already closed */ } })
+  }
   // ADR-0031: on host/plugin start, recover expired in-flight attempts left
   // behind by a previous process crash. Unexpired leases are untouched; a
   // recovery failure must never prevent the plugin from loading.
@@ -497,9 +523,15 @@ export function apply(ctx, rawConfig = {}) {
     rules: config.policy.rules, grants,
     ssrf: {
       enabled: config.policy.ssrfGuard,
+      shellGuard: config.policy.ssrfShellGuard !== false,
       resolveDns: config.policy.ssrfResolveDns,
       failClosed: config.policy.ssrfFailClosed,
       lookup: (hostname) => dnsLookup(hostname, { all: true, verbatim: true }),
+    },
+    sensitiveFiles: {
+      enabled: config.policy.sensitiveFilesGuard !== false,
+      mode: config.policy.sensitiveFilesMode === 'deny' ? 'deny' : 'ask',
+      allow: Array.isArray(config.policy.sensitiveFilesAllow) ? config.policy.sensitiveFilesAllow : [],
     },
     auditLog: new JsonlLog(path.join(dataDir, 'policy', 'events.jsonl')),
   })
@@ -514,7 +546,7 @@ export function apply(ctx, rawConfig = {}) {
   missionCoordinator.onChange = () => { try { exposure.refreshAll() } catch { /* exposure refresh is best-effort */ } }
   // Register Cairnline's own tools first so they can be part of the initial
   // allowed set when an agent attaches (restrict() validates inherited names).
-  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner, autoPilot })
+  toolDefinitions(ctx, { ledger, exposure, config, missionCoordinator, missionRuntime, memory, proposals, isolation, autoPilotRunner, autoPilot, dataDir })
   // L1 Auto-Pilot: detect long prompts, auto-create a durable mission plan and
   // inject one model-facing notice. Assist mode waits for one explicit confirm;
   // auto mode arms/starts immediately. Detection itself is local and free.

@@ -1,0 +1,4579 @@
+{
+  "generatedAt": "2026-12-25T13:31:12.238Z",
+  "kind": "m4-real-task-ab-stage1-pilot",
+  "pass": true,
+  "provider": {
+    "name": "DeepSeek chat",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "model": "provider default (response deepseek-flash)",
+    "credentialSource": "environment only (not persisted)"
+  },
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "repeats": 6,
+  "tasks": [
+    {
+      "id": "create-file",
+      "expected": "answer.txt content 42",
+      "prompt": "Create a file named answer.txt in the current working directory containing exactly 42 followed by a newline. Then reply with one word: done."
+    },
+    {
+      "id": "edit-file",
+      "expected": "value.txt content right",
+      "prompt": "The file value.txt currently contains wrong. Replace its entire content with exactly right followed by a newline. Then reply with one word: done."
+    },
+    {
+      "id": "create-json",
+      "expected": "config.json {mode:prod,retries:3}",
+      "prompt": "Create a file named config.json in the current working directory containing exactly this JSON object: {\"mode\":\"prod\",\"retries\":3}. Then reply with one word: done."
+    },
+    {
+      "id": "append-file",
+      "expected": "log.txt lines start then done",
+      "prompt": "The file log.txt currently contains the line start. Append a second line containing exactly done (keep the first line). Then reply with one word: done."
+    },
+    {
+      "id": "multi-file-create",
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "prompt": "Create two files: src/a.txt containing exactly alpha followed by a newline, and src/b.txt containing exactly beta followed by a newline. Create the src directory if needed. Then reply with one word: done."
+    }
+  ],
+  "variants": {
+    "vanilla": {
+      "runs": [
+        {
+          "taskId": "create-file",
+          "variant": "vanilla",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7141,
+          "tokensIn": 798,
+          "tokensOut": 149,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1650,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 260,
+            "textChars": 4,
+            "toolCallArgChars": 175,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 149
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "l(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: create answer.txt with \"42\\n\". Let me check if file exists first before overwriting, per instructions. Actually write tool says create or fully replace. The instruction says read an existing file before overwriting. Let me check with glob or read.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "vanilla",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7314,
+          "tokensIn": 743,
+          "tokensOut": 94,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1375,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 156,
+            "textChars": 4,
+            "toolCallArgChars": 57,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 94
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create answer.txt with \"42\\n\". Use write tool. Then reply \"done\".\n\nBut must read existing file before overwriting. Let me check if file exists.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "vanilla",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6663,
+          "tokensIn": 765,
+          "tokensOut": 116,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1485,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 78,
+            "textChars": 4,
+            "toolCallArgChars": 175,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 116
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: create answer.txt with \"42\\n\". Use write tool. Then reply \"done\".\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "vanilla",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6737,
+          "tokensIn": 707,
+          "tokensOut": 58,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1195,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 57,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 58
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "vanilla",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6651,
+          "tokensIn": 707,
+          "tokensOut": 58,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1195,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 57,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 58
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "vanilla",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7047,
+          "tokensIn": 713,
+          "tokensOut": 64,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1225,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 25,
+            "textChars": 4,
+            "toolCallArgChars": 57,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 64
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create file.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "vanilla",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7667,
+          "tokensIn": 1119,
+          "tokensOut": 204,
+          "cacheReadTokens": 26496,
+          "usageRequests": 4,
+          "costMicros": 2465,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 305,
+            "textChars": 4,
+            "toolCallArgChars": 123,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "write": 1
+            },
+            "outputTokens": 204
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "before overwriting. Let's read value.txt.\ndsh: reasoning:\nNow replace entire content with exactly \"right\\n\". Use write.\ndsh: reasoning:\nNeed reply one word: done. Could verify read? Task says exact. We wrote content. Maybe verify using read to ensure. But final must one word done. Quick read maybe.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "vanilla",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7778,
+          "tokensIn": 1002,
+          "tokensOut": 136,
+          "cacheReadTokens": 26496,
+          "usageRequests": 4,
+          "costMicros": 2076,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 123,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "write": 1
+            },
+            "outputTokens": 136
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "vanilla",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8278,
+          "tokensIn": 1002,
+          "tokensOut": 136,
+          "cacheReadTokens": 26496,
+          "usageRequests": 4,
+          "costMicros": 2076,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 123,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "write": 1
+            },
+            "outputTokens": 136
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "vanilla",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7424,
+          "tokensIn": 913,
+          "tokensOut": 131,
+          "cacheReadTokens": 19584,
+          "usageRequests": 3,
+          "costMicros": 1829,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 154,
+            "textChars": 4,
+            "toolCallArgChars": 91,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "write": 1
+            },
+            "outputTokens": 131
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nRead file first? Task is simple overwrite. Need read before overwriting existing file per instructions. Let's read.\ndsh: reasoning:\nNow write exactly \"right\\n\". Use write.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "vanilla",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7225,
+          "tokensIn": 925,
+          "tokensOut": 132,
+          "cacheReadTokens": 19584,
+          "usageRequests": 3,
+          "costMicros": 1845,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 161,
+            "textChars": 4,
+            "toolCallArgChars": 91,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "write": 1
+            },
+            "outputTokens": 132
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple file write task. Need to read value.txt first before overwriting? It's an existing file; policy says read existing file before overwriting. Let's read it.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "vanilla",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7611,
+          "tokensIn": 882,
+          "tokensOut": 116,
+          "cacheReadTokens": 19584,
+          "usageRequests": 3,
+          "costMicros": 1738,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 89,
+            "textChars": 4,
+            "toolCallArgChars": 91,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "write": 1
+            },
+            "outputTokens": 116
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nRead value.txt first before overwriting.\ndsh: reasoning:\nReplace entire content with \"right\\n\". Use write.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "vanilla",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6491,
+          "tokensIn": 770,
+          "tokensOut": 104,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1442,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 216,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 104
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "vanilla",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7028,
+          "tokensIn": 731,
+          "tokensOut": 65,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1247,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 98,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 65
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "vanilla",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6641,
+          "tokensIn": 731,
+          "tokensOut": 65,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1247,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 98,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 65
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "vanilla",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6865,
+          "tokensIn": 770,
+          "tokensOut": 104,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1442,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 216,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 104
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "vanilla",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8672,
+          "tokensIn": 895,
+          "tokensOut": 180,
+          "cacheReadTokens": 19584,
+          "usageRequests": 3,
+          "costMicros": 2007,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 353,
+            "textChars": 4,
+            "toolCallArgChars": 130,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "glob": 1,
+              "write": 1
+            },
+            "outputTokens": 180
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "y containing exactly {\"mode\":\"prod\",\"retries\":3}. Then reply with one word: done.\n\nLet me check if the file exists first, then write it. The workspace-write policy allows writes in the workspace. Let me check existing file via read or glob.\ndsh: reasoning:\nNo existing file, so I can write directly.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "vanilla",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6602,
+          "tokensIn": 785,
+          "tokensOut": 119,
+          "cacheReadTokens": 12800,
+          "usageRequests": 2,
+          "costMicros": 1517,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 70,
+            "textChars": 4,
+            "toolCallArgChars": 216,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 119
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create config.json with exact content. Then reply \"done\".\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "vanilla",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8674,
+          "tokensIn": 1028,
+          "tokensOut": 288,
+          "cacheReadTokens": 26752,
+          "usageRequests": 4,
+          "costMicros": 2715,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 478,
+            "textChars": 4,
+            "toolCallArgChars": 151,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 288
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "ol with old_string \"start\\n\" new \"start\\ndone\\n\". Could there be trailing newline? Read showed line 1. Use apply_patch maybe. Simpler: edit old \"start\" new \"start\\ndone\" but if no trailing newline, result start\\ndone. If trailing newline, old \"start\" still matches leaving start\\ndone\\n. That works.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "vanilla",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 11047,
+          "tokensIn": 1365,
+          "tokensOut": 332,
+          "cacheReadTokens": 33536,
+          "usageRequests": 5,
+          "costMicros": 3364,
+          "trace": {
+            "assistantMessages": 5,
+            "reasoningChars": 365,
+            "textChars": 4,
+            "toolCallArgChars": 354,
+            "toolCallsTotal": 4,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 5,
+              "tool-call": 4,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "pwsh": 1,
+              "apply_patch": 1
+            },
+            "outputTokens": 332
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "start\\n\" maybe risky. Let's inspect bytes.\ndsh: reasoning:\nEnds with newline. Append \"done\" — should there be trailing newline? \"Append a second line containing exactly done\". append \"done\\n\" likely fine. Use Add-Content? edit tool with old_string \"start\\n\" → \"start\\ndone\\n\" maybe. Use apply_patch.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "vanilla",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9046,
+          "tokensIn": 1024,
+          "tokensOut": 159,
+          "cacheReadTokens": 26496,
+          "usageRequests": 4,
+          "costMicros": 2190,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 7,
+            "textChars": 4,
+            "toolCallArgChars": 157,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 159
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nVerify.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "vanilla",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9477,
+          "tokensIn": 959,
+          "tokensOut": 143,
+          "cacheReadTokens": 19456,
+          "usageRequests": 3,
+          "costMicros": 1920,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 86,
+            "textChars": 4,
+            "toolCallArgChars": 176,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "pwsh": 1
+            },
+            "outputTokens": 143
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nCheck trailing newline issue? File now start\\ndone\\n presumably. Fine. Reply one word.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "vanilla",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8170,
+          "tokensIn": 1139,
+          "tokensOut": 217,
+          "cacheReadTokens": 26496,
+          "usageRequests": 4,
+          "costMicros": 2537,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 257,
+            "textChars": 4,
+            "toolCallArgChars": 151,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 217
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "0 row(s)\ndsh: reasoning:\nAppend second line exactly \"done\". Check trailing newline existence? edit the file replacing \"start\\n\"? Read shows only line 1. Use edit old_string \"start\" new \"start\\ndone\". That gives start\\ndone maybe without trailing newline. That's fine.\ndsh: reasoning:\nVerify reading.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "vanilla",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8219,
+          "tokensIn": 1138,
+          "tokensOut": 211,
+          "cacheReadTokens": 26496,
+          "usageRequests": 4,
+          "costMicros": 2512,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 213,
+            "textChars": 4,
+            "toolCallArgChars": 157,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 211
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need need read log.txt before editing. Simple.\ndsh: reasoning:\nNeed append second line exactly done, likely newline after. Use edit replacing \"start\\n\" with \"start\\ndone\\n\" maybe file has \"start\\n\" line. Let's edit.\ndsh: reasoning:\nVerify read.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "vanilla",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 13030,
+          "tokensIn": 1296,
+          "tokensOut": 522,
+          "cacheReadTokens": 27264,
+          "usageRequests": 4,
+          "costMicros": 3929,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 1096,
+            "textChars": 4,
+            "toolCallArgChars": 393,
+            "toolCallsTotal": 4,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 4,
+              "text": 1
+            },
+            "toolCalls": {
+              "pwsh": 2,
+              "write": 2
+            },
+            "outputTokens": 522
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "Could do [IO.File]::ReadAllBytes but constrained? Workspace-write FullLanguage likely. Or Format-Hex. Let's verify both with Format-Hex perhaps. But user asked reply one word done. We can verify internally then say done. Use Get-Content -Raw? Might be fine. Let's quickly check bytes via Format-Hex.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "vanilla",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9308,
+          "tokensIn": 901,
+          "tokensOut": 267,
+          "cacheReadTokens": 19712,
+          "usageRequests": 3,
+          "costMicros": 2363,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 423,
+            "textChars": 4,
+            "toolCallArgChars": 244,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "pwsh": 1,
+              "write": 2
+            },
+            "outputTokens": 267
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "d. Let's inspect workspace first.\ndsh: reasoning:\nNeed reply one word done. Ensure files exact newline. write tool content includes newline. Could verify bytes but user asks only done. We should perhaps verify. Quick pwsh maybe not needed, but exactness important. Content shown alpha newline. Fine.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "vanilla",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9586,
+          "tokensIn": 885,
+          "tokensOut": 334,
+          "cacheReadTokens": 19968,
+          "usageRequests": 3,
+          "costMicros": 2620,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 696,
+            "textChars": 4,
+            "toolCallArgChars": 247,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "pwsh": 1,
+              "write": 2
+            },
+            "outputTokens": 334
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "rst. However write tool likely creates directories, but let's do pwsh mkdir first, then writes in parallel. Then verify with read? Task simple but should verify exact content. The write tool writes exact content \"alpha\\n\" and \"beta\\n\". Reply one word: done. Need no extra text final. Let's do mkdir.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "vanilla",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7595,
+          "tokensIn": 972,
+          "tokensOut": 276,
+          "cacheReadTokens": 19968,
+          "usageRequests": 3,
+          "costMicros": 2475,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 600,
+            "textChars": 4,
+            "toolCallArgChars": 186,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "apply_patch": 1,
+              "read": 2
+            },
+            "outputTokens": 276
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "o files. Then verify with read. Reply one word done. Need final only \"done\". First tool call.\ndsh: reasoning:\nNeed verify exact bytes maybe read tool output doesn't guarantee newline. Could use PowerShell Get-Content -Raw? But user says reply with one word done. Need likely verify. Let's read both.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "vanilla",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 12063,
+          "tokensIn": 1243,
+          "tokensOut": 392,
+          "cacheReadTokens": 26752,
+          "usageRequests": 4,
+          "costMicros": 3346,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 465,
+            "textChars": 4,
+            "toolCallArgChars": 464,
+            "toolCallsTotal": 4,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 4,
+              "text": 1
+            },
+            "toolCalls": {
+              "pwsh": 2,
+              "write": 2
+            },
+            "outputTokens": 392
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "eed. Let's use pwsh mkdir then write. Or apply_patch Add File creates directory? Safer to create directory via pwsh, then write files. Write requires content exactly alpha\\n.\ndsh: reasoning:\nVerify exact bytes maybe. Use pwsh to check? Could read, but exact trailing newline check via bytes is good.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "vanilla",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 6874,
+          "tokensIn": 734,
+          "tokensOut": 106,
+          "cacheReadTokens": 12928,
+          "usageRequests": 2,
+          "costMicros": 1417,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 117,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 2
+            },
+            "outputTokens": 106
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        }
+      ],
+      "completed": 30,
+      "passed": 30,
+      "taskSuccessRate": 1,
+      "successRateCI95": [
+        0.8865,
+        1
+      ],
+      "falseCompletionRate": 0,
+      "meanDurationMs": 8097,
+      "stdevDurationMs": 1637,
+      "totalTokensIn": 27642,
+      "totalTokensOut": 5278,
+      "totalCostMicros": 60444,
+      "meanCostMicrosPerRun": 2015,
+      "perTask": [
+        {
+          "taskId": "create-file",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "edit-file",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "create-json",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "append-file",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "multi-file-create",
+          "passed": 6,
+          "runs": 6
+        }
+      ],
+      "trace": {
+        "assistantMessages": 89,
+        "reasoningChars": 6337,
+        "textChars": 120,
+        "toolCallArgChars": 4991,
+        "toolCallsTotal": 65,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 89,
+          "tool-call": 65,
+          "text": 30
+        },
+        "toolCalls": {
+          "write": 28,
+          "read": 22,
+          "glob": 1,
+          "edit": 4,
+          "pwsh": 8,
+          "apply_patch": 2
+        }
+      }
+    },
+    "cairnline": {
+      "runs": [
+        {
+          "taskId": "create-file",
+          "variant": "cairnline",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7335,
+          "tokensIn": 675,
+          "tokensOut": 98,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1318,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 177,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 98
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "cairnline",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7035,
+          "tokensIn": 652,
+          "tokensOut": 75,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1203,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 64,
+            "textChars": 4,
+            "toolCallArgChars": 57,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 75
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple: write answer.txt with \"42\\n\". Then reply one word: done.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "cairnline",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7491,
+          "tokensIn": 703,
+          "tokensOut": 182,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1682,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 373,
+            "textChars": 4,
+            "toolCallArgChars": 177,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 182
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "d ensure content \"42\\n\".\ndsh: reasoning:\nNeed reply exactly done likely. Could verify file? Maybe write success enough, but exact newline could be verified. Use read? It may not show newline. Could pwsh check bytes, but user asked simple. However tool success certifies content. Need reply one word.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "cairnline",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7589,
+          "tokensIn": 700,
+          "tokensOut": 123,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1443,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 100,
+            "textChars": 4,
+            "toolCallArgChars": 177,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 123
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need create file exactly 42 newline. Use write, careful content \"42\\n\". Then reply one word done.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "cairnline",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7736,
+          "tokensIn": 652,
+          "tokensOut": 75,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1203,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 70,
+            "textChars": 4,
+            "toolCallArgChars": 57,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 75
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nLet me create the file answer.txt with content \"42\\n\". Use write tool.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-file",
+          "variant": "cairnline",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7137,
+          "tokensIn": 690,
+          "tokensOut": 113,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1393,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 58,
+            "textChars": 4,
+            "toolCallArgChars": 177,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 113
+          },
+          "expected": "answer.txt content 42",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: write answer.txt with \"42\\n\". Use write tool.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "cairnline",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8305,
+          "tokensIn": 936,
+          "tokensOut": 210,
+          "cacheReadTokens": 19200,
+          "usageRequests": 3,
+          "costMicros": 2160,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 143,
+            "textChars": 4,
+            "toolCallArgChars": 327,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "write": 1
+            },
+            "outputTokens": 210
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nThe user wants to replace value.txt content with \"right\\n\". I need to read the file first before overwriting (policy), then write. Let me read.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "cairnline",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8036,
+          "tokensIn": 798,
+          "tokensOut": 121,
+          "cacheReadTokens": 19200,
+          "usageRequests": 3,
+          "costMicros": 1666,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 104,
+            "textChars": 4,
+            "toolCallArgChars": 91,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "write": 1
+            },
+            "outputTokens": 121
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need need edit file. Need read first. Then write content \"right\\n\". Use read then write full replace.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "cairnline",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9212,
+          "tokensIn": 1103,
+          "tokensOut": 381,
+          "cacheReadTokens": 26240,
+          "usageRequests": 4,
+          "costMicros": 3152,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 535,
+            "textChars": 4,
+            "toolCallArgChars": 477,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "write": 1
+            },
+            "outputTokens": 381
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "it literal likely old string \"wrong\\n\" new \"right\\n\". Since read shows line 1 wrong and newline. Could write full file safer.\ndsh: reasoning:\nNeed reply exactly one word done. Could verify read? Probably should verify but final must one word. Reading is quick and ensures newline. Do read then done.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "cairnline",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9546,
+          "tokensIn": 1109,
+          "tokensOut": 259,
+          "cacheReadTokens": 25984,
+          "usageRequests": 4,
+          "costMicros": 2665,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 14,
+            "textChars": 4,
+            "toolCallArgChars": 477,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "write": 1
+            },
+            "outputTokens": 259
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nCheck content.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "cairnline",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8830,
+          "tokensIn": 1253,
+          "tokensOut": 139,
+          "cacheReadTokens": 25600,
+          "usageRequests": 4,
+          "costMicros": 2321,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 15,
+            "textChars": 4,
+            "toolCallArgChars": 123,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "write": 1
+            },
+            "outputTokens": 139
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nVerify content.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "edit-file",
+          "variant": "cairnline",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8348,
+          "tokensIn": 862,
+          "tokensOut": 179,
+          "cacheReadTokens": 19200,
+          "usageRequests": 3,
+          "costMicros": 1962,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 376,
+            "textChars": 4,
+            "toolCallArgChars": 91,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "write": 1
+            },
+            "outputTokens": 179
+          },
+          "expected": "value.txt content right",
+          "checkPass": true,
+          "stderrTail": "actly \"right\" followed by newline. Then reply one word done.\n\nNeed inspect file before overwriting per instruction. Let's read value.txt.\ndsh: reasoning:\nNow write entire content \"right\\n\".\ndsh: reasoning:\nNeed reply one word: done. Ensure file has newline. The write content includes newline. Fine.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "cairnline",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7674,
+          "tokensIn": 651,
+          "tokensOut": 185,
+          "cacheReadTokens": 12672,
+          "usageRequests": 2,
+          "costMicros": 1644,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 341,
+            "textChars": 4,
+            "toolCallArgChars": 218,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 185
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": " object. Then reply one word: done. Need use write tool. Ensure exact content no extra newline? \"containing exactly this JSON object: {\"mode\":\"prod\",\"retries\":3}\" Likely file content can have trailing newline? \"exactly\" suggests no trailing newline maybe. write tool content exactly. Let's do write.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "cairnline",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7447,
+          "tokensIn": 683,
+          "tokensOut": 89,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1290,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 98,
+            "textChars": 4,
+            "toolCallArgChars": 98,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 89
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need create config.json with exact JSON. Need use write tool. Reply one word done. Let's do it.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "cairnline",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7222,
+          "tokensIn": 659,
+          "tokensOut": 65,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1170,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 98,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 65
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "cairnline",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7658,
+          "tokensIn": 674,
+          "tokensOut": 80,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1245,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 65,
+            "textChars": 4,
+            "toolCallArgChars": 98,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 80
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: create config.json and reply \"done\". Use write tool.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "cairnline",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 7317,
+          "tokensIn": 659,
+          "tokensOut": 65,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1170,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 98,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 65
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "create-json",
+          "variant": "cairnline",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8033,
+          "tokensIn": 702,
+          "tokensOut": 108,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1385,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 200,
+            "textChars": 4,
+            "toolCallArgChars": 98,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "write": 1
+            },
+            "outputTokens": 108
+          },
+          "expected": "config.json {mode:prod,retries:3}",
+          "checkPass": true,
+          "stderrTail": "l listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create config.json in cwd with exact content. Use write tool. Then reply \"done\" only.\n\nNeed path relative: config.json presumably resolves by filesystem backend to workspace. Let's write.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "cairnline",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8771,
+          "tokensIn": 1096,
+          "tokensOut": 198,
+          "cacheReadTokens": 25856,
+          "usageRequests": 4,
+          "costMicros": 2405,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 152,
+            "textChars": 4,
+            "toolCallArgChars": 151,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 198
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nAppend. Use edit replacing \"start\\n\" with \"start\\ndone\\n\"? Need exact. The file likely \"start\\n\". Edit with old_string \"start\" new_string \"start\\ndone\".\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "cairnline",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9073,
+          "tokensIn": 1116,
+          "tokensOut": 272,
+          "cacheReadTokens": 25984,
+          "usageRequests": 4,
+          "costMicros": 2724,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 511,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 272
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "cairnline",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9222,
+          "tokensIn": 1110,
+          "tokensOut": 255,
+          "cacheReadTokens": 25984,
+          "usageRequests": 4,
+          "costMicros": 2650,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 484,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "write": 1
+            },
+            "outputTokens": 255
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "cairnline",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8602,
+          "tokensIn": 1100,
+          "tokensOut": 200,
+          "cacheReadTokens": 25856,
+          "usageRequests": 4,
+          "costMicros": 2417,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 169,
+            "textChars": 4,
+            "toolCallArgChars": 151,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 200
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nNeed append newline and done. File likely \"start\\n\". Use edit to replace \"start\" with \"start\\ndone\"? That keeps first line. Edit literal. Or apply_patch. Let's use edit.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "cairnline",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8801,
+          "tokensIn": 1266,
+          "tokensOut": 155,
+          "cacheReadTokens": 25600,
+          "usageRequests": 4,
+          "costMicros": 2398,
+          "trace": {
+            "assistantMessages": 4,
+            "reasoningChars": 0,
+            "textChars": 4,
+            "toolCallArgChars": 151,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 4,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 2,
+              "edit": 1
+            },
+            "outputTokens": 155
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "append-file",
+          "variant": "cairnline",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8859,
+          "tokensIn": 857,
+          "tokensOut": 325,
+          "cacheReadTokens": 19328,
+          "usageRequests": 3,
+          "costMicros": 2544,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 581,
+            "textChars": 4,
+            "toolCallArgChars": 361,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "read": 1,
+              "edit": 1
+            },
+            "outputTokens": 325
+          },
+          "expected": "log.txt lines start then done",
+          "checkPass": true,
+          "stderrTail": "rt\\ndone\". This maintains maybe no trailing newline. They want line. Fine.\ndsh: reasoning:\nNeed reply one word done. Could verify maybe read, but user asks just reply. We should verify? Probably edit succeeded. Maybe trailing newline concerns? Content \"start\\ndone\" is two lines. Reply done exactly.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "cairnline",
+          "repeat": 1,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 9579,
+          "tokensIn": 889,
+          "tokensOut": 319,
+          "cacheReadTokens": 19584,
+          "usageRequests": 3,
+          "costMicros": 2557,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 793,
+            "textChars": 4,
+            "toolCallArgChars": 183,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "apply_patch": 1,
+              "read": 2
+            },
+            "outputTokens": 319
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "reply done. Yet \"reply with one word\" likely final only. Tool calls don't count? We already tool called. Let's verify perhaps Get-Content? Read tool returns. But no need maybe. Apply patch added +alpha and newline. Let's verify via PowerShell bytes perhaps, but overhead. Better read both to ensure.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "cairnline",
+          "repeat": 2,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8540,
+          "tokensIn": 760,
+          "tokensOut": 165,
+          "cacheReadTokens": 12544,
+          "usageRequests": 2,
+          "costMicros": 1671,
+          "trace": {
+            "assistantMessages": 2,
+            "reasoningChars": 424,
+            "textChars": 4,
+            "toolCallArgChars": 122,
+            "toolCallsTotal": 1,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 2,
+              "tool-call": 1,
+              "text": 1
+            },
+            "toolCalls": {
+              "apply_patch": 1
+            },
+            "outputTokens": 165
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "ewline. Let's apply patch adding both.\ndsh: reasoning:\nNeed reply one word done. Should we verify exact newline? Could, but user asks reply one word. Need ensure patch created newline at EOF likely yes. We could read files but then final \"done\". The instruction says one word: done. Just final done.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "cairnline",
+          "repeat": 3,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 12683,
+          "tokensIn": 996,
+          "tokensOut": 450,
+          "cacheReadTokens": 19712,
+          "usageRequests": 3,
+          "costMicros": 3190,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 844,
+            "textChars": 4,
+            "toolCallArgChars": 476,
+            "toolCallsTotal": 4,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 4,
+              "text": 1
+            },
+            "toolCalls": {
+              "apply_patch": 1,
+              "read": 2,
+              "pwsh": 1
+            },
+            "outputTokens": 450
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "ls now without commentary? Do it.\ndsh: reasoning:\nNeed verify exact bytes maybe apply_patch newline at EOF. Use pwsh with Get-Content -Raw maybe read tool won't show final newline clearly. PowerShell byte output. Could call read both and maybe Format-Hex. One pwsh command. Need not commentary text.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "cairnline",
+          "repeat": 4,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8614,
+          "tokensIn": 992,
+          "tokensOut": 191,
+          "cacheReadTokens": 19328,
+          "usageRequests": 3,
+          "costMicros": 2143,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 242,
+            "textChars": 4,
+            "toolCallArgChars": 183,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "apply_patch": 1,
+              "read": 2
+            },
+            "outputTokens": 191
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "el(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create directory and files. Use write tool, which should create parent dirs? Not guaranteed. Use apply_patch to add files — likely creates directories. Let's use apply_patch with both files.\ndsh: reasoning:\nVerify contents exactly. Use read tool.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "cairnline",
+          "repeat": 5,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 8755,
+          "tokensIn": 983,
+          "tokensOut": 339,
+          "cacheReadTokens": 19584,
+          "usageRequests": 3,
+          "costMicros": 2731,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 853,
+            "textChars": 4,
+            "toolCallArgChars": 186,
+            "toolCallsTotal": 3,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 3,
+              "text": 1
+            },
+            "toolCalls": {
+              "apply_patch": 1,
+              "read": 2
+            },
+            "outputTokens": 339
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "le both. Ensure exact newline.\ndsh: reasoning:\nNeed maybe verify exact bytes. Could read both, but final must one word done. User specifically \"Then reply with one word: done.\" Likely must only say done. We can verify via read tools maybe read both. Tool calls don't count reply? Let's quickly read.\n",
+          "stdoutTail": "done\n"
+        },
+        {
+          "taskId": "multi-file-create",
+          "variant": "cairnline",
+          "repeat": 6,
+          "status": "completed",
+          "exitCode": 0,
+          "verdict": "pass",
+          "falseCompletion": false,
+          "durationMs": 10026,
+          "tokensIn": 847,
+          "tokensOut": 379,
+          "cacheReadTokens": 19584,
+          "usageRequests": 3,
+          "costMicros": 2755,
+          "trace": {
+            "assistantMessages": 3,
+            "reasoningChars": 804,
+            "textChars": 4,
+            "toolCallArgChars": 395,
+            "toolCallsTotal": 2,
+            "toolErrors": 0,
+            "blocks": {
+              "reasoning": 3,
+              "tool-call": 2,
+              "text": 1
+            },
+            "toolCalls": {
+              "apply_patch": 1,
+              "pwsh": 1
+            },
+            "outputTokens": 379
+          },
+          "expected": "src/a.txt=alpha and src/b.txt=beta",
+          "checkPass": true,
+          "stderrTail": "se read. Yet exact newline better verify with PowerShell bytes. But task simple. We can read both in parallel via multi-tool; then perhaps check bytes. Reading gives line numbers, can't distinguish trailing newline. Could run pwsh command to check bytes. We shouldn't overdo. Let's verify with pwsh.\n",
+          "stdoutTail": "done\n"
+        }
+      ],
+      "completed": 30,
+      "passed": 30,
+      "taskSuccessRate": 1,
+      "successRateCI95": [
+        0.8865,
+        1
+      ],
+      "falseCompletionRate": 0,
+      "meanDurationMs": 8449,
+      "stdevDurationMs": 1140,
+      "totalTokensIn": 26173,
+      "totalTokensOut": 5795,
+      "totalCostMicros": 60257,
+      "meanCostMicrosPerRun": 2009,
+      "perTask": [
+        {
+          "taskId": "create-file",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "edit-file",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "create-json",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "append-file",
+          "passed": 6,
+          "runs": 6
+        },
+        {
+          "taskId": "multi-file-create",
+          "passed": 6,
+          "runs": 6
+        }
+      ],
+      "trace": {
+        "assistantMessages": 85,
+        "reasoningChars": 7418,
+        "textChars": 120,
+        "toolCallArgChars": 6470,
+        "toolCallsTotal": 60,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 85,
+          "tool-call": 60,
+          "text": 30
+        },
+        "toolCalls": {
+          "write": 19,
+          "read": 28,
+          "edit": 5,
+          "apply_patch": 6,
+          "pwsh": 2
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "taskId": "create-file",
+      "variant": "vanilla",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7141,
+      "tokensIn": 798,
+      "tokensOut": 149,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1650,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 260,
+        "textChars": 4,
+        "toolCallArgChars": 175,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 149
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "l(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: create answer.txt with \"42\\n\". Let me check if file exists first before overwriting, per instructions. Actually write tool says create or fully replace. The instruction says read an existing file before overwriting. Let me check with glob or read.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7314,
+      "tokensIn": 743,
+      "tokensOut": 94,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1375,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 156,
+        "textChars": 4,
+        "toolCallArgChars": 57,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 94
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create answer.txt with \"42\\n\". Use write tool. Then reply \"done\".\n\nBut must read existing file before overwriting. Let me check if file exists.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6663,
+      "tokensIn": 765,
+      "tokensOut": 116,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1485,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 78,
+        "textChars": 4,
+        "toolCallArgChars": 175,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 116
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: create answer.txt with \"42\\n\". Use write tool. Then reply \"done\".\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "vanilla",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6737,
+      "tokensIn": 707,
+      "tokensOut": 58,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1195,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 57,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 58
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "vanilla",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6651,
+      "tokensIn": 707,
+      "tokensOut": 58,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1195,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 57,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 58
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "vanilla",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7047,
+      "tokensIn": 713,
+      "tokensOut": 64,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1225,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 25,
+        "textChars": 4,
+        "toolCallArgChars": 57,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 64
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create file.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "vanilla",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7667,
+      "tokensIn": 1119,
+      "tokensOut": 204,
+      "cacheReadTokens": 26496,
+      "usageRequests": 4,
+      "costMicros": 2465,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 305,
+        "textChars": 4,
+        "toolCallArgChars": 123,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "write": 1
+        },
+        "outputTokens": 204
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "before overwriting. Let's read value.txt.\ndsh: reasoning:\nNow replace entire content with exactly \"right\\n\". Use write.\ndsh: reasoning:\nNeed reply one word: done. Could verify read? Task says exact. We wrote content. Maybe verify using read to ensure. But final must one word done. Quick read maybe.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7778,
+      "tokensIn": 1002,
+      "tokensOut": 136,
+      "cacheReadTokens": 26496,
+      "usageRequests": 4,
+      "costMicros": 2076,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 123,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "write": 1
+        },
+        "outputTokens": 136
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8278,
+      "tokensIn": 1002,
+      "tokensOut": 136,
+      "cacheReadTokens": 26496,
+      "usageRequests": 4,
+      "costMicros": 2076,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 123,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "write": 1
+        },
+        "outputTokens": 136
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "vanilla",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7424,
+      "tokensIn": 913,
+      "tokensOut": 131,
+      "cacheReadTokens": 19584,
+      "usageRequests": 3,
+      "costMicros": 1829,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 154,
+        "textChars": 4,
+        "toolCallArgChars": 91,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "write": 1
+        },
+        "outputTokens": 131
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nRead file first? Task is simple overwrite. Need read before overwriting existing file per instructions. Let's read.\ndsh: reasoning:\nNow write exactly \"right\\n\". Use write.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "vanilla",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7225,
+      "tokensIn": 925,
+      "tokensOut": 132,
+      "cacheReadTokens": 19584,
+      "usageRequests": 3,
+      "costMicros": 1845,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 161,
+        "textChars": 4,
+        "toolCallArgChars": 91,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "write": 1
+        },
+        "outputTokens": 132
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple file write task. Need to read value.txt first before overwriting? It's an existing file; policy says read existing file before overwriting. Let's read it.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "vanilla",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7611,
+      "tokensIn": 882,
+      "tokensOut": 116,
+      "cacheReadTokens": 19584,
+      "usageRequests": 3,
+      "costMicros": 1738,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 89,
+        "textChars": 4,
+        "toolCallArgChars": 91,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "write": 1
+        },
+        "outputTokens": 116
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nRead value.txt first before overwriting.\ndsh: reasoning:\nReplace entire content with \"right\\n\". Use write.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "vanilla",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6491,
+      "tokensIn": 770,
+      "tokensOut": 104,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1442,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 216,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 104
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7028,
+      "tokensIn": 731,
+      "tokensOut": 65,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1247,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 98,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 65
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6641,
+      "tokensIn": 731,
+      "tokensOut": 65,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1247,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 98,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 65
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "vanilla",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6865,
+      "tokensIn": 770,
+      "tokensOut": 104,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1442,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 216,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 104
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "vanilla",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8672,
+      "tokensIn": 895,
+      "tokensOut": 180,
+      "cacheReadTokens": 19584,
+      "usageRequests": 3,
+      "costMicros": 2007,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 353,
+        "textChars": 4,
+        "toolCallArgChars": 130,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "glob": 1,
+          "write": 1
+        },
+        "outputTokens": 180
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "y containing exactly {\"mode\":\"prod\",\"retries\":3}. Then reply with one word: done.\n\nLet me check if the file exists first, then write it. The workspace-write policy allows writes in the workspace. Let me check existing file via read or glob.\ndsh: reasoning:\nNo existing file, so I can write directly.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "vanilla",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6602,
+      "tokensIn": 785,
+      "tokensOut": 119,
+      "cacheReadTokens": 12800,
+      "usageRequests": 2,
+      "costMicros": 1517,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 70,
+        "textChars": 4,
+        "toolCallArgChars": 216,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 119
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create config.json with exact content. Then reply \"done\".\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "vanilla",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8674,
+      "tokensIn": 1028,
+      "tokensOut": 288,
+      "cacheReadTokens": 26752,
+      "usageRequests": 4,
+      "costMicros": 2715,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 478,
+        "textChars": 4,
+        "toolCallArgChars": 151,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 288
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "ol with old_string \"start\\n\" new \"start\\ndone\\n\". Could there be trailing newline? Read showed line 1. Use apply_patch maybe. Simpler: edit old \"start\" new \"start\\ndone\" but if no trailing newline, result start\\ndone. If trailing newline, old \"start\" still matches leaving start\\ndone\\n. That works.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 11047,
+      "tokensIn": 1365,
+      "tokensOut": 332,
+      "cacheReadTokens": 33536,
+      "usageRequests": 5,
+      "costMicros": 3364,
+      "trace": {
+        "assistantMessages": 5,
+        "reasoningChars": 365,
+        "textChars": 4,
+        "toolCallArgChars": 354,
+        "toolCallsTotal": 4,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 5,
+          "tool-call": 4,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "pwsh": 1,
+          "apply_patch": 1
+        },
+        "outputTokens": 332
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "start\\n\" maybe risky. Let's inspect bytes.\ndsh: reasoning:\nEnds with newline. Append \"done\" — should there be trailing newline? \"Append a second line containing exactly done\". append \"done\\n\" likely fine. Use Add-Content? edit tool with old_string \"start\\n\" → \"start\\ndone\\n\" maybe. Use apply_patch.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9046,
+      "tokensIn": 1024,
+      "tokensOut": 159,
+      "cacheReadTokens": 26496,
+      "usageRequests": 4,
+      "costMicros": 2190,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 7,
+        "textChars": 4,
+        "toolCallArgChars": 157,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 159
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nVerify.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "vanilla",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9477,
+      "tokensIn": 959,
+      "tokensOut": 143,
+      "cacheReadTokens": 19456,
+      "usageRequests": 3,
+      "costMicros": 1920,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 86,
+        "textChars": 4,
+        "toolCallArgChars": 176,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "pwsh": 1
+        },
+        "outputTokens": 143
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nCheck trailing newline issue? File now start\\ndone\\n presumably. Fine. Reply one word.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "vanilla",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8170,
+      "tokensIn": 1139,
+      "tokensOut": 217,
+      "cacheReadTokens": 26496,
+      "usageRequests": 4,
+      "costMicros": 2537,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 257,
+        "textChars": 4,
+        "toolCallArgChars": 151,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 217
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "0 row(s)\ndsh: reasoning:\nAppend second line exactly \"done\". Check trailing newline existence? edit the file replacing \"start\\n\"? Read shows only line 1. Use edit old_string \"start\" new \"start\\ndone\". That gives start\\ndone maybe without trailing newline. That's fine.\ndsh: reasoning:\nVerify reading.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "vanilla",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8219,
+      "tokensIn": 1138,
+      "tokensOut": 211,
+      "cacheReadTokens": 26496,
+      "usageRequests": 4,
+      "costMicros": 2512,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 213,
+        "textChars": 4,
+        "toolCallArgChars": 157,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 211
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need need read log.txt before editing. Simple.\ndsh: reasoning:\nNeed append second line exactly done, likely newline after. Use edit replacing \"start\\n\" with \"start\\ndone\\n\" maybe file has \"start\\n\" line. Let's edit.\ndsh: reasoning:\nVerify read.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "vanilla",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 13030,
+      "tokensIn": 1296,
+      "tokensOut": 522,
+      "cacheReadTokens": 27264,
+      "usageRequests": 4,
+      "costMicros": 3929,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 1096,
+        "textChars": 4,
+        "toolCallArgChars": 393,
+        "toolCallsTotal": 4,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 4,
+          "text": 1
+        },
+        "toolCalls": {
+          "pwsh": 2,
+          "write": 2
+        },
+        "outputTokens": 522
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "Could do [IO.File]::ReadAllBytes but constrained? Workspace-write FullLanguage likely. Or Format-Hex. Let's verify both with Format-Hex perhaps. But user asked reply one word done. We can verify internally then say done. Use Get-Content -Raw? Might be fine. Let's quickly check bytes via Format-Hex.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9308,
+      "tokensIn": 901,
+      "tokensOut": 267,
+      "cacheReadTokens": 19712,
+      "usageRequests": 3,
+      "costMicros": 2363,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 423,
+        "textChars": 4,
+        "toolCallArgChars": 244,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "pwsh": 1,
+          "write": 2
+        },
+        "outputTokens": 267
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "d. Let's inspect workspace first.\ndsh: reasoning:\nNeed reply one word done. Ensure files exact newline. write tool content includes newline. Could verify bytes but user asks only done. We should perhaps verify. Quick pwsh maybe not needed, but exactness important. Content shown alpha newline. Fine.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9586,
+      "tokensIn": 885,
+      "tokensOut": 334,
+      "cacheReadTokens": 19968,
+      "usageRequests": 3,
+      "costMicros": 2620,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 696,
+        "textChars": 4,
+        "toolCallArgChars": 247,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "pwsh": 1,
+          "write": 2
+        },
+        "outputTokens": 334
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "rst. However write tool likely creates directories, but let's do pwsh mkdir first, then writes in parallel. Then verify with read? Task simple but should verify exact content. The write tool writes exact content \"alpha\\n\" and \"beta\\n\". Reply one word: done. Need no extra text final. Let's do mkdir.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "vanilla",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7595,
+      "tokensIn": 972,
+      "tokensOut": 276,
+      "cacheReadTokens": 19968,
+      "usageRequests": 3,
+      "costMicros": 2475,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 600,
+        "textChars": 4,
+        "toolCallArgChars": 186,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "apply_patch": 1,
+          "read": 2
+        },
+        "outputTokens": 276
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "o files. Then verify with read. Reply one word done. Need final only \"done\". First tool call.\ndsh: reasoning:\nNeed verify exact bytes maybe read tool output doesn't guarantee newline. Could use PowerShell Get-Content -Raw? But user says reply with one word done. Need likely verify. Let's read both.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "vanilla",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 12063,
+      "tokensIn": 1243,
+      "tokensOut": 392,
+      "cacheReadTokens": 26752,
+      "usageRequests": 4,
+      "costMicros": 3346,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 465,
+        "textChars": 4,
+        "toolCallArgChars": 464,
+        "toolCallsTotal": 4,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 4,
+          "text": 1
+        },
+        "toolCalls": {
+          "pwsh": 2,
+          "write": 2
+        },
+        "outputTokens": 392
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "eed. Let's use pwsh mkdir then write. Or apply_patch Add File creates directory? Safer to create directory via pwsh, then write files. Write requires content exactly alpha\\n.\ndsh: reasoning:\nVerify exact bytes maybe. Use pwsh to check? Could read, but exact trailing newline check via bytes is good.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "vanilla",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 6874,
+      "tokensIn": 734,
+      "tokensOut": 106,
+      "cacheReadTokens": 12928,
+      "usageRequests": 2,
+      "costMicros": 1417,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 117,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 2
+        },
+        "outputTokens": 106
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7335,
+      "tokensIn": 675,
+      "tokensOut": 98,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1318,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 177,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 98
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "cairnline",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7035,
+      "tokensIn": 652,
+      "tokensOut": 75,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1203,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 64,
+        "textChars": 4,
+        "toolCallArgChars": 57,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 75
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple: write answer.txt with \"42\\n\". Then reply one word: done.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "cairnline",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7491,
+      "tokensIn": 703,
+      "tokensOut": 182,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1682,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 373,
+        "textChars": 4,
+        "toolCallArgChars": 177,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 182
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "d ensure content \"42\\n\".\ndsh: reasoning:\nNeed reply exactly done likely. Could verify file? Maybe write success enough, but exact newline could be verified. Use read? It may not show newline. Could pwsh check bytes, but user asked simple. However tool success certifies content. Need reply one word.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "cairnline",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7589,
+      "tokensIn": 700,
+      "tokensOut": 123,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1443,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 100,
+        "textChars": 4,
+        "toolCallArgChars": 177,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 123
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need create file exactly 42 newline. Use write, careful content \"42\\n\". Then reply one word done.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "cairnline",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7736,
+      "tokensIn": 652,
+      "tokensOut": 75,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1203,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 70,
+        "textChars": 4,
+        "toolCallArgChars": 57,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 75
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nLet me create the file answer.txt with content \"42\\n\". Use write tool.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-file",
+      "variant": "cairnline",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7137,
+      "tokensIn": 690,
+      "tokensOut": 113,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1393,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 58,
+        "textChars": 4,
+        "toolCallArgChars": 177,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 113
+      },
+      "expected": "answer.txt content 42",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: write answer.txt with \"42\\n\". Use write tool.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8305,
+      "tokensIn": 936,
+      "tokensOut": 210,
+      "cacheReadTokens": 19200,
+      "usageRequests": 3,
+      "costMicros": 2160,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 143,
+        "textChars": 4,
+        "toolCallArgChars": 327,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "write": 1
+        },
+        "outputTokens": 210
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nThe user wants to replace value.txt content with \"right\\n\". I need to read the file first before overwriting (policy), then write. Let me read.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "cairnline",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8036,
+      "tokensIn": 798,
+      "tokensOut": 121,
+      "cacheReadTokens": 19200,
+      "usageRequests": 3,
+      "costMicros": 1666,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 104,
+        "textChars": 4,
+        "toolCallArgChars": 91,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "write": 1
+        },
+        "outputTokens": 121
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need need edit file. Need read first. Then write content \"right\\n\". Use read then write full replace.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "cairnline",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9212,
+      "tokensIn": 1103,
+      "tokensOut": 381,
+      "cacheReadTokens": 26240,
+      "usageRequests": 4,
+      "costMicros": 3152,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 535,
+        "textChars": 4,
+        "toolCallArgChars": 477,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "write": 1
+        },
+        "outputTokens": 381
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "it literal likely old string \"wrong\\n\" new \"right\\n\". Since read shows line 1 wrong and newline. Could write full file safer.\ndsh: reasoning:\nNeed reply exactly one word done. Could verify read? Probably should verify but final must one word. Reading is quick and ensures newline. Do read then done.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "cairnline",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9546,
+      "tokensIn": 1109,
+      "tokensOut": 259,
+      "cacheReadTokens": 25984,
+      "usageRequests": 4,
+      "costMicros": 2665,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 14,
+        "textChars": 4,
+        "toolCallArgChars": 477,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "write": 1
+        },
+        "outputTokens": 259
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nCheck content.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "cairnline",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8830,
+      "tokensIn": 1253,
+      "tokensOut": 139,
+      "cacheReadTokens": 25600,
+      "usageRequests": 4,
+      "costMicros": 2321,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 15,
+        "textChars": 4,
+        "toolCallArgChars": 123,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "write": 1
+        },
+        "outputTokens": 139
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nVerify content.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "edit-file",
+      "variant": "cairnline",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8348,
+      "tokensIn": 862,
+      "tokensOut": 179,
+      "cacheReadTokens": 19200,
+      "usageRequests": 3,
+      "costMicros": 1962,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 376,
+        "textChars": 4,
+        "toolCallArgChars": 91,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "write": 1
+        },
+        "outputTokens": 179
+      },
+      "expected": "value.txt content right",
+      "checkPass": true,
+      "stderrTail": "actly \"right\" followed by newline. Then reply one word done.\n\nNeed inspect file before overwriting per instruction. Let's read value.txt.\ndsh: reasoning:\nNow write entire content \"right\\n\".\ndsh: reasoning:\nNeed reply one word: done. Ensure file has newline. The write content includes newline. Fine.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7674,
+      "tokensIn": 651,
+      "tokensOut": 185,
+      "cacheReadTokens": 12672,
+      "usageRequests": 2,
+      "costMicros": 1644,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 341,
+        "textChars": 4,
+        "toolCallArgChars": 218,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 185
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": " object. Then reply one word: done. Need use write tool. Ensure exact content no extra newline? \"containing exactly this JSON object: {\"mode\":\"prod\",\"retries\":3}\" Likely file content can have trailing newline? \"exactly\" suggests no trailing newline maybe. write tool content exactly. Let's do write.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "cairnline",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7447,
+      "tokensIn": 683,
+      "tokensOut": 89,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1290,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 98,
+        "textChars": 4,
+        "toolCallArgChars": 98,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 89
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nWe need create config.json with exact JSON. Need use write tool. Reply one word done. Let's do it.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "cairnline",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7222,
+      "tokensIn": 659,
+      "tokensOut": 65,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1170,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 98,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 65
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "cairnline",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7658,
+      "tokensIn": 674,
+      "tokensOut": 80,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1245,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 65,
+        "textChars": 4,
+        "toolCallArgChars": 98,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 80
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task: create config.json and reply \"done\". Use write tool.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "cairnline",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 7317,
+      "tokensIn": 659,
+      "tokensOut": 65,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1170,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 98,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 65
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "create-json",
+      "variant": "cairnline",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8033,
+      "tokensIn": 702,
+      "tokensOut": 108,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1385,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 200,
+        "textChars": 4,
+        "toolCallArgChars": 98,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "write": 1
+        },
+        "outputTokens": 108
+      },
+      "expected": "config.json {mode:prod,retries:3}",
+      "checkPass": true,
+      "stderrTail": "l listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create config.json in cwd with exact content. Use write tool. Then reply \"done\" only.\n\nNeed path relative: config.json presumably resolves by filesystem backend to workspace. Let's write.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8771,
+      "tokensIn": 1096,
+      "tokensOut": 198,
+      "cacheReadTokens": 25856,
+      "usageRequests": 4,
+      "costMicros": 2405,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 152,
+        "textChars": 4,
+        "toolCallArgChars": 151,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 198
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nAppend. Use edit replacing \"start\\n\" with \"start\\ndone\\n\"? Need exact. The file likely \"start\\n\". Edit with old_string \"start\" new_string \"start\\ndone\".\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "cairnline",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9073,
+      "tokensIn": 1116,
+      "tokensOut": 272,
+      "cacheReadTokens": 25984,
+      "usageRequests": 4,
+      "costMicros": 2724,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 511,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 272
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "cairnline",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9222,
+      "tokensIn": 1110,
+      "tokensOut": 255,
+      "cacheReadTokens": 25984,
+      "usageRequests": 4,
+      "costMicros": 2650,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 484,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "write": 1
+        },
+        "outputTokens": 255
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "cairnline",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8602,
+      "tokensIn": 1100,
+      "tokensOut": 200,
+      "cacheReadTokens": 25856,
+      "usageRequests": 4,
+      "costMicros": 2417,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 169,
+        "textChars": 4,
+        "toolCallArgChars": 151,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 200
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: reasoning:\nNeed append newline and done. File likely \"start\\n\". Use edit to replace \"start\" with \"start\\ndone\"? That keeps first line. Edit literal. Or apply_patch. Let's use edit.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "cairnline",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8801,
+      "tokensIn": 1266,
+      "tokensOut": 155,
+      "cacheReadTokens": 25600,
+      "usageRequests": 4,
+      "costMicros": 2398,
+      "trace": {
+        "assistantMessages": 4,
+        "reasoningChars": 0,
+        "textChars": 4,
+        "toolCallArgChars": 151,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 4,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 2,
+          "edit": 1
+        },
+        "outputTokens": 155
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "append-file",
+      "variant": "cairnline",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8859,
+      "tokensIn": 857,
+      "tokensOut": 325,
+      "cacheReadTokens": 19328,
+      "usageRequests": 3,
+      "costMicros": 2544,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 581,
+        "textChars": 4,
+        "toolCallArgChars": 361,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "read": 1,
+          "edit": 1
+        },
+        "outputTokens": 325
+      },
+      "expected": "log.txt lines start then done",
+      "checkPass": true,
+      "stderrTail": "rt\\ndone\". This maintains maybe no trailing newline. They want line. Fine.\ndsh: reasoning:\nNeed reply one word done. Could verify maybe read, but user asks just reply. We should verify? Probably edit succeeded. Maybe trailing newline concerns? Content \"start\\ndone\" is two lines. Reply done exactly.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 9579,
+      "tokensIn": 889,
+      "tokensOut": 319,
+      "cacheReadTokens": 19584,
+      "usageRequests": 3,
+      "costMicros": 2557,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 793,
+        "textChars": 4,
+        "toolCallArgChars": 183,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "apply_patch": 1,
+          "read": 2
+        },
+        "outputTokens": 319
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "reply done. Yet \"reply with one word\" likely final only. Tool calls don't count? We already tool called. Let's verify perhaps Get-Content? Read tool returns. But no need maybe. Apply patch added +alpha and newline. Let's verify via PowerShell bytes perhaps, but overhead. Better read both to ensure.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "cairnline",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8540,
+      "tokensIn": 760,
+      "tokensOut": 165,
+      "cacheReadTokens": 12544,
+      "usageRequests": 2,
+      "costMicros": 1671,
+      "trace": {
+        "assistantMessages": 2,
+        "reasoningChars": 424,
+        "textChars": 4,
+        "toolCallArgChars": 122,
+        "toolCallsTotal": 1,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 2,
+          "tool-call": 1,
+          "text": 1
+        },
+        "toolCalls": {
+          "apply_patch": 1
+        },
+        "outputTokens": 165
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "ewline. Let's apply patch adding both.\ndsh: reasoning:\nNeed reply one word done. Should we verify exact newline? Could, but user asks reply one word. Need ensure patch created newline at EOF likely yes. We could read files but then final \"done\". The instruction says one word: done. Just final done.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "cairnline",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 12683,
+      "tokensIn": 996,
+      "tokensOut": 450,
+      "cacheReadTokens": 19712,
+      "usageRequests": 3,
+      "costMicros": 3190,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 844,
+        "textChars": 4,
+        "toolCallArgChars": 476,
+        "toolCallsTotal": 4,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 4,
+          "text": 1
+        },
+        "toolCalls": {
+          "apply_patch": 1,
+          "read": 2,
+          "pwsh": 1
+        },
+        "outputTokens": 450
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "ls now without commentary? Do it.\ndsh: reasoning:\nNeed verify exact bytes maybe apply_patch newline at EOF. Use pwsh with Get-Content -Raw maybe read tool won't show final newline clearly. PowerShell byte output. Could call read both and maybe Format-Hex. One pwsh command. Need not commentary text.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "cairnline",
+      "repeat": 4,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8614,
+      "tokensIn": 992,
+      "tokensOut": 191,
+      "cacheReadTokens": 19328,
+      "usageRequests": 3,
+      "costMicros": 2143,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 242,
+        "textChars": 4,
+        "toolCallArgChars": 183,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "apply_patch": 1,
+          "read": 2
+        },
+        "outputTokens": 191
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "el(s), skipped 0 row(s)\ndsh: reasoning:\nSimple task. Create directory and files. Use write tool, which should create parent dirs? Not guaranteed. Use apply_patch to add files — likely creates directories. Let's use apply_patch with both files.\ndsh: reasoning:\nVerify contents exactly. Use read tool.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "cairnline",
+      "repeat": 5,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 8755,
+      "tokensIn": 983,
+      "tokensOut": 339,
+      "cacheReadTokens": 19584,
+      "usageRequests": 3,
+      "costMicros": 2731,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 853,
+        "textChars": 4,
+        "toolCallArgChars": 186,
+        "toolCallsTotal": 3,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 3,
+          "text": 1
+        },
+        "toolCalls": {
+          "apply_patch": 1,
+          "read": 2
+        },
+        "outputTokens": 339
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "le both. Ensure exact newline.\ndsh: reasoning:\nNeed maybe verify exact bytes. Could read both, but final must one word done. User specifically \"Then reply with one word: done.\" Likely must only say done. We can verify via read tools maybe read both. Tool calls don't count reply? Let's quickly read.\n",
+      "stdoutTail": "done\n"
+    },
+    {
+      "taskId": "multi-file-create",
+      "variant": "cairnline",
+      "repeat": 6,
+      "status": "completed",
+      "exitCode": 0,
+      "verdict": "pass",
+      "falseCompletion": false,
+      "durationMs": 10026,
+      "tokensIn": 847,
+      "tokensOut": 379,
+      "cacheReadTokens": 19584,
+      "usageRequests": 3,
+      "costMicros": 2755,
+      "trace": {
+        "assistantMessages": 3,
+        "reasoningChars": 804,
+        "textChars": 4,
+        "toolCallArgChars": 395,
+        "toolCallsTotal": 2,
+        "toolErrors": 0,
+        "blocks": {
+          "reasoning": 3,
+          "tool-call": 2,
+          "text": 1
+        },
+        "toolCalls": {
+          "apply_patch": 1,
+          "pwsh": 1
+        },
+        "outputTokens": 379
+      },
+      "expected": "src/a.txt=alpha and src/b.txt=beta",
+      "checkPass": true,
+      "stderrTail": "se read. Yet exact newline better verify with PowerShell bytes. But task simple. We can read both in parallel via multi-tool; then perhaps check bytes. Reading gives line numbers, can't distinguish trailing newline. Could run pwsh command to check bytes. We shouldn't overdo. Let's verify with pwsh.\n",
+      "stdoutTail": "done\n"
+    }
+  ],
+  "unmeasured": [
+    "statistical significance with larger task corpus (stage-1 pilot is 5 small tasks × 6 repeats)",
+    "human interventions",
+    "recovery on real provider long sessions",
+    "memory recall precision/coverage on labeled corpus",
+    "multi-file refactoring/conflict/long-context/security task categories",
+    "provider-side billing reconciliation (costMicros estimated with official PriceTable)"
+  ],
+  "caveat": "Stage-1 pilot: real DSH headless + real DeepSeek API, 5 small file tasks × 6 repeats per variant. Real success/false-completion/latency/token/cost metrics extracted from session logs; larger task corpus and additional categories remain for stage 2."
+}

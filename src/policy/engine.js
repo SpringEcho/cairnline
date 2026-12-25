@@ -4,6 +4,8 @@
 
 import { argsDigest, getPath } from '../core/util.js'
 import { checkUrl } from './ssrf.js'
+import { SHELL_TOOL_NAMES, checkShellCommand, shellCommandFromArgs } from './shell-ssrf.js'
+import { findSensitiveFileAccess } from './sensitive-files.js'
 
 /**
  * @param {any} rule
@@ -59,6 +61,7 @@ export class PolicyEngine {
     this.rules = Array.isArray(options.rules) ? options.rules : []
     this.grants = options.grants ?? null
     this.ssrf = { enabled: true, resolveDns: false, failClosed: false, ...(options.ssrf ?? {}) }
+    this.sensitiveFiles = { enabled: true, mode: 'ask', allow: [], ...(options.sensitiveFiles ?? {}) }
     this.auditLog = options.auditLog ?? null
   }
 
@@ -84,6 +87,36 @@ export class PolicyEngine {
       })
       if (result.verdict === 'deny') {
         const decision = { decision: 'deny', ruleId: 'builtin:ssrf', reason: `Cairnline SSRF guard blocked ${tool}: ${result.reason}`, category: result.category, ...base }
+        this._audit({ at: Date.now(), ...decision })
+        return decision
+      }
+    }
+
+    // ADR-0091: the fetch-tool guard is bypassable through shell tools; apply
+    // the same SSRF classifier to network targets found in shell commands.
+    if (this.ssrf.enabled && this.ssrf.shellGuard !== false && SHELL_TOOL_NAMES.has(tool)) {
+      const command = shellCommandFromArgs(args)
+      if (command) {
+        const result = await checkShellCommand(command, {
+          lookup: this.ssrf.lookup,
+          resolveDns: this.ssrf.resolveDns !== false && typeof this.ssrf.lookup === 'function',
+          failClosed: this.ssrf.failClosed === true,
+        })
+        if (result.verdict === 'deny') {
+          const decision = { decision: 'deny', ruleId: 'builtin:ssrf-shell', reason: `Cairnline SSRF guard blocked ${tool} network access: ${result.reason}`, category: result.category, ...base }
+          this._audit({ at: Date.now(), ...decision })
+          return decision
+        }
+      }
+    }
+
+    // ADR-0092: credential-like files require explicit approval (default 'ask')
+    // before file tools or shell commands touch them.
+    if (this.sensitiveFiles.enabled) {
+      const hits = findSensitiveFileAccess(tool, args, { allow: this.sensitiveFiles.allow })
+      if (hits.length) {
+        const first = hits[0]; const mode = this.sensitiveFiles.mode === 'deny' ? 'deny' : 'ask'
+        const decision = { decision: mode, ruleId: 'builtin:sensitive-file', reason: `Cairnline sensitive-file guard: ${tool} touches protected credential file ${first.path} (${first.category}); explicit approval required`, category: first.category, ...base }
         this._audit({ at: Date.now(), ...decision })
         return decision
       }

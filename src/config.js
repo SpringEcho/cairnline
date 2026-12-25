@@ -25,6 +25,19 @@ export const DEFAULT_BUDGET_LIMITS = {
   wallMs: 24 * 60 * 60 * 1000,
 }
 
+// Community-facing tool surface presets (ADR-0083). `lean` is the default:
+// core Cairnline tools plus memory. Memory stays resident (not merely
+// searchable) so default sessions can still discover and call it; the heavier
+// optional tools are opt-in. Explicit `balanced` keeps its historical meaning.
+export const TOOL_PRESET_OPTIONAL = {
+  minimal: [],
+  lean: ['memory'],
+  balanced: ['memory', 'compact'],
+  full: ['memory', 'compact', 'proposals', 'dashboard', 'isolation'],
+}
+
+export const PRESET_NAMES = Object.keys(TOOL_PRESET_OPTIONAL)
+
 /**
  * DeepSeek official API pricing in CNY per million tokens, effective
  * 2026-12-20 (G4a). Source: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
@@ -60,10 +73,11 @@ export function officialPricingMeta() {
 export function defaultConfig() {
   return {
     dataDir: '',
-    // Community-facing tool surface presets:
-    // minimal = core Cairnline tools only; balanced (default) adds memory + compact;
-    // full = all M4 tools (memory, proposals, compact, dashboard, isolation).
-    preset: 'balanced',
+    // Community-facing tool surface presets (ADR-0083):
+    // minimal = core Cairnline tools only; lean (default) = minimal + memory;
+    // balanced = lean + compact; full = all M4 tools (memory, proposals,
+    // compact, dashboard, isolation).
+    preset: 'lean',
     // L1 Auto-Pilot: assist auto-creates a mission plan for long prompts and
     // waits for one confirmation; auto arms/starts it immediately; off disables.
     autoPilot: {
@@ -146,6 +160,10 @@ export function defaultConfig() {
     policy: {
       enabled: true,
       ssrfGuard: true,
+      ssrfShellGuard: true,
+      sensitiveFilesGuard: true,
+      sensitiveFilesMode: 'ask',
+      sensitiveFilesAllow: [],
       ssrfResolveDns: true,
       ssrfFailClosed: false,
       rememberApprovals: true,
@@ -174,7 +192,7 @@ export function defaultConfig() {
  */
 export function normalizeConfig(raw) {
   const merged = mergeDeep(defaultConfig(), raw ?? {})
-  merged.preset = ['minimal', 'balanced', 'full'].includes(merged.preset) ? merged.preset : 'balanced'
+  merged.preset = PRESET_NAMES.includes(merged.preset) ? merged.preset : 'lean'
   merged.budget.mode = merged.budget.mode === 'enforce' ? 'enforce' : 'advisory'
   // Auxiliary child account: 20% of the session envelope by default; explicit
   // per-bucket overrides merge over that derived sub-limit. The parent session

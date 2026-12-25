@@ -43,11 +43,13 @@ test('plugin exposes compact/dashboard/isolation tools through the product surfa
   } finally { ctx.dispose() }
 })
 
-test('community presets bound the default tool surface: minimal < balanced < full', (t) => {
+test('community presets bound the default tool surface: minimal < lean < balanced < full', (t) => {
   const dir = temp(t); const namesFor = (preset) => { const ctx = new FakeCtx(); apply(ctx, configFor(dir, { preset })); const names = ctx.tools.registered.map((x) => x.name); ctx.dispose(); return names }
-  const minimal = namesFor('minimal'); const balanced = namesFor('balanced'); const full = namesFor('full')
+  const minimal = namesFor('minimal'); const lean = namesFor('lean'); const balanced = namesFor('balanced'); const full = namesFor('full')
   assert.ok(!minimal.includes('cairnline_memory') && !minimal.includes('cairnline_compact')); assert.ok(minimal.includes('cairnline_workflow'))
+  assert.ok(lean.includes('cairnline_memory')); assert.ok(!lean.includes('cairnline_compact') && !lean.includes('cairnline_proposals') && !lean.includes('cairnline_dashboard') && !lean.includes('cairnline_isolation'))
   assert.ok(balanced.includes('cairnline_memory') && balanced.includes('cairnline_compact')); assert.ok(!balanced.includes('cairnline_proposals') && !balanced.includes('cairnline_dashboard') && !balanced.includes('cairnline_isolation'))
+  assert.ok(!lean.includes('missing-preset-tool'))
   for (const n of ['cairnline_memory', 'cairnline_compact', 'cairnline_proposals', 'cairnline_dashboard', 'cairnline_isolation']) assert.ok(full.includes(n))
-  assert.ok(minimal.length < balanced.length && balanced.length < full.length)
+  assert.ok(minimal.length < lean.length && lean.length < balanced.length && balanced.length < full.length)
 })

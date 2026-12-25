@@ -86,15 +86,16 @@ onboarding 完成后，profile 中即可使用 Cairnline 工具：
 
 ## 工具面 preset 与 provider 路由
 
-默认 `preset` 为 `balanced`，控制常驻工具面：
+默认 `preset` 为 `lean`，控制常驻工具面：
 
 | preset | 工具 |
 |---|---|
 | `minimal` | 仅核心 Cairnline 工具（`tool_search`、`tool_activate`、`budget`、`mission`、`workflow`） |
-| `balanced`（默认） | 核心 + `cairnline_memory` + `cairnline_compact` |
+| `lean`（默认） | 核心 + `cairnline_memory`（常驻，可发现可调用） |
+| `balanced` | 核心 + `cairnline_memory` + `cairnline_compact` |
 | `full` | 全部 M4 工具（`memory`、`compact`、`proposals`、`dashboard`、`isolation`） |
 
-在 `cairnline` 配置中设置 `preset: full` 可暴露全部 M4 工具。分层模型路由默认**关闭**（`modelRouting.enabled: false`），避免改写其他 provider 的模型；需要时用你自己的 provider/tiers 显式开启：
+`lean` 下 `cairnline_memory` 默认常驻，跨会话记忆无需额外配置；需要 `cairnline_compact` 时显式设置 `preset: balanced`。真实 headless mock A/B（`evals/reports/ab-mock-after-overhead.md`）中，`lean` 默认档为 25 个常驻工具 / 5064 估算 schema tokens（vanilla 24 / 5318），比旧记录 29 / 5456 少 4 个工具、392 tokens。在 `cairnline` 配置中设置 `preset: full` 可暴露全部 M4 工具。分层模型路由默认**关闭**（`modelRouting.enabled: false`），避免改写其他 provider 的模型；需要时用你自己的 provider/tiers 显式开启：
 
 ```yaml
 - id: cairnline

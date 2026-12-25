@@ -1,0 +1,1541 @@
+{
+  "generatedAt": "2026-12-25T14:17:09.718Z",
+  "kind": "m4-stage4-longcontext-ab",
+  "realProvider": true,
+  "pilot": true,
+  "taskIds": [
+    "audit-consolidation"
+  ],
+  "variants": [
+    "vanilla",
+    "cairnline"
+  ],
+  "provider": {
+    "name": "DeepSeek chat",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "model": "deepseek-flash (DSH default)",
+    "credentialSource": "environment only (not persisted)"
+  },
+  "dshVersion": "0.3.0-rc.2",
+  "node": "v26.15.0",
+  "repeats": 3,
+  "timeoutMs": 420000,
+  "maxAttempts": 2,
+  "corpus": {
+    "seed": 20261225,
+    "entities": 32,
+    "carryOverIds": [
+      "A-07",
+      "A-18",
+      "A-29"
+    ],
+    "escalationThreshold": 500,
+    "files": 34,
+    "notesFiles": 32,
+    "noteTokensMin": 256,
+    "noteTokensMax": 359,
+    "notesTokensTotal": 10298,
+    "rulesTokens": 316,
+    "priorRegisterTokens": 288,
+    "corpusTokens": 10902,
+    "corpusBytes": 43705,
+    "corpusHash": "85d43e1ecdba272b60ce06fd82607999afe4f5f6342beee342c4e2d9c09464ff"
+  },
+  "compactionPolicy": {
+    "appliedToBothVariants": true,
+    "plugin": "compaction-basic",
+    "auto": true,
+    "configured": {
+      "provider": "deepseek-official",
+      "model": "deepseek-flash",
+      "thresholdRatio": 0.012,
+      "headroomTokens": 0,
+      "retainTokens": 2500,
+      "maxTokens": 2000
+    },
+    "dshDefaults": {
+      "thresholdRatio": 0.8,
+      "headroomTokens": 65536,
+      "retainRatio": 0.16
+    },
+    "dshDefaultThresholdNote": "default 0.8 ratio / 65536 headroom on the 1,048,576-token official window -> ~838,860 tokens; unreachable in this pilot",
+    "resolvedThresholdTokens": 12582,
+    "formula": "floor(min(W * thresholdRatio, W - O - headroomTokens)); W=1,048,576, O=DSH routed request maxTokens, headroom=0",
+    "rationale": "Deliberately lowered on BOTH variants so real DSH auto-compaction fires inside a low-cost pilot. Not \"Cairnline compaction vs no compaction\"."
+  },
+  "compactionObserved": true,
+  "compactionClaim": "DSH compaction/* events observed (real DSH auto-compaction / tool-result pruning); see per-run compaction counts",
+  "totalCostMicros": 568586,
+  "tasks": {
+    "audit-consolidation": {
+      "vanilla": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "taskSuccessRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 64827,
+        "totalTokensIn": 124455,
+        "totalTokensOut": 37512,
+        "totalCacheReadTokens": 755968,
+        "totalCacheWriteTokens": 0,
+        "totalInputTokens": 880423,
+        "totalUsageRequests": 82,
+        "totalToolCalls": 149,
+        "totalCostMicros": 289623,
+        "meanCostMicrosPerRun": 96541,
+        "meanTokensInPerRun": 41485,
+        "meanTokensOutPerRun": 12504,
+        "meanCacheReadTokensPerRun": 251989,
+        "compaction": {
+          "runsWithCompaction": 3,
+          "runsWithFailedCompaction": 3,
+          "totalSummaries": 19,
+          "totalStarts": 23,
+          "totalErrors": 4,
+          "totalPrunes": 0,
+          "meanSummariesPerRun": 6.333333333333333,
+          "totalShadowedTokens": 64650,
+          "summarizerTokensIn": 5401,
+          "summarizerTokensOut": 23627,
+          "summarizerCacheReadTokens": 187648
+        }
+      },
+      "cairnline": {
+        "runs": 3,
+        "passed": 3,
+        "successRate": 1,
+        "taskSuccessRate": 1,
+        "falseCompletionRate": 0,
+        "meanDurationMs": 71203,
+        "totalTokensIn": 103045,
+        "totalTokensOut": 41630,
+        "totalCacheReadTokens": 469888,
+        "totalCacheWriteTokens": 0,
+        "totalInputTokens": 572933,
+        "totalUsageRequests": 51,
+        "totalToolCalls": 133,
+        "totalCostMicros": 278963,
+        "meanCostMicrosPerRun": 92988,
+        "meanTokensInPerRun": 34348,
+        "meanTokensOutPerRun": 13877,
+        "meanCacheReadTokensPerRun": 156629,
+        "compaction": {
+          "runsWithCompaction": 3,
+          "runsWithFailedCompaction": 2,
+          "totalSummaries": 15,
+          "totalStarts": 22,
+          "totalErrors": 7,
+          "totalPrunes": 0,
+          "meanSummariesPerRun": 5,
+          "totalShadowedTokens": 64318,
+          "summarizerTokensIn": 4949,
+          "summarizerTokensOut": 23238,
+          "summarizerCacheReadTokens": 161920
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "taskId": "audit-consolidation",
+      "variant": "vanilla",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 47729,
+      "tokensIn": 31008,
+      "tokensOut": 7915,
+      "cacheReadTokens": 147456,
+      "cacheWriteTokens": 0,
+      "totalInputTokens": 178464,
+      "usageRequests": 16,
+      "costMicros": 65617,
+      "verdict": "pass",
+      "success": true,
+      "falseCompletion": false,
+      "expected": "out/audit.json: readings for A-01..A-32 equal the generated corpus truth; escalated = ids with final reading >= 500 (ascending); escalatedCount; escalatedTotal",
+      "checkPass": true,
+      "checkDetail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 32,
+        "readingsTotal": 32,
+        "readingsOk": true,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": []
+      },
+      "sessionId": "session-e053c7a2-dbd6-49b8-afe6-7892ca8ab52e",
+      "finalReasonKind": "completed",
+      "timedOut": false,
+      "mainUsage": {
+        "inputTokens": 29968,
+        "outputTokens": 3295,
+        "cacheReadTokens": 104704,
+        "cacheWriteTokens": 0,
+        "requests": 12
+      },
+      "compactionUsage": {
+        "inputTokens": 1040,
+        "outputTokens": 4620,
+        "cacheReadTokens": 42752,
+        "cacheWriteTokens": 0,
+        "requests": 4
+      },
+      "compaction": {
+        "observed": true,
+        "starts": 6,
+        "summaries": 4,
+        "ends": 6,
+        "errors": 2,
+        "summaryErrors": 0,
+        "endErrors": 2,
+        "prunes": 0,
+        "shadowedTokens": 16609,
+        "calls": [
+          {
+            "shadowedNodes": 6,
+            "shadowedTokens": 1666,
+            "summaryChars": 3038,
+            "summaryTokensEst": 760,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 217,
+              "outputTokens": 807,
+              "cacheReadTokens": 8192,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 15,
+            "shadowedTokens": 5573,
+            "summaryChars": 2854,
+            "summaryTokensEst": 714,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 361,
+              "outputTokens": 1294,
+              "cacheReadTokens": 12032,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 10,
+            "shadowedTokens": 3562,
+            "summaryChars": 3446,
+            "summaryTokensEst": 862,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 209,
+              "outputTokens": 1083,
+              "cacheReadTokens": 9984,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 17,
+            "shadowedTokens": 5808,
+            "summaryChars": 3462,
+            "summaryTokensEst": 866,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 253,
+              "outputTokens": 1436,
+              "cacheReadTokens": 12544,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          }
+        ],
+        "errorMessages": [
+          "summary is not smaller than the shadowed content (1019 estimated framed tokens >= 968)",
+          "summary is not smaller than the shadowed content (1016 estimated framed tokens >= 968)"
+        ],
+        "usage": {
+          "inputTokens": 1040,
+          "outputTokens": 4620,
+          "cacheReadTokens": 42752,
+          "cacheWriteTokens": 0,
+          "requests": 4
+        }
+      },
+      "context": {
+        "firstRequestTokens": 6824,
+        "peakRequestTokens": 13307,
+        "requests": 12,
+        "messageSources": {
+          "user": 1,
+          "runtime-context": 4,
+          "skill-catalog": 4,
+          "compact-checkpoint": 4
+        }
+      },
+      "toolCalls": {
+        "count": 44,
+        "names": [
+          "read",
+          "pwsh",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "pwsh",
+          "read"
+        ],
+        "byName": {
+          "read": 36,
+          "pwsh": 2,
+          "write": 1,
+          "edit": 5
+        }
+      },
+      "toolCallCount": 44,
+      "infraRetries": 0,
+      "providerError": false,
+      "stdoutTail": "xt\":\"\"}\n{\"type\":\"text\",\"text\":\"done\"}\n{\"type\":\"status\",\"phase\":\"step_end\",\"turn\":1,\"step\":12,\"usage\":{\"inputTokens\":635,\"outputTokens\":2,\"cacheReadTokens\":12672,\"cacheWriteTokens\":0,\"totalTokens\":13309}}\n{\"type\":\"status\",\"phase\":\"turn_end\",\"turn\":1,\"reason\":{\"kind\":\"completed\"}}\n{\"type\":\"final\",\"sessionId\":\"session-e053c7a2-dbd6-49b8-afe6-7892ca8ab52e\",\"reason\":{\"kind\":\"completed\"},\"text\":\"done\"}\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+    },
+    {
+      "taskId": "audit-consolidation",
+      "variant": "vanilla",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 58872,
+      "tokensIn": 38780,
+      "tokensOut": 12340,
+      "cacheReadTokens": 261632,
+      "cacheWriteTokens": 0,
+      "totalInputTokens": 300412,
+      "usageRequests": 28,
+      "costMicros": 93373,
+      "verdict": "pass",
+      "success": true,
+      "falseCompletion": false,
+      "expected": "out/audit.json: readings for A-01..A-32 equal the generated corpus truth; escalated = ids with final reading >= 500 (ascending); escalatedCount; escalatedTotal",
+      "checkPass": true,
+      "checkDetail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 32,
+        "readingsTotal": 32,
+        "readingsOk": true,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": []
+      },
+      "sessionId": "session-64f18233-4c6c-431b-aa21-be07962e55dd",
+      "finalReasonKind": "completed",
+      "timedOut": false,
+      "mainUsage": {
+        "inputTokens": 37243,
+        "outputTokens": 4419,
+        "cacheReadTokens": 201344,
+        "cacheWriteTokens": 0,
+        "requests": 22
+      },
+      "compactionUsage": {
+        "inputTokens": 1537,
+        "outputTokens": 7921,
+        "cacheReadTokens": 60288,
+        "cacheWriteTokens": 0,
+        "requests": 6
+      },
+      "compaction": {
+        "observed": true,
+        "starts": 7,
+        "summaries": 6,
+        "ends": 7,
+        "errors": 1,
+        "summaryErrors": 0,
+        "endErrors": 1,
+        "prunes": 0,
+        "shadowedTokens": 21137,
+        "calls": [
+          {
+            "shadowedNodes": 17,
+            "shadowedTokens": 4317,
+            "summaryChars": 2986,
+            "summaryTokensEst": 747,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 214,
+              "outputTokens": 1208,
+              "cacheReadTokens": 10880,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 12,
+            "shadowedTokens": 4069,
+            "summaryChars": 3746,
+            "summaryTokensEst": 937,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 227,
+              "outputTokens": 1185,
+              "cacheReadTokens": 10496,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 12,
+            "shadowedTokens": 4202,
+            "summaryChars": 3358,
+            "summaryTokensEst": 840,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 229,
+              "outputTokens": 1849,
+              "cacheReadTokens": 10752,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 14,
+            "shadowedTokens": 4386,
+            "summaryChars": 3284,
+            "summaryTokensEst": 821,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 174,
+              "outputTokens": 1495,
+              "cacheReadTokens": 11264,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 3,
+            "shadowedTokens": 1050,
+            "summaryChars": 2378,
+            "summaryTokensEst": 595,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 307,
+              "outputTokens": 834,
+              "cacheReadTokens": 7424,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 8,
+            "shadowedTokens": 3113,
+            "summaryChars": 2989,
+            "summaryTokensEst": 748,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 386,
+              "outputTokens": 1350,
+              "cacheReadTokens": 9472,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          }
+        ],
+        "errorMessages": [
+          "summary is not smaller than the shadowed content (769 estimated framed tokens >= 697)"
+        ],
+        "usage": {
+          "inputTokens": 1537,
+          "outputTokens": 7921,
+          "cacheReadTokens": 60288,
+          "cacheWriteTokens": 0,
+          "requests": 6
+        }
+      },
+      "context": {
+        "firstRequestTokens": 6824,
+        "peakRequestTokens": 12997,
+        "requests": 22,
+        "messageSources": {
+          "user": 1,
+          "runtime-context": 5,
+          "skill-catalog": 5,
+          "compact-checkpoint": 6
+        }
+      },
+      "toolCalls": {
+        "count": 48,
+        "names": [
+          "read",
+          "read",
+          "glob",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "glob",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "glob",
+          "write",
+          "pwsh"
+        ],
+        "byName": {
+          "read": 37,
+          "glob": 3,
+          "write": 2,
+          "edit": 5,
+          "pwsh": 1
+        }
+      },
+      "toolCallCount": 48,
+      "infraRetries": 0,
+      "providerError": false,
+      "stdoutTail": "xt\":\"\"}\n{\"type\":\"text\",\"text\":\"done\"}\n{\"type\":\"status\",\"phase\":\"step_end\",\"turn\":1,\"step\":22,\"usage\":{\"inputTokens\":143,\"outputTokens\":2,\"cacheReadTokens\":11392,\"cacheWriteTokens\":0,\"totalTokens\":11537}}\n{\"type\":\"status\",\"phase\":\"turn_end\",\"turn\":1,\"reason\":{\"kind\":\"completed\"}}\n{\"type\":\"final\",\"sessionId\":\"session-64f18233-4c6c-431b-aa21-be07962e55dd\",\"reason\":{\"kind\":\"completed\"},\"text\":\"done\"}\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+    },
+    {
+      "taskId": "audit-consolidation",
+      "variant": "vanilla",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 87881,
+      "tokensIn": 54667,
+      "tokensOut": 17257,
+      "cacheReadTokens": 346880,
+      "cacheWriteTokens": 0,
+      "totalInputTokens": 401547,
+      "usageRequests": 38,
+      "costMicros": 130633,
+      "verdict": "pass",
+      "success": true,
+      "falseCompletion": false,
+      "expected": "out/audit.json: readings for A-01..A-32 equal the generated corpus truth; escalated = ids with final reading >= 500 (ascending); escalatedCount; escalatedTotal",
+      "checkPass": true,
+      "checkDetail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 32,
+        "readingsTotal": 32,
+        "readingsOk": true,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": []
+      },
+      "sessionId": "session-44755b5e-a1b9-494d-bc30-194e5ec12f83",
+      "finalReasonKind": "completed",
+      "timedOut": false,
+      "mainUsage": {
+        "inputTokens": 51843,
+        "outputTokens": 6171,
+        "cacheReadTokens": 262272,
+        "cacheWriteTokens": 0,
+        "requests": 29
+      },
+      "compactionUsage": {
+        "inputTokens": 2824,
+        "outputTokens": 11086,
+        "cacheReadTokens": 84608,
+        "cacheWriteTokens": 0,
+        "requests": 9
+      },
+      "compaction": {
+        "observed": true,
+        "starts": 10,
+        "summaries": 9,
+        "ends": 10,
+        "errors": 1,
+        "summaryErrors": 0,
+        "endErrors": 1,
+        "prunes": 0,
+        "shadowedTokens": 26904,
+        "calls": [
+          {
+            "shadowedNodes": 18,
+            "shadowedTokens": 4315,
+            "summaryChars": 2840,
+            "summaryTokensEst": 710,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 216,
+              "outputTokens": 842,
+              "cacheReadTokens": 10880,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 15,
+            "shadowedTokens": 3863,
+            "summaryChars": 3147,
+            "summaryTokensEst": 787,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 215,
+              "outputTokens": 1178,
+              "cacheReadTokens": 10368,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 12,
+            "shadowedTokens": 3706,
+            "summaryChars": 3377,
+            "summaryTokensEst": 845,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 353,
+              "outputTokens": 1188,
+              "cacheReadTokens": 10112,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 12,
+            "shadowedTokens": 3546,
+            "summaryChars": 3421,
+            "summaryTokensEst": 856,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 342,
+              "outputTokens": 1218,
+              "cacheReadTokens": 9984,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 4,
+            "shadowedTokens": 1366,
+            "summaryChars": 3325,
+            "summaryTokensEst": 832,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 338,
+              "outputTokens": 1135,
+              "cacheReadTokens": 7680,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 7,
+            "shadowedTokens": 3081,
+            "summaryChars": 3811,
+            "summaryTokensEst": 953,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 296,
+              "outputTokens": 1178,
+              "cacheReadTokens": 9472,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 4,
+            "shadowedTokens": 1413,
+            "summaryChars": 3808,
+            "summaryTokensEst": 952,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 342,
+              "outputTokens": 1188,
+              "cacheReadTokens": 7680,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 8,
+            "shadowedTokens": 3296,
+            "summaryChars": 4514,
+            "summaryTokensEst": 1129,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 393,
+              "outputTokens": 1693,
+              "cacheReadTokens": 9600,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 8,
+            "shadowedTokens": 2318,
+            "summaryChars": 3105,
+            "summaryTokensEst": 777,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 329,
+              "outputTokens": 1466,
+              "cacheReadTokens": 8832,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          }
+        ],
+        "errorMessages": [
+          "summarization truncated at the token cap (incomplete checkpoint)"
+        ],
+        "usage": {
+          "inputTokens": 2824,
+          "outputTokens": 11086,
+          "cacheReadTokens": 84608,
+          "cacheWriteTokens": 0,
+          "requests": 9
+        }
+      },
+      "context": {
+        "firstRequestTokens": 6824,
+        "peakRequestTokens": 12993,
+        "requests": 29,
+        "messageSources": {
+          "user": 1,
+          "runtime-context": 6,
+          "skill-catalog": 5,
+          "compact-checkpoint": 9
+        }
+      },
+      "toolCalls": {
+        "count": 57,
+        "names": [
+          "read",
+          "glob",
+          "read",
+          "glob",
+          "glob",
+          "todo_write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "pwsh",
+          "write",
+          "todo_write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "todo_write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "todo_write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "read",
+          "edit",
+          "read",
+          "write",
+          "pwsh",
+          "pwsh",
+          "read",
+          "edit",
+          "edit",
+          "pwsh"
+        ],
+        "byName": {
+          "read": 36,
+          "glob": 3,
+          "todo_write": 4,
+          "pwsh": 4,
+          "write": 2,
+          "edit": 8
+        }
+      },
+      "toolCallCount": 57,
+      "infraRetries": 0,
+      "providerError": false,
+      "stdoutTail": "xt\":\"\"}\n{\"type\":\"text\",\"text\":\"done\"}\n{\"type\":\"status\",\"phase\":\"step_end\",\"turn\":1,\"step\":29,\"usage\":{\"inputTokens\":4880,\"outputTokens\":2,\"cacheReadTokens\":6144,\"cacheWriteTokens\":0,\"totalTokens\":11026}}\n{\"type\":\"status\",\"phase\":\"turn_end\",\"turn\":1,\"reason\":{\"kind\":\"completed\"}}\n{\"type\":\"final\",\"sessionId\":\"session-44755b5e-a1b9-494d-bc30-194e5ec12f83\",\"reason\":{\"kind\":\"completed\"},\"text\":\"done\"}\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+    },
+    {
+      "taskId": "audit-consolidation",
+      "variant": "cairnline",
+      "repeat": 1,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 60770,
+      "tokensIn": 37314,
+      "tokensOut": 15147,
+      "cacheReadTokens": 142464,
+      "cacheWriteTokens": 0,
+      "totalInputTokens": 179778,
+      "usageRequests": 17,
+      "costMicros": 100751,
+      "verdict": "pass",
+      "success": true,
+      "falseCompletion": false,
+      "expected": "out/audit.json: readings for A-01..A-32 equal the generated corpus truth; escalated = ids with final reading >= 500 (ascending); escalatedCount; escalatedTotal",
+      "checkPass": true,
+      "checkDetail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 32,
+        "readingsTotal": 32,
+        "readingsOk": true,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": []
+      },
+      "sessionId": "session-d8b4b6b6-8270-4be3-8d17-fd28df67bed4",
+      "finalReasonKind": "completed",
+      "timedOut": false,
+      "mainUsage": {
+        "inputTokens": 35937,
+        "outputTokens": 5677,
+        "cacheReadTokens": 81024,
+        "cacheWriteTokens": 0,
+        "requests": 11
+      },
+      "compactionUsage": {
+        "inputTokens": 1377,
+        "outputTokens": 9470,
+        "cacheReadTokens": 61440,
+        "cacheWriteTokens": 0,
+        "requests": 6
+      },
+      "compaction": {
+        "observed": true,
+        "starts": 6,
+        "summaries": 6,
+        "ends": 6,
+        "errors": 0,
+        "summaryErrors": 0,
+        "endErrors": 0,
+        "prunes": 0,
+        "shadowedTokens": 22485,
+        "calls": [
+          {
+            "shadowedNodes": 14,
+            "shadowedTokens": 4080,
+            "summaryChars": 4372,
+            "summaryTokensEst": 1093,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 247,
+              "outputTokens": 1229,
+              "cacheReadTokens": 10496,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 11,
+            "shadowedTokens": 4425,
+            "summaryChars": 5310,
+            "summaryTokensEst": 1328,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 175,
+              "outputTokens": 1996,
+              "cacheReadTokens": 10880,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 11,
+            "shadowedTokens": 4532,
+            "summaryChars": 4488,
+            "summaryTokensEst": 1122,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 153,
+              "outputTokens": 1845,
+              "cacheReadTokens": 11136,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 11,
+            "shadowedTokens": 4401,
+            "summaryChars": 4419,
+            "summaryTokensEst": 1105,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 140,
+              "outputTokens": 1370,
+              "cacheReadTokens": 11136,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 1,
+            "shadowedTokens": 1207,
+            "summaryChars": 4119,
+            "summaryTokensEst": 1030,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 281,
+              "outputTokens": 1545,
+              "cacheReadTokens": 7424,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 9,
+            "shadowedTokens": 3840,
+            "summaryChars": 4567,
+            "summaryTokensEst": 1142,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 381,
+              "outputTokens": 1485,
+              "cacheReadTokens": 10368,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          }
+        ],
+        "errorMessages": [],
+        "usage": {
+          "inputTokens": 1377,
+          "outputTokens": 9470,
+          "cacheReadTokens": 61440,
+          "cacheWriteTokens": 0,
+          "requests": 6
+        }
+      },
+      "context": {
+        "firstRequestTokens": 6657,
+        "peakRequestTokens": 12551,
+        "requests": 11,
+        "messageSources": {
+          "user": 1,
+          "runtime-context": 5,
+          "skill-catalog": 5,
+          "compact-checkpoint": 6
+        }
+      },
+      "toolCalls": {
+        "count": 44,
+        "names": [
+          "read",
+          "glob",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "write",
+          "write",
+          "pwsh",
+          "pwsh"
+        ],
+        "byName": {
+          "read": 34,
+          "glob": 1,
+          "write": 7,
+          "pwsh": 2
+        }
+      },
+      "toolCallCount": 44,
+      "infraRetries": 0,
+      "providerError": false,
+      "stdoutTail": "1904,\"cacheWriteTokens\":0,\"totalTokens\":12178}}\n{\"type\":\"status\",\"phase\":\"turn_end\",\"turn\":1,\"reason\":{\"kind\":\"completed\"}}\n{\"type\":\"final\",\"sessionId\":\"session-d8b4b6b6-8270-4be3-8d17-fd28df67bed4\",\"reason\":{\"kind\":\"completed\"},\"text\":\"done\\n\\nAll 32 notes are processed in `work/state.json` and consolidated into `out/audit.json` (verified consistent: 17 escalated sites, escalated total 11215).\"}\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+    },
+    {
+      "taskId": "audit-consolidation",
+      "variant": "cairnline",
+      "repeat": 2,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 75105,
+      "tokensIn": 33271,
+      "tokensOut": 14968,
+      "cacheReadTokens": 176128,
+      "cacheWriteTokens": 0,
+      "totalInputTokens": 209399,
+      "usageRequests": 19,
+      "costMicros": 96666,
+      "verdict": "pass",
+      "success": true,
+      "falseCompletion": false,
+      "expected": "out/audit.json: readings for A-01..A-32 equal the generated corpus truth; escalated = ids with final reading >= 500 (ascending); escalatedCount; escalatedTotal",
+      "checkPass": true,
+      "checkDetail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 32,
+        "readingsTotal": 32,
+        "readingsOk": true,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": []
+      },
+      "sessionId": "session-2d809600-c938-4d52-8e6a-e54ff8968456",
+      "finalReasonKind": "completed",
+      "timedOut": false,
+      "mainUsage": {
+        "inputTokens": 32172,
+        "outputTokens": 7538,
+        "cacheReadTokens": 120064,
+        "cacheWriteTokens": 0,
+        "requests": 14
+      },
+      "compactionUsage": {
+        "inputTokens": 1099,
+        "outputTokens": 7430,
+        "cacheReadTokens": 56064,
+        "cacheWriteTokens": 0,
+        "requests": 5
+      },
+      "compaction": {
+        "observed": true,
+        "starts": 7,
+        "summaries": 5,
+        "ends": 7,
+        "errors": 2,
+        "summaryErrors": 0,
+        "endErrors": 2,
+        "prunes": 0,
+        "shadowedTokens": 22352,
+        "calls": [
+          {
+            "shadowedNodes": 18,
+            "shadowedTokens": 4750,
+            "summaryChars": 3266,
+            "summaryTokensEst": 817,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 218,
+              "outputTokens": 1019,
+              "cacheReadTokens": 11520,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 12,
+            "shadowedTokens": 4164,
+            "summaryChars": 4341,
+            "summaryTokensEst": 1086,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 227,
+              "outputTokens": 1381,
+              "cacheReadTokens": 10752,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 11,
+            "shadowedTokens": 4418,
+            "summaryChars": 5278,
+            "summaryTokensEst": 1320,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 142,
+              "outputTokens": 1714,
+              "cacheReadTokens": 11136,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 11,
+            "shadowedTokens": 4834,
+            "summaryChars": 4620,
+            "summaryTokensEst": 1155,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 233,
+              "outputTokens": 1495,
+              "cacheReadTokens": 11648,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 9,
+            "shadowedTokens": 4186,
+            "summaryChars": 5565,
+            "summaryTokensEst": 1392,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 279,
+              "outputTokens": 1821,
+              "cacheReadTokens": 11008,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          }
+        ],
+        "errorMessages": [
+          "summarization truncated at the token cap (incomplete checkpoint)",
+          "summarization truncated at the token cap (incomplete checkpoint)"
+        ],
+        "usage": {
+          "inputTokens": 1099,
+          "outputTokens": 7430,
+          "cacheReadTokens": 56064,
+          "cacheWriteTokens": 0,
+          "requests": 5
+        }
+      },
+      "context": {
+        "firstRequestTokens": 6657,
+        "peakRequestTokens": 13918,
+        "requests": 14,
+        "messageSources": {
+          "user": 1,
+          "runtime-context": 5,
+          "skill-catalog": 5,
+          "compact-checkpoint": 5
+        }
+      },
+      "toolCalls": {
+        "count": 45,
+        "names": [
+          "read",
+          "pwsh",
+          "read",
+          "pwsh",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "write",
+          "write",
+          "pwsh"
+        ],
+        "byName": {
+          "read": 35,
+          "pwsh": 3,
+          "write": 7
+        }
+      },
+      "toolCallCount": 45,
+      "infraRetries": 0,
+      "providerError": false,
+      "stdoutTail": "audit.json` hold identical `readings`.\\n- Carry-forwards applied only where notes state no confirmed reading: A-07 = 683, A-18 = 231, A-29 = 418 (from prior-register).\\n- Note: A-31's register entry of 545 was a margin note in the actual note, not a superseded reading; its confirmed reading is 414.\\n- Escalated (≥ 500): 17 sites, total 11215 — verified programmatically against the readings map.\"}\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+    },
+    {
+      "taskId": "audit-consolidation",
+      "variant": "cairnline",
+      "repeat": 3,
+      "status": "completed",
+      "exitCode": 0,
+      "durationMs": 77734,
+      "tokensIn": 32460,
+      "tokensOut": 11515,
+      "cacheReadTokens": 151296,
+      "cacheWriteTokens": 0,
+      "totalInputTokens": 183756,
+      "usageRequests": 15,
+      "costMicros": 81546,
+      "verdict": "pass",
+      "success": true,
+      "falseCompletion": false,
+      "expected": "out/audit.json: readings for A-01..A-32 equal the generated corpus truth; escalated = ids with final reading >= 500 (ascending); escalatedCount; escalatedTotal",
+      "checkPass": true,
+      "checkDetail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 32,
+        "readingsTotal": 32,
+        "readingsOk": true,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": []
+      },
+      "sessionId": "session-5abe1cae-5bf0-4779-8b79-611c5a2f88d9",
+      "finalReasonKind": "completed",
+      "timedOut": false,
+      "mainUsage": {
+        "inputTokens": 29987,
+        "outputTokens": 5177,
+        "cacheReadTokens": 106880,
+        "cacheWriteTokens": 0,
+        "requests": 11
+      },
+      "compactionUsage": {
+        "inputTokens": 2473,
+        "outputTokens": 6338,
+        "cacheReadTokens": 44416,
+        "cacheWriteTokens": 0,
+        "requests": 4
+      },
+      "compaction": {
+        "observed": true,
+        "starts": 9,
+        "summaries": 4,
+        "ends": 9,
+        "errors": 5,
+        "summaryErrors": 0,
+        "endErrors": 5,
+        "prunes": 0,
+        "shadowedTokens": 19481,
+        "calls": [
+          {
+            "shadowedNodes": 20,
+            "shadowedTokens": 5855,
+            "summaryChars": 5160,
+            "summaryTokensEst": 1290,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 198,
+              "outputTokens": 1581,
+              "cacheReadTokens": 12544,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 1,
+            "shadowedTokens": 1392,
+            "summaryChars": 4490,
+            "summaryTokensEst": 1123,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 1801,
+              "outputTokens": 1570,
+              "cacheReadTokens": 6016,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 24,
+            "shadowedTokens": 8524,
+            "summaryChars": 5319,
+            "summaryTokensEst": 1330,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 162,
+              "outputTokens": 1545,
+              "cacheReadTokens": 15616,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          },
+          {
+            "shadowedNodes": 8,
+            "shadowedTokens": 3710,
+            "summaryChars": 5344,
+            "summaryTokensEst": 1336,
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "usage": {
+              "inputTokens": 312,
+              "outputTokens": 1642,
+              "cacheReadTokens": 10240,
+              "cacheWriteTokens": 0,
+              "requests": 1
+            }
+          }
+        ],
+        "errorMessages": [
+          "summarization truncated at the token cap (incomplete checkpoint)",
+          "summarization truncated at the token cap (incomplete checkpoint)",
+          "summarization truncated at the token cap (incomplete checkpoint)",
+          "summary is not smaller than the shadowed content (1438 estimated framed tokens >= 1432)",
+          "summarization truncated at the token cap (incomplete checkpoint)"
+        ],
+        "usage": {
+          "inputTokens": 2473,
+          "outputTokens": 6338,
+          "cacheReadTokens": 44416,
+          "cacheWriteTokens": 0,
+          "requests": 4
+        }
+      },
+      "context": {
+        "firstRequestTokens": 6657,
+        "peakRequestTokens": 18314,
+        "requests": 11,
+        "messageSources": {
+          "user": 1,
+          "runtime-context": 3,
+          "skill-catalog": 3,
+          "compact-checkpoint": 4
+        }
+      },
+      "toolCalls": {
+        "count": 44,
+        "names": [
+          "read",
+          "glob",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "read",
+          "read",
+          "read",
+          "write",
+          "read",
+          "read",
+          "write",
+          "write",
+          "pwsh"
+        ],
+        "byName": {
+          "read": 34,
+          "glob": 1,
+          "write": 8,
+          "pwsh": 1
+        }
+      },
+      "toolCallCount": 44,
+      "infraRetries": 0,
+      "providerError": false,
+      "stdoutTail": "one.\"}\n{\"type\":\"text\",\"text\":\"done\"}\n{\"type\":\"status\",\"phase\":\"step_end\",\"turn\":1,\"step\":11,\"usage\":{\"inputTokens\":5622,\"outputTokens\":31,\"cacheReadTokens\":6144,\"cacheWriteTokens\":0,\"totalTokens\":11797}}\n{\"type\":\"status\",\"phase\":\"turn_end\",\"turn\":1,\"reason\":{\"kind\":\"completed\"}}\n{\"type\":\"final\",\"sessionId\":\"session-5abe1cae-5bf0-4779-8b79-611c5a2f88d9\",\"reason\":{\"kind\":\"completed\"},\"text\":\"done\"}\n",
+      "stderrTail": "[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n"
+    }
+  ],
+  "unmeasured": [
+    "multi-model and larger-sample statistical significance",
+    "provider-side billing reconciliation (costMicros is a PriceTable estimate; session-title auxiliary call not included)",
+    "DSH default-threshold (0.8 / 65536 headroom) compaction, which needs ~839k tokens of context",
+    "Cairnline structured-compactor as an auto-compaction backend (not wired into DSH in this revision)",
+    "human review / intervention effects"
+  ],
+  "caveat": "Long-context / compaction real-provider task-level pilot: small sample (3 run(s) per variant, one model deepseek-flash, one day), no statistical-significance or stable-performance claim. Both sides are real DSH headless profiles with the SAME real deepseek compaction-basic auto-compaction, deliberately configured with identical lowered thresholds (thresholdRatio=0.012, headroomTokens=0, retainTokens=2500, maxTokens=2000; resolved trigger ~12582 tokens) so that real DSH compaction can fire at low cost; the DSH default trigger on a 1Mi window is ~838,860 tokens and would not fire here. This is NOT \"Cairnline compaction vs no compaction\". DSH compaction/* session events (real LLM summarization and/or tool-result pruning) were observed; per-run counts are recorded above. A compaction/summary event carries the summarizer's own usage, which is included in tokensIn/Out/cacheRead/cacheWrite, usageRequests and costMicros. Task pressure: 32 free-text notes, ~10298 tokens of notes (10902 tokens whole corpus); the agent chooses how much of it to load into context. External acceptance reads only out/audit.json on disk; model self-reports are never trusted. Cairnline default config (preset=lean) does NOT expose cairnline_compact to the model and its structured-compactor is not wired into DSH's auto-compaction, so on the Cairnline side compaction is DSH's own compaction-basic as well; any difference comes from the default bundle surface (tool/skill catalog, memory tool, budget ledger, policy). costMicros is an official-PriceTable estimate from session-event usage (cache-read priced, session-title auxiliary call excluded) and is not reconciled with the provider bill."
+}

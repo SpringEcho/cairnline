@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T11:42:40.988Z",
+  "updatedAt": "2026-12-25T15:07:32.031Z",
   "runs": [
     {
       "at": "2026-12-21T11:42:00.963Z",
@@ -51,6 +51,165 @@
         ],
         "others": [
           "long-context/compaction",
+          "memory-embedding"
+        ]
+      },
+      "regressions": [],
+      "errors": []
+    },
+    {
+      "at": "2026-12-25T13:41:33.284Z",
+      "status": "PASS",
+      "pass": true,
+      "baselineCommit": "64b091500c2c6d6a29f1993644da9ccc21b1dcda",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory"
+        ],
+        "noGaps": [
+          "code-repair",
+          "parallel-conflict",
+          "restart-resume"
+        ],
+        "cairnlineOnly": [
+          "security-policy"
+        ],
+        "others": [
+          "long-context/compaction",
+          "memory-embedding"
+        ]
+      },
+      "regressions": [],
+      "errors": []
+    },
+    {
+      "at": "2026-12-25T14:18:51.407Z",
+      "status": "PASS",
+      "pass": true,
+      "baselineCommit": "64b091500c2c6d6a29f1993644da9ccc21b1dcda",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory",
+          "security-policy"
+        ],
+        "noGaps": [
+          "code-repair",
+          "parallel-conflict",
+          "restart-resume",
+          "long-context/compaction"
+        ],
+        "regressions": [],
+        "cairnlineOnly": [],
+        "others": [
+          "memory-embedding"
+        ]
+      },
+      "regressions": [],
+      "errors": []
+    },
+    {
+      "at": "2026-12-25T14:45:58.651Z",
+      "status": "PASS",
+      "pass": true,
+      "baselineCommit": "64b091500c2c6d6a29f1993644da9ccc21b1dcda",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory"
+        ],
+        "noGaps": [
+          "code-repair"
+        ],
+        "regressions": [],
+        "cairnlineOnly": [
+          "parallel-conflict",
+          "restart-resume",
+          "security-policy"
+        ],
+        "others": [
+          "long-context/compaction",
+          "memory-embedding"
+        ]
+      },
+      "regressions": [],
+      "errors": []
+    },
+    {
+      "at": "2026-12-25T15:07:22.723Z",
+      "status": "FAIL",
+      "pass": false,
+      "baselineCommit": "64b091500c2c6d6a29f1993644da9ccc21b1dcda",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory",
+          "security-policy"
+        ],
+        "noGaps": [
+          "code-repair",
+          "parallel-conflict",
+          "restart-resume",
+          "long-context/compaction"
+        ],
+        "regressions": [],
+        "cairnlineOnly": [],
+        "others": [
+          "memory-embedding"
+        ]
+      },
+      "regressions": [
+        "security-policy:costRatio",
+        "security-policy:tokensOutRatio",
+        "security-policy:meanDurationMs"
+      ],
+      "errors": []
+    },
+    {
+      "at": "2026-12-25T15:07:23.426Z",
+      "status": "FAIL",
+      "pass": false,
+      "baselineCommit": "64b091500c2c6d6a29f1993644da9ccc21b1dcda",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory",
+          "security-policy"
+        ],
+        "noGaps": [
+          "code-repair",
+          "parallel-conflict",
+          "restart-resume",
+          "long-context/compaction"
+        ],
+        "regressions": [],
+        "cairnlineOnly": [],
+        "others": [
+          "memory-embedding"
+        ]
+      },
+      "regressions": [],
+      "errors": [
+        "parallel-conflict: insufficient current runs (3 < 5)",
+        "restart-resume: insufficient current runs (3 < 5)",
+        "long-context/compaction: insufficient current runs (3 < 5)"
+      ]
+    },
+    {
+      "at": "2026-12-25T15:07:32.031Z",
+      "status": "PASS",
+      "pass": true,
+      "baselineCommit": "64b091500c2c6d6a29f1993644da9ccc21b1dcda",
+      "currentVerdict": {
+        "gaps": [
+          "cross-session-memory",
+          "security-policy"
+        ],
+        "noGaps": [
+          "code-repair",
+          "parallel-conflict",
+          "restart-resume",
+          "long-context/compaction"
+        ],
+        "regressions": [],
+        "cairnlineOnly": [],
+        "others": [
           "memory-embedding"
         ]
       },

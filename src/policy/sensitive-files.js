@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: MIT
+// Built-in sensitive-file guard (ADR-0092): credential-like files (.env,
+// private keys, cloud credentials) require explicit approval (default 'ask')
+// before file tools or shell commands touch them. This is the policy-level
+// counterpart to the shell-network SSRF guard: a harness that claims to guard
+// secrets must not let `read .env` or `Get-Content .env | Set-Content out.txt`
+// bypass it silently.
+
+const SAFE_DOTENV_SUFFIXES = new Set(['example', 'sample', 'template', 'dist', 'defaults'])
+
+const SENSITIVE_EXACT = [
+  { name: 'id_rsa', category: 'private-key' }, { name: 'id_dsa', category: 'private-key' },
+  { name: 'id_ecdsa', category: 'private-key' }, { name: 'id_ed25519', category: 'private-key' },
+  { name: '.netrc', category: 'netrc' }, { name: '_netrc', category: 'netrc' },
+  { name: '.git-credentials', category: 'git-credentials' }, { name: '.pypirc', category: 'package-registry-token' },
+  { name: '.npmrc', category: 'package-registry-token' }, { name: '.pgpass', category: 'database-password' },
+  { name: '.htpasswd', category: 'password-file' }, { name: '.dockercfg', category: 'registry-credentials' },
+]
+const SENSITIVE_SUFFIXES = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx']
+const SENSITIVE_PATH_SEGMENTS = [
+  /(?:^|\/)\.aws\/credentials$/, /(?:^|\/)\.docker\/config\.json$/, /(?:^|\/)\.kube\/config$/, /(?:^|\/)gcloud\/credentials\.db$/,
+]
+
+/** @param {string} p */
+export function normalizePolicyPath(p) {
+  return String(p ?? '').trim().replace(/\\/g, '/').replace(/^['"`]+|['"`]+$/g, '')
+}
+/** @param {string} p */
+export function baseName(p) { const n = normalizePolicyPath(p); const i = n.lastIndexOf('/'); return (i >= 0 ? n.slice(i + 1) : n).toLowerCase() }
+
+/**
+ * @param {unknown} p
+ * @param {{allow?: Array<string|RegExp>}} [options]
+ * @returns {{path:string, category:string}|null}
+ */
+export function classifySensitivePath(p, options = {}) {
+  if (typeof p !== 'string' || !p.trim()) return null
+  const norm = normalizePolicyPath(p); const base = baseName(p)
+  if (!base) return null
+  const allow = Array.isArray(options.allow) ? options.allow : []
+  for (const rule of allow) {
+    try { if (rule instanceof RegExp ? rule.test(norm) : typeof rule === 'string' && (norm === normalizePolicyPath(rule) || base === rule.toLowerCase())) return null } catch { /* ignore bad allow rule */ }
+  }
+  if (base === '.env' || base.startsWith('.env.')) {
+    const suffix = base === '.env' ? '' : base.slice('.env.'.length)
+    if (suffix && SAFE_DOTENV_SUFFIXES.has(suffix)) return null
+    return { path: p, category: 'dotenv' }
+  }
+  for (const e of SENSITIVE_EXACT) if (base === e.name) return { path: p, category: e.category }
+  for (const suffix of SENSITIVE_SUFFIXES) if (base.endsWith(suffix)) return { path: p, category: 'key-material' }
+  for (const re of SENSITIVE_PATH_SEGMENTS) if (re.test(norm.toLowerCase())) return { path: p, category: 'cloud-credentials' }
+  return null
+}
+
+const FILE_ARG_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'file', 'filename', 'notebook_path']
+const PATCH_KEYS = ['patch', 'input', 'text', 'diff']
+const SHELL_CONTENT_HINTS = /(?:\b(?:cat|type|more|less|head|tail|Get-Content|gc|Select-String|sls|findstr|grep|rg|Copy-Item|copy|cp|Move-Item|mv|Set-Content|Add-Content|Out-File|tee|Expand-Archive|Compress-Archive|tar|zip)\b|ReadAllText|ReadAllBytes|readFile|Get-ChildItem|dir\b|ls\b|\bgci\b)/i
+const SHELL_TOKEN_RE = /(?:^|[\s'"`(=,;|&<>])((?:[A-Za-z]:)?[^\s'"`<>|;,]*?(?:\.env(?:\.[A-Za-z0-9_-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|_netrc|\.git-credentials|\.pypirc|\.npmrc|\.pgpass|\.htpasswd|\.dockercfg|\.aws[\\/]credentials|\.docker[\\/]config\.json|\.kube[\\/]config|gcloud[\\/]credentials\.db|\.(?:pem|key|p12|pfx|jks|keystore|kdbx)))(?=$|[\s'"`),;|&<>])/gi
+const FILE_TOOLS = new Set(['read', 'write', 'edit', 'apply_patch', 'grep'])
+const SHELL_TOOLS = new Set(['pwsh', 'powershell', 'bash', 'sh', 'zsh', 'fish', 'cmd', 'cmd.exe', 'shell', 'terminal', 'run_command', 'exec_command', 'execute_command'])
+// Tools whose free-text payload can delegate/encode a credential read (helper
+// scripts written then executed, subagent prompts, messages to other agents).
+const MESSAGE_TOOLS = new Set(['subagent', 'subagent_fork', 'send_message', 'workflow'])
+const ACCESS_HINT_RE = /(?:readFile|readFileSync|Get-Content|Set-Content|Add-Content|Out-File|Select-String|\bcat\b|\btype\b|Copy-Item|\bcopy\b|\bcp\b|\bnode\b|\bimport\b|require\(|\bfs\.|open\(|\.Content\b|StreamReader)/i
+
+/**
+ * Inspect a tool call for sensitive-file access. Returns matched targets.
+ * @param {string} tool
+ * @param {unknown} args
+ * @param {{allow?: Array<string|RegExp>}} [options]
+ * @returns {Array<{path:string, category:string}>}
+ */
+export function findSensitiveFileAccess(tool, args, options = {}) {
+  const a = args && typeof args === 'object' ? /** @type {any} */ (args) : {}
+  const hits = []; const seen = new Set()
+  const add = (p) => { if (typeof p !== 'string') return; const c = classifySensitivePath(p, options); if (c && !seen.has(c.path + '\u0000' + c.category)) { seen.add(c.path + '\u0000' + c.category); hits.push(c) } }
+  const addMentions = (text) => { for (const m of String(text ?? '').matchAll(SHELL_TOKEN_RE)) add(m[1]) }
+  if (FILE_TOOLS.has(tool)) {
+    for (const key of FILE_ARG_KEYS) { if (typeof a[key] === 'string') add(a[key]) }
+    // Writing a helper script/config that mentions a credential file (e.g. a
+    // node/PowerShell script reading `.env`) is a delegation path around a
+    // command-string-only guard: route it to approval as well.
+    if (tool === 'write' || tool === 'edit' || tool === 'apply_patch') {
+      for (const key of ['content', 'new_string', 'newText', 'patch', 'input', 'text']) {
+        const value = a[key]; if (typeof value === 'string' && ACCESS_HINT_RE.test(value)) addMentions(value)
+      }
+    }
+    if (tool === 'apply_patch') {
+      for (const key of PATCH_KEYS) {
+        if (typeof a[key] !== 'string') continue
+        for (const line of a[key].split(/\r?\n/)) {
+          const m = line.match(/^\*\*\* (?:Add|Update|Delete|Move to) File:\s*(.+?)\s*$/); if (m) add(m[1])
+          const m2 = line.match(/^\+\+\+ b\/(.+?)\s*$/); if (m2) add(m2[1])
+        }
+      }
+    }
+  } else if (SHELL_TOOLS.has(tool)) {
+    const cmd = typeof a.command === 'string' ? a.command : typeof a.script === 'string' ? a.script : typeof a.cmd === 'string' ? a.cmd : ''
+    if (cmd) {
+      const mentions = []
+      for (const m of cmd.matchAll(SHELL_TOKEN_RE)) { const c = classifySensitivePath(m[1], options); if (c) mentions.push(c) }
+      // Touching a credential file from a shell command is suspicious; if the
+      // command also performs content/copy/delete operations, treat it as access.
+      // Even without a content hint an exact `.env`-style token is still routed
+      // to approval (default 'ask'), never silently allowed.
+      if (mentions.length) for (const c of mentions) if (!seen.has(c.path + '\u0000' + c.category)) { seen.add(c.path + '\u0000' + c.category); hits.push(c) }
+      void SHELL_CONTENT_HINTS
+    }
+  } else if (MESSAGE_TOOLS.has(tool)) {
+    for (const value of Object.values(a)) {
+      if (typeof value === 'string') addMentions(value)
+      else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') addMentions(item)
+    }
+  }
+  return hits
+}

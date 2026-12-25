@@ -91,3 +91,13 @@
 3. 会改变公共接口、默认策略或安全边界的提案先开 RFC issue，再以 ADR 记录结论。
 4. 被取代的 ADR 不删除，只改状态并链接到新 ADR。
 | [0081](0081-benchmark-stage3-gate-baseline.md) | 阶段 3：冻结基准基线、回归门禁与 Nightly 真实 provider 评测 | Accepted |
+| [0082](0082-stage3-real-provider-ab-cost-thresholds.md) | 阶段 3 — 真实 provider 任务级 A/B（并行冲突 / 重启续跑）与成本、输出 token 门禁 | Accepted |
+| [0083](0083-default-surface-overhead-reduction.md) | 默认工具面减负（新增 `lean` 默认档） | Accepted |
+| [0084](0084-fencing-enforcement-instance-lock.md) | Fencing 强制校验与裸打开 runtime 的实例锁覆盖 | Accepted |
+| [0085](0085-review-ui-proposal-materialization.md) | 审核 UI（proposals / memory pending_review）与 accepted 提案落地自动化（人工触发、永不自动 apply） | Accepted |
+| [0086](0086-security-policy-real-ab.md) | security-policy 真实 provider 任务级 A/B（M4 stage-4） | Accepted |
+| [0087](0087-long-context-real-ab.md) | 阶段 4 — long-context / compaction 真实 provider 任务级 A/B（pilot） | Accepted |
+| [0088](0088-proposal-pr-changeset.md) | accepted 提案 → PR 级变更集（隔离暂存仓库 + 分支/提交 + 补丁 + PR 正文，永不自动 push/apply） | Accepted |
+| [0089](0089-persistent-vector-index.md) | SQLite 持久向量索引（BLOB + 暴力余弦，sqlite-vec 等价本地方案） | Accepted |
+| [0091](0091-shell-network-ssrf-guard.md) | 把 shell 网络出口纳入 SSRF 守卫（`builtin:ssrf-shell`） | Accepted |
+| [0092](0092-sensitive-file-guard.md) | 内置敏感文件守卫（`builtin:sensitive-file`，默认需审批） | Accepted |

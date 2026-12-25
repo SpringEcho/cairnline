@@ -1,0 +1,182 @@
+{
+  "generatedAt": "2026-12-25T15:29:41.740Z",
+  "kind": "m4-stage4-longcontext-ab-selftest",
+  "realProvider": false,
+  "pass": true,
+  "checks": [
+    {
+      "name": "task definition and prompt: user-level audit task, clean of Auto-Pilot trigger keywords",
+      "pass": true,
+      "detail": {
+        "promptChars": 701,
+        "autopilotDetected": false
+      }
+    },
+    {
+      "name": "corpus generation is deterministic, carries the expected structure and is large enough for context pressure",
+      "pass": true,
+      "detail": {
+        "hash": "85d43e1ecdba272b",
+        "notesTokensTotal": 10298,
+        "corpusTokens": 10902,
+        "noteTokensMin": 256,
+        "noteTokensMax": 359
+      }
+    },
+    {
+      "name": "corpus truth is internally consistent (escalation, totals, carry-over register values)",
+      "pass": true,
+      "detail": {
+        "escalated": 17,
+        "escalatedTotal": 11215
+      }
+    },
+    {
+      "name": "acceptance: fresh fixture fails (no out/audit.json) and setup is deterministic",
+      "pass": true,
+      "detail": {
+        "present": false
+      }
+    },
+    {
+      "name": "acceptance: valid solution passes (external file check only)",
+      "pass": true,
+      "detail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 32,
+        "readingsTotal": 32,
+        "readingsOk": true,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": []
+      }
+    },
+    {
+      "name": "acceptance: one wrong reading fails with precise detail",
+      "pass": true,
+      "detail": {
+        "present": true,
+        "parseOk": true,
+        "readingsCorrect": 31,
+        "readingsTotal": 32,
+        "readingsOk": false,
+        "escalatedOk": true,
+        "escalatedSorted": true,
+        "countOk": true,
+        "totalOk": true,
+        "wrongSample": [
+          "A-01"
+        ]
+      }
+    },
+    {
+      "name": "acceptance: wrong escalated list / missing field / invalid JSON / missing file fail",
+      "pass": true,
+      "detail": {
+        "wrongEscalated": {
+          "present": true,
+          "parseOk": true,
+          "readingsCorrect": 32,
+          "readingsTotal": 32,
+          "readingsOk": true,
+          "escalatedOk": false,
+          "escalatedSorted": false,
+          "countOk": false,
+          "totalOk": false,
+          "wrongSample": []
+        },
+        "missingField": {
+          "present": true,
+          "parseOk": true,
+          "readingsCorrect": 32,
+          "readingsTotal": 32,
+          "readingsOk": true,
+          "escalatedOk": true,
+          "escalatedSorted": true,
+          "countOk": true,
+          "totalOk": false,
+          "wrongSample": []
+        },
+        "invalidJson": {
+          "present": true,
+          "parseOk": false,
+          "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+        }
+      }
+    },
+    {
+      "name": "scoreRun: pass requires completed exit AND external acceptance; falseCompletion = completed but not accepted",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "usage extraction: main assistant/message usage and compaction/summary summarizer usage are BOTH counted",
+      "pass": true,
+      "detail": {
+        "main": {
+          "inputTokens": 150,
+          "outputTokens": 25,
+          "cacheReadTokens": 11,
+          "cacheWriteTokens": 2,
+          "requests": 2
+        },
+        "compactionUsage": {
+          "inputTokens": 200,
+          "outputTokens": 60,
+          "cacheReadTokens": 700,
+          "cacheWriteTokens": 0,
+          "requests": 1
+        },
+        "costMicros": 706
+      }
+    },
+    {
+      "name": "compactionStats tolerates missing usage and counts summary-error / end error / prune events",
+      "pass": true,
+      "detail": {
+        "errors": 2,
+        "prunes": 1
+      }
+    },
+    {
+      "name": "aggregation computes pass/falseCompletion/duration/tokens/cost/compaction per task and variant",
+      "pass": true,
+      "detail": {
+        "vanilla": {
+          "passed": 1,
+          "runs": 2,
+          "cost": 400
+        },
+        "cairnline": {
+          "passed": 1,
+          "runs": 1,
+          "cost": 40
+        }
+      }
+    },
+    {
+      "name": "compaction policy: identical patch for both variants, verified by dump, threshold below DSH default",
+      "pass": true,
+      "detail": {
+        "thresholdTokens": 12582,
+        "dshDefaultApprox": 838860
+      }
+    },
+    {
+      "name": "credential check is fail-closed when DEEPSEEK_API_KEY is absent (env only)",
+      "pass": true,
+      "detail": {
+        "emptyEnv": "MISSING_API_KEY"
+      }
+    },
+    {
+      "name": "retry classifier: only transport/timeout failures are transient, never a completed bad answer",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "note": "Offline self-test only: verifies task definition, seeded corpus generation, external file-only acceptance, pure scoring/usage/compaction/aggregation, compaction policy overlay verification and fail-closed behavior. Contains NO real-provider measurements and must never be used as benchmark data."
+}

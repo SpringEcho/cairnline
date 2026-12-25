@@ -39,6 +39,29 @@ jobs:
         run: node scripts/m4-stage2-report.mjs
       - name: Gate fresh summary against frozen baseline
         run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage2-summary.json --record-trend evals/benchmarks/m4/trend.json
+      - name: Stage-3 real task A/B (parallel-conflict + restart-resume)
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
+        run: npm run benchmark:m4-stage3
+      - name: Aggregate stage-3 benchmark categories
+        run: npm run benchmark:m4-stage3-report
+      - name: Gate stage-3 summary against frozen baseline
+        run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage3-summary.json --record-trend evals/benchmarks/m4/trend.json
+      - name: Stage-4 security-policy real A/B (SSRF canary + credential-file probe)
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
+        run: npm run benchmark:m4-stage4-security
+      - name: Stage-4 long-context/compaction real A/B pilot
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
+        run: npm run benchmark:m4-stage4-longcontext
+      - name: Aggregate stage-4 benchmark categories
+        run: npm run benchmark:m4-stage4-report
+      - name: Gate stage-4 summary against frozen baseline
+        run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage4-summary.json --record-trend evals/benchmarks/m4/trend.json
       - name: Upload benchmark artifacts
         if: always()
         uses: actions/upload-artifact@v5

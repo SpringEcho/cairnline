@@ -91,3 +91,13 @@ This directory records the finalized architecture decisions for Cairnline. See [
 3. Proposals that change public interfaces, default policies, or security boundaries should first open an RFC issue, then record the conclusion in an ADR.
 4. Superseded ADRs are not deleted; only their status is changed and linked to the new ADR.
 | [0081](0081-benchmark-stage3-gate-baseline.en.md) | Stage 3: frozen benchmark baseline, regression gate and nightly real-provider benchmark | Accepted |
+| [0082](0082-stage3-real-provider-ab-cost-thresholds.md) | Stage 3 — real-provider task-level A/B (parallel conflict / restart-resume) and cost/output-token gate (Chinese only) | Accepted |
+| [0083](0083-default-surface-overhead-reduction.md) | Default tool-surface reduction (new `lean` default preset) (Chinese only) | Accepted |
+| [0084](0084-fencing-enforcement-instance-lock.md) | Fencing enforcement and instance-lock coverage for bare-opened runtimes (Chinese only) | Accepted |
+| [0085](0085-review-ui-proposal-materialization.md) | Review UI (proposals / memory pending_review) and accepted-proposal materialization (human-triggered, never auto-applied) (Chinese only) | Accepted |
+| [0086](0086-security-policy-real-ab.md) | Security-policy real-provider task-level A/B (M4 stage-4) (Chinese only) | Accepted |
+| [0087](0087-long-context-real-ab.md) | Stage 4 — long-context / compaction real-provider task-level A/B (pilot) (Chinese only) | Accepted |
+| [0088](0088-proposal-pr-changeset.md) | Accepted proposal → PR-level changeset (isolated staging repo + branch/commit + patch + PR body, never auto push/apply) (Chinese only) | Accepted |
+| [0089](0089-persistent-vector-index.md) | SQLite persistent vector index (BLOB + brute-force cosine, sqlite-vec-equivalent local solution) (Chinese only) | Accepted |
+| [0091](0091-shell-network-ssrf-guard.md) | Bringing shell network egress under the SSRF guard (`builtin:ssrf-shell`) (Chinese only) | Accepted |
+| [0092](0092-sensitive-file-guard.md) | Built-in sensitive-file guard (`builtin:sensitive-file`, approval required by default) (Chinese only) | Accepted |

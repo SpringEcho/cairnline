@@ -4,8 +4,24 @@
 // machine, DAG readiness, lease/fencing, independent evaluation records,
 // bounded retries and crash recovery from the append-only JSONL log.
 // Worker execution, merge queues, effect ledger and containers are later slices.
+//
+// ADR-0084 hardening:
+// - Every worker/attempt-driven write validates the attempt epoch (the fencing
+//   token issued at claim time). Stale/missing/mismatched epochs throw
+//   FENCING_REJECTED before any state change or JSONL append.
+// - Every attempt-scoped event carries `epoch` (and `attemptId`/`taskId`), and
+//   the same fence is re-checked at append time, including direct appends made
+//   through the shared log by the EffectLedger.
+// - A runtime opened on a file/dataDir lazily acquires the single-writer
+//   instance lock on first write (lock anchored next to the JSONL log as
+//   `<logDir>/.locks/runtime.lock`). Read-only projections replay without a
+//   lock; `readOnly:true` gives a view that can never write; `lock:false` is
+//   the explicit opt-out. The lock is re-asserted before every append; a lost or
+//   taken-over lock throws INSTANCE_LOCK_LOST and nothing is written.
 
+import path from 'node:path'
 import { JsonlLog } from '../core/jsonl-log.js'
+import { acquireInstanceLock } from '../core/instance-lock.js'
 import { newId } from '../core/util.js'
 import { EffectLedger } from './effect-ledger.js'
 import { buildHandoff } from './handoff.js'
@@ -14,19 +30,54 @@ import { verifyGitCommit } from './workspace.js'
 const TERMINAL_MISSION = new Set(['completed', 'failed', 'cancelled'])
 const ACTIVE_ATTEMPT = new Set(['starting', 'active'])
 
+/** Canonical fencing rejection code for stale/missing/mismatched attempt epochs. */
+export const FENCING_REJECTED = 'FENCING_REJECTED'
+/** Code for writes attempted through a `readOnly:true` projection. */
+export const READ_ONLY_CODE = 'READ_ONLY'
+
+// Events that are driven by an attempt/worker and therefore must carry a valid
+// fencing epoch both when emitted by MissionRuntime and when appended directly
+// to the shared JSONL log (e.g. by EffectLedger or a buggy caller).
+const FENCED_EVENT_TYPES = new Set([
+  'attempt.started', 'attempt.heartbeat', 'attempt.session_bound', 'attempt.submitted',
+  'attempt.failed', 'attempt.orphaned', 'attempt.cancelled', 'task.verifying', 'evaluation.recorded',
+])
+
 function failure(code, message) {
   const error = new Error(message)
   error.code = code
   return error
 }
 
+function fencingError(message, details = {}) {
+  const error = new Error(message)
+  error.code = FENCING_REJECTED
+  for (const [key, value] of Object.entries(details)) if (value !== undefined) error[key] = value
+  return error
+}
+
 export class MissionRuntime {
   /**
-   * @param {{file?: string|null, log?: JsonlLog|null, budgetCoordinator?: any, leaseTtlMs?: number, clock?: () => number}} [options]
+   * @param {{file?: string|null, log?: JsonlLog|null, dataDir?: string|null, budgetCoordinator?: any, leaseTtlMs?: number, clock?: () => number,
+   *   readOnly?: boolean, lock?: boolean, lockDir?: string, lockName?: string, lockStaleMs?: number, samePidTakeover?: boolean}} [options]
    */
   constructor(options = {}) {
     this.clock = options.clock ?? Date.now
     this.log = options.log ?? (options.file ? new JsonlLog(options.file) : null)
+    this.readOnly = options.readOnly === true
+    // Single-writer lock (ADR-0084). Default: enabled, acquired lazily on the
+    // first write so read-only projections (dashboard, replay-only scripts) are
+    // never blocked. `lock:false` is the explicit unsafe opt-out.
+    this.lockEnabled = options.lock !== false && options.lock !== null
+    this._lockDirOption = options.lockDir ?? null
+    this._lockName = options.lockName ?? 'runtime'
+    this._lockStaleMs = Number.isFinite(options.lockStaleMs) ? options.lockStaleMs : 120_000
+    this._samePidTakeover = options.samePidTakeover !== false
+    this._dataDir = options.dataDir ?? null
+    /** @type {null | ReturnType<typeof acquireInstanceLock>} */
+    this._lock = null
+    this._lastHeartbeatAt = 0
+    this._closed = false
     this.budgetCoordinator = options.budgetCoordinator ?? null
     this.leaseTtlMs = options.leaseTtlMs ?? 120_000
     this.artifacts = options.artifacts ?? options.artifactStore ?? null
@@ -44,6 +95,12 @@ export class MissionRuntime {
     this.attempts = new Map()
     /** @type {Map<string, any>} */
     this.evaluations = new Map()
+    // The guard is installed on the log itself so every append through it
+    // (MissionRuntime events AND EffectLedger's effect.* events sharing the
+    // log) re-checks fencing and lock ownership before bytes hit the file.
+    if (this.log && typeof this.log.setWriteGuard === 'function') {
+      this.log.setWriteGuard((type, data) => this._beforeLogWrite(type, data))
+    }
     if (this.log) for (const event of this.log.events()) this._apply(event.type, event.data)
   }
 
@@ -51,9 +108,157 @@ export class MissionRuntime {
   _getTask(missionId, taskId) { return this.tasks.get(this._taskKey(missionId, taskId)) }
 
   _append(type, data) {
+    if (this.readOnly) throw failure(READ_ONLY_CODE, `runtime is read-only; cannot append ${type}`)
+    this._assertEventFence(type, data)
+    // log.append() runs the installed write guard (fence + lock assertion)
+    // before writing; a rejection leaves both the file and this._apply untouched.
     if (this.log) this.log.append(type, data)
+    else this._touchWriter() // in-memory runtime: still honour dataDir locking when given
     this._apply(type, data)
   }
+
+  // ---------------------------------------------------------- locking/fencing
+
+  /** Directory holding the runtime single-writer lock for this log/dataDir. */
+  _lockLocation() {
+    if (this._lockDirOption) return path.resolve(this._lockDirOption)
+    if (this.log?.filePath) return path.join(path.dirname(this.log.filePath), '.locks')
+    if (this._dataDir) return path.join(path.resolve(this._dataDir), '.locks')
+    return null
+  }
+
+  /**
+   * Assert/refresh the single-writer lock before a durable write.
+   * - first durable write lazily acquires the lock (so opening a runtime for
+   *   read-only replay never blocks another writer);
+   * - a handle superseded by same-pid takeover or whose lock directory vanished
+   *   throws INSTANCE_LOCK_LOST (never silently re-acquires a stolen lock);
+   * - a lock held by another pid throws INSTANCE_LOCKED with the owner info.
+   */
+  _touchWriter() {
+    if (this._closed) throw failure('RUNTIME_CLOSED', 'runtime has been closed; reopen a new MissionRuntime to write again')
+    if (this.readOnly) throw failure(READ_ONLY_CODE, 'runtime is read-only')
+    if (!this.lockEnabled) return
+    if (!this._lock) {
+      const lockDir = this._lockLocation()
+      if (!lockDir) return // purely in-memory runtime: nothing durable to guard
+      this._lock = acquireInstanceLock({
+        lockDir, name: this._lockName, staleMs: this._lockStaleMs, samePidTakeover: this._samePidTakeover,
+      })
+      this._lastHeartbeatAt = Date.now()
+      return
+    }
+    this._lock.assertHeld()
+    const now = Date.now()
+    const interval = Math.min(10_000, Math.max(500, Math.floor(this._lockStaleMs / 3)))
+    if (now - this._lastHeartbeatAt >= interval) {
+      if (!this._lock.heartbeat()) this._lock.assertHeld()
+      this._lastHeartbeatAt = now
+    }
+  }
+
+  /** Log write guard: fence first (cheap, no lock needed), then lock ownership. */
+  _beforeLogWrite(type, data) {
+    if (this.readOnly) throw failure(READ_ONLY_CODE, `runtime is read-only; cannot append ${type}`)
+    this._assertEventFence(type, data)
+    this._touchWriter()
+  }
+
+  /**
+   * Validate an attempt's fencing token: the epoch issued when the attempt was
+   * claimed. Rejects (FENCING_REJECTED) when:
+   * - the epoch is missing (unless epochOptional),
+   * - the supplied epoch differs from the attempt's own epoch (epoch-mismatch),
+   * - the task has since issued a newer epoch (stale-attempt).
+   * @param {any} attempt
+   * @param {any} task
+   * @param {unknown} suppliedEpoch
+   * @param {string} op
+   * @param {{epochOptional?: boolean}} [opts]
+   */
+  _assertAttemptFence(attempt, task, suppliedEpoch, op, opts = {}) {
+    const latestEpoch = task ? task.attemptCount : attempt.epoch
+    const missing = suppliedEpoch === undefined || suppliedEpoch === null
+    if (missing && !opts.epochOptional) {
+      throw fencingError(`${op} rejected: fencing epoch is required for attempt ${attempt.id}`, {
+        attemptId: attempt.id, taskId: attempt.taskId, missionId: attempt.missionId,
+        currentEpoch: attempt.epoch, latestEpoch, reason: 'missing-epoch', operation: op,
+      })
+    }
+    if (!missing) {
+      const epoch = Number(suppliedEpoch)
+      if (!Number.isFinite(epoch) || epoch !== attempt.epoch) {
+        throw fencingError(`${op} rejected: stale or mismatched epoch ${String(suppliedEpoch)}; attempt ${attempt.id} epoch is ${attempt.epoch}`, {
+          attemptId: attempt.id, taskId: attempt.taskId, missionId: attempt.missionId,
+          suppliedEpoch: Number.isFinite(epoch) ? epoch : String(suppliedEpoch),
+          currentEpoch: attempt.epoch, latestEpoch, reason: 'epoch-mismatch', operation: op,
+        })
+      }
+    }
+    if (task && attempt.epoch < task.attemptCount) {
+      throw fencingError(`${op} rejected: attempt ${attempt.id} at epoch ${attempt.epoch} is stale; task ${task.id} has advanced to epoch ${task.attemptCount}`, {
+        attemptId: attempt.id, taskId: attempt.taskId, missionId: attempt.missionId,
+        suppliedEpoch: missing ? undefined : Number(suppliedEpoch), currentEpoch: attempt.epoch, latestEpoch,
+        reason: 'stale-attempt', operation: op,
+      })
+    }
+    return attempt
+  }
+
+  /**
+   * Append-time fence for attempt-scoped events. Runs for events emitted via
+   * _append and for direct log.append calls (EffectLedger shares the log), so a
+   * stale worker or stale handle cannot pollute the JSONL log even by bypassing
+   * the runtime methods. Replay (_apply) never calls this: legacy logs whose
+   * events predate the `epoch` field still replay unchanged.
+   */
+  _assertEventFence(type, data) {
+    if (!FENCED_EVENT_TYPES.has(type)) return
+    if (!data || typeof data !== 'object') {
+      throw fencingError(`${type} rejected: event data is missing`, { reason: 'malformed-event', operation: type })
+    }
+    if (type === 'attempt.started') {
+      const task = this._getTask(data.missionId, data.taskId)
+      if (!task) throw fencingError(`attempt.started rejected: unknown task ${data.taskId}`, { reason: 'unknown-task', attemptId: data.attemptId, operation: type })
+      const expected = task.attemptCount + 1
+      if (!Number.isFinite(Number(data.epoch)) || Number(data.epoch) !== expected) {
+        throw fencingError(`attempt.started rejected: epoch ${String(data.epoch)} is not the next epoch ${expected} for task ${data.taskId}`, {
+          attemptId: data.attemptId, taskId: data.taskId, missionId: data.missionId,
+          suppliedEpoch: Number.isFinite(Number(data.epoch)) ? Number(data.epoch) : String(data.epoch),
+          currentEpoch: undefined, latestEpoch: task.attemptCount, reason: 'stale-attempt', operation: type,
+        })
+      }
+      return
+    }
+    const attempt = this.attempts.get(data.attemptId)
+    if (!attempt) {
+      throw fencingError(`${type} rejected: unknown attempt ${String(data.attemptId)}`, { reason: 'unknown-attempt', attemptId: data.attemptId, operation: type })
+    }
+    if (data.taskId !== undefined && data.taskId !== attempt.taskId) {
+      throw fencingError(`${type} rejected: task ${data.taskId} does not own attempt ${attempt.id}`, {
+        attemptId: attempt.id, taskId: data.taskId, missionId: attempt.missionId, reason: 'task-mismatch', operation: type,
+      })
+    }
+    if (data.missionId !== undefined && data.missionId !== attempt.missionId) {
+      throw fencingError(`${type} rejected: mission ${data.missionId} does not own attempt ${attempt.id}`, {
+        attemptId: attempt.id, taskId: attempt.taskId, missionId: data.missionId, reason: 'mission-mismatch', operation: type,
+      })
+    }
+    const task = this._getTask(attempt.missionId, attempt.taskId)
+    this._assertAttemptFence(attempt, task, data.epoch, type)
+  }
+
+  /** Release the single-writer lock held by this runtime (idempotent). */
+  close() {
+    this._closed = true
+    if (!this._lock) return false
+    let released = false
+    try { released = this._lock.release() } catch { released = false }
+    this._lock = null
+    return released
+  }
+
+  [Symbol.dispose]() { this.close() }
 
   _bump(missionId, at) {
     const mission = this.missions.get(missionId)
@@ -340,7 +545,7 @@ export class MissionRuntime {
     const m = this._requireMission(missionId); this._checkRevision(m, expectedRevision)
     if (TERMINAL_MISSION.has(m.status)) throw failure('INVALID_STATE', `mission already terminal: ${m.status}`)
     for (const a of [...this.attempts.values()]) {
-      if (a.missionId === missionId && ACTIVE_ATTEMPT.has(a.status)) this._append('attempt.cancelled', { attemptId: a.id, missionId, reason, at })
+      if (a.missionId === missionId && ACTIVE_ATTEMPT.has(a.status)) this._append('attempt.cancelled', { attemptId: a.id, missionId, taskId: a.taskId, epoch: a.epoch, reason, at })
     }
     this._append('mission.cancelled', { missionId, reason, at }); return this.getMission(missionId)
   }
@@ -363,10 +568,10 @@ export class MissionRuntime {
 
   heartbeat(attemptId, { epoch, extendMs, at = this.clock() } = {}) {
     const a = this.attempts.get(attemptId); if (!a) throw failure('ATTEMPT_NOT_FOUND', `attempt not found: ${attemptId}`)
+    this._assertAttemptFence(a, this._getTask(a.missionId, a.taskId), epoch, 'heartbeat')
     if (a.status !== 'active') throw failure('ATTEMPT_NOT_ACTIVE', `attempt is ${a.status}`)
-    if (epoch !== undefined && Number(epoch) !== a.epoch) throw failure('FENCED', `stale epoch ${epoch}; current ${a.epoch}`)
     const leaseExpiresAt = Math.max(a.leaseExpiresAt ?? 0, at + (extendMs ?? this.leaseTtlMs))
-    this._append('attempt.heartbeat', { attemptId, missionId: a.missionId, leaseExpiresAt, at })
+    this._append('attempt.heartbeat', { attemptId, missionId: a.missionId, taskId: a.taskId, epoch: a.epoch, leaseExpiresAt, at })
     return this.getAttempt(attemptId)
   }
 
@@ -374,13 +579,17 @@ export class MissionRuntime {
    * Bind a live worker session (e.g. a DSH subagent childId) to an active
    * attempt. Used by automatic tool→EffectLedger interception to resolve the
    * owning mission/task/attempt from the DSH session id.
+   * `epoch` is optional for compatibility with adapters that only hold the
+   * attempt id, but a stale attempt (task advanced to a newer epoch) is always
+   * rejected with FENCING_REJECTED; when supplied it must match.
    */
-  bindAttemptSession(attemptId, sessionId, { at = this.clock() } = {}) {
+  bindAttemptSession(attemptId, sessionId, { epoch, at = this.clock() } = {}) {
     const a = this.attempts.get(attemptId); if (!a) throw failure('ATTEMPT_NOT_FOUND', `attempt not found: ${attemptId}`)
+    this._assertAttemptFence(a, this._getTask(a.missionId, a.taskId), epoch, 'bindAttemptSession', { epochOptional: true })
     if (a.status !== 'active') throw failure('ATTEMPT_NOT_ACTIVE', `attempt is ${a.status}`)
     if (!sessionId) throw failure('INVALID_SESSION', 'sessionId is required')
     if (String(a.sessionId ?? '') === String(sessionId)) return this.getAttempt(attemptId)
-    this._append('attempt.session_bound', { attemptId, missionId: a.missionId, taskId: a.taskId, sessionId: String(sessionId), at })
+    this._append('attempt.session_bound', { attemptId, missionId: a.missionId, taskId: a.taskId, epoch: a.epoch, sessionId: String(sessionId), at })
     return this.getAttempt(attemptId)
   }
 
@@ -402,7 +611,7 @@ export class MissionRuntime {
 
   submitAttempt(attemptId, { epoch, output = null, checkpoint = null, handoff = null, at = this.clock() } = {}) {
     const a = this.attempts.get(attemptId); if (!a) throw failure('ATTEMPT_NOT_FOUND', `attempt not found: ${attemptId}`)
-    if (Number(epoch) !== a.epoch) throw failure('FENCED', `stale epoch ${epoch}; current ${a.epoch}`)
+    this._assertAttemptFence(a, this._getTask(a.missionId, a.taskId), epoch, 'submitAttempt')
     if (a.status !== 'active') throw failure('ATTEMPT_NOT_ACTIVE', `attempt is ${a.status}`)
     const m = this._requireMission(a.missionId)
     if (m.status !== 'running') throw failure('MISSION_NOT_RUNNING', `mission is ${m.status}`)
@@ -436,7 +645,7 @@ export class MissionRuntime {
    */
   failAttempt(attemptId, { epoch, reason = 'failed', retryable = false, at = this.clock() } = {}) {
     const a = this.attempts.get(attemptId); if (!a) throw failure('ATTEMPT_NOT_FOUND', `attempt not found: ${attemptId}`)
-    if (Number(epoch) !== a.epoch) throw failure('FENCED', `stale epoch ${epoch}; current ${a.epoch}`)
+    this._assertAttemptFence(a, this._getTask(a.missionId, a.taskId), epoch, 'failAttempt')
     if (a.status !== 'active') throw failure('ATTEMPT_NOT_ACTIVE', `attempt is ${a.status}`)
     this._append('attempt.failed', { attemptId, missionId: a.missionId, taskId: a.taskId, epoch: a.epoch, reason, retryable: retryable === true, at })
     const task = this._getTask(a.missionId, a.taskId)
@@ -451,10 +660,12 @@ export class MissionRuntime {
     const task = missionId ? this._getTask(missionId, taskId) : [...this.tasks.values()].find((t) => t.id === taskId)
     if (!task) throw failure('TASK_NOT_FOUND', `task not found: ${taskId}`)
     const m = this._requireMission(task.missionId)
-    if (m.status !== 'running' || task.status !== 'submitted') throw failure('INVALID_STATE', `evaluation requires running mission and submitted task (mission=${m.status}, task=${task.status})`)
     const attempt = this.attempts.get(attemptId)
     if (!attempt || attempt.taskId !== taskId || attempt.missionId !== task.missionId) throw failure('ATTEMPT_NOT_FOUND', 'attempt does not belong to task')
-    if (Number(epoch) !== attempt.epoch) throw failure('FENCED', `stale epoch ${epoch}; current ${attempt.epoch}`)
+    // Fence before any state check: a stale evaluator/worker token is rejected
+    // as FENCING_REJECTED even if the mission/task have moved on.
+    this._assertAttemptFence(attempt, task, epoch, 'recordEvaluation')
+    if (m.status !== 'running' || task.status !== 'submitted') throw failure('INVALID_STATE', `evaluation requires running mission and submitted task (mission=${m.status}, task=${task.status})`)
     if (attempt.status !== 'submitted') throw failure('ATTEMPT_NOT_SUBMITTED', `attempt is ${attempt.status}`)
     if (!['pass', 'fail'].includes(verdict)) throw failure('INVALID_VERDICT', 'verdict must be pass or fail')
     if (verdict === 'pass' && (!Array.isArray(evidence) || evidence.length === 0 || evidence.some((e) => !e || typeof e.hash !== 'string' || e.hash.length === 0))) {
@@ -466,9 +677,9 @@ export class MissionRuntime {
       }
     }
     if (evaluatorSessionId && this.budgetCoordinator) this.bindRoleSession(m.id, evaluatorSessionId, 'evaluation')
-    this._append('task.verifying', { missionId: m.id, taskId, at })
+    this._append('task.verifying', { missionId: m.id, taskId, attemptId: attempt.id, epoch: attempt.epoch, at })
     const evaluationId = newId('eval')
-    this._append('evaluation.recorded', { evaluationId, missionId: m.id, taskId, attemptId, evaluatorId: String(evaluatorId), verdict, evidence: [...evidence], reason, at })
+    this._append('evaluation.recorded', { evaluationId, missionId: m.id, taskId, attemptId, epoch: attempt.epoch, evaluatorId: String(evaluatorId), verdict, evidence: [...evidence], reason, at })
     const updated = this._getTask(m.id, taskId)
     if (updated.status === 'done') {
       this._refreshReadyTasks(m.id)

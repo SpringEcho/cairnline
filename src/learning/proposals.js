@@ -3,7 +3,9 @@
 // turned into draft proposals (new eval case / skill draft / policy rule /
 // context adjustment) with evidence + target version. Nothing auto-applies:
 // proposals stay draft/pending_review until an explicit human review accepts
-// or rejects them; accepted proposals are still only records (PR follow-up).
+// or rejects them; accepted proposals are still only records. Materialization
+// into draft files (ADR-0085) is a separate human-triggered step and never
+// flips `applied` or touches any live policy/skill/eval suite.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -38,6 +40,8 @@ export class ProposalPipeline {
   get(id) { const p = this.proposals.find((x) => x.id === String(id)); return p ? { ...p } : null }
   /** Human review only: accepts/rejects; accepted proposals remain records (applied=false). */
   review(id, { decision, reviewer = 'human', note = '' } = {}) { if (decision !== 'accept' && decision !== 'reject') throw Object.assign(new TypeError('decision must be accept or reject'), { code: 'PROPOSAL_INVALID_DECISION' }); const p = this.proposals.find((x) => x.id === String(id)); if (!p) return null; if (p.status !== 'pending_review') throw Object.assign(new Error(`proposal ${p.id} already ${p.status}`), { code: 'PROPOSAL_NOT_PENDING' }); p.status = decision === 'accept' ? 'accepted' : 'rejected'; p.reviewedBy = String(reviewer); p.reviewNote = String(note); p.reviewedAt = this.clock(); p.updatedAt = p.reviewedAt; this._save(); return { ...p } }
+  /** ADR-0085: record where/when an accepted proposal was materialized as draft files. `applied` is intentionally never touched (stays false). */
+  markMaterialized(id, materialization = {}) { const p = this.proposals.find((x) => x.id === String(id)); if (!p) return null; const at = Number.isFinite(materialization.at) ? materialization.at : this.clock(); p.materialized = { ...materialization, at }; p.updatedAt = at; this._save(); return { ...p } }
   status() { const byStatus = {}, byCategory = {}; for (const p of this.proposals) { byStatus[p.status] = (byStatus[p.status] ?? 0) + 1; byCategory[p.category] = (byCategory[p.category] ?? 0) + 1 } return { failures: this.failures.length, proposals: this.proposals.length, byStatus, byCategory, autoApplied: 0 } }
 }
 function buildDraft(kind, category, input, reason) {

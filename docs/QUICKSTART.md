@@ -86,15 +86,16 @@ See [README](../README.md), [m3-acceptance.md](m3-acceptance.md), [m4-gates.md](
 
 ## Tool surface presets and provider routing
 
-The default `preset` is `balanced` to keep the resident tool surface small:
+The default `preset` is `lean` to keep the resident tool surface small:
 
 | preset | tools |
 |---|---|
 | `minimal` | core Cairnline tools only (`tool_search`, `tool_activate`, `budget`, `mission`, `workflow`) |
-| `balanced` (default) | core + `cairnline_memory` + `cairnline_compact` |
+| `lean` (default) | core + `cairnline_memory` (resident, discoverable and callable) |
+| `balanced` | core + `cairnline_memory` + `cairnline_compact` |
 | `full` | all M4 tools (`memory`, `compact`, `proposals`, `dashboard`, `isolation`) |
 
-Set `preset: full` in the `cairnline` config to expose every M4 tool. Tiered model routing is **opt-in** (`modelRouting.enabled: false` by default) so Cairnline does not rewrite another provider's models; enable it with your own provider/tiers:
+Under `lean`, `cairnline_memory` is resident by default, so cross-session memory needs no extra configuration; set `preset: balanced` explicitly when you need `cairnline_compact`. In the real headless mock A/B (`evals/reports/ab-mock-after-overhead.md`), the `lean` default uses 25 resident tools / 5064 estimated schema tokens (vanilla 24 / 5318), 4 tools and 392 tokens fewer than the previously recorded 29 / 5456. Set `preset: full` in the `cairnline` config to expose every M4 tool. Tiered model routing is **opt-in** (`modelRouting.enabled: false` by default) so Cairnline does not rewrite another provider's models; enable it with your own provider/tiers:
 
 ```yaml
 - id: cairnline

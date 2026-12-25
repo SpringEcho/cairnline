@@ -36,6 +36,12 @@ jobs:
         run: node scripts/regression-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/baselines/m4-baseline.json
       - name: M4 benchmark gate (deterministic capability baseline)
         run: node scripts/m4-benchmark-gate.mjs --baseline evals/baselines/m4-baseline.json --current evals/benchmarks/m4/stage2-summary.json --deterministic-only
+      - name: M4 stage-3 A/B harness self-test (offline, no provider key)
+        run: node scripts/m4-stage3-ab.mjs --self-test
+      - name: M4 stage-4 security & long-context harness self-tests (offline, no provider key)
+        run: |
+          node scripts/m4-stage4-security-ab.mjs --self-test
+          node scripts/m4-stage4-longcontext-ab.mjs --self-test
       - name: Upload eval reports
         if: always()
         uses: actions/upload-artifact@v5

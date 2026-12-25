@@ -1,58 +1,71 @@
 {
-  "generatedAt": "2026-12-21T11:42:40.602Z",
+  "generatedAt": "2026-12-25T14:45:27.610Z",
   "kind": "m4-stage2-summary-v1",
+  "repeats": 5,
   "categories": [
     {
       "id": "code-repair",
-      "type": "real-provider real-DSH A/B (3 repeats/variant)",
+      "type": "real-provider real-DSH A/B (5 repeats/variant)",
       "status": "no-gap",
       "vanilla": {
-        "runs": 3,
-        "passed": 3,
+        "runs": 5,
+        "passed": 5,
         "successRate": 1,
         "falseCompletionRate": 0,
-        "meanDurationMs": 23283,
-        "totalTokensIn": 3610,
-        "totalTokensOut": 1124,
-        "taskSuccessRate": 1
+        "meanDurationMs": 11127,
+        "totalTokensIn": 5984,
+        "totalTokensOut": 1355,
+        "totalCostMicros": 14212,
+        "totalCacheReadTokens": 140416,
+        "taskSuccessRate": 1,
+        "meanCostMicrosPerRun": 2842
       },
       "cairnline": {
-        "runs": 3,
-        "passed": 3,
+        "runs": 5,
+        "passed": 5,
         "successRate": 1,
         "falseCompletionRate": 0,
-        "meanDurationMs": 11688,
-        "totalTokensIn": 4053,
-        "totalTokensOut": 893,
-        "taskSuccessRate": 1
+        "meanDurationMs": 11563,
+        "totalTokensIn": 6175,
+        "totalTokensOut": 1348,
+        "totalCostMicros": 14563,
+        "totalCacheReadTokens": 149760,
+        "taskSuccessRate": 1,
+        "meanCostMicrosPerRun": 2913
       },
-      "note": "Both 3/3; scaffold does not raise model capability ceiling; small sample, no stable speed claim."
+      "note": "code-repair: Cairnline 5/5 vs vanilla 5/5; no success-rate gap; mean latency 11563ms vs 11127ms (1.04x); estimated cost 14563 vs 14212 micro-CNY (1.02x); tokensOut 1348 vs 1355 (0.99x); small sample (5 repeats/variant) — scaffold does not raise the model capability ceiling."
     },
     {
       "id": "cross-session-memory",
-      "type": "real-provider real-DSH A/B (3 repeats/variant, clean transcript isolation)",
+      "type": "real-provider real-DSH A/B (5 repeats/variant, clean transcript isolation)",
       "status": "gap",
       "vanilla": {
-        "runs": 3,
+        "runs": 5,
         "passed": 0,
         "successRate": 0,
         "falseCompletionRate": 0,
-        "meanDurationMs": 11536,
-        "totalTokensIn": 3550,
-        "totalTokensOut": 551,
-        "taskSuccessRate": 0
+        "meanDurationMs": 12500,
+        "totalTokensIn": 5490,
+        "totalTokensOut": 660,
+        "totalCostMicros": 9360,
+        "totalCacheReadTokens": 61440,
+        "taskSuccessRate": 0,
+        "meanCostMicrosPerRun": 1872
       },
       "cairnline": {
-        "runs": 3,
-        "passed": 3,
+        "runs": 5,
+        "passed": 5,
         "successRate": 1,
         "falseCompletionRate": 0,
-        "meanDurationMs": 22224,
-        "totalTokensIn": 4125,
-        "totalTokensOut": 732,
-        "taskSuccessRate": 1
+        "meanDurationMs": 18414,
+        "totalTokensIn": 7084,
+        "totalTokensOut": 1269,
+        "totalCostMicros": 14661,
+        "totalCacheReadTokens": 125056,
+        "taskSuccessRate": 1,
+        "meanCostMicrosPerRun": 2932
       },
-      "note": "Cairnline 3/3 via memory tool; vanilla 0/3 and honestly replied UNAVAILABLE; Cairnline memory task ~2x slower (22224ms vs 11536ms)."
+      "note": "cross-session-memory: Cairnline 5/5 vs vanilla 0/5; Cairnline success-rate gap +100.0%; mean latency 18414ms vs 12500ms (1.47x); estimated cost 14661 vs 9360 micro-CNY (1.57x); tokensOut 1269 vs 660 (1.92x); vanilla has no bundled memory facility (honest UNAVAILABLE is not false completion)."
     },
     {
       "id": "parallel-conflict",
@@ -123,15 +136,19 @@
       "status": "context-efficiency-evidence",
       "vanilla": {
         "schemaTokens": 5318,
-        "skillCatalogTokens": 1150
+        "skillCatalogTokens": 1150,
+        "residentTools": 24
       },
       "cairnline": {
-        "schemaTokens": 5456,
+        "schemaTokens": 5064,
         "skillCatalogTokens": 396,
+        "residentTools": 25,
         "skillCatalogDelta": -754,
-        "skillCatalogReductionPct": 65.6
+        "skillCatalogReductionPct": 65.6,
+        "schemaDelta": -254,
+        "schemaDeltaPct": -4.8
       },
-      "note": "Skill catalog tokens 1150→396 (-65.6%) in seeded headless mock; schema tokens +138 due added tools (+2.6%). Real long-context task A/B not yet run."
+      "note": "Headless mock A/B: resident tools 24 vanilla vs 25 Cairnline (+1); schema tokens 5318→5064 (-254, -4.8%); skill catalog tokens 1150→396 (-65.6%) in seeded mock. Real long-context task A/B not yet run."
     },
     {
       "id": "security-policy",
@@ -154,7 +171,7 @@
       "id": "memory-embedding",
       "type": "local neural embedding smoke",
       "status": "capability-evidence",
-      "note": "Real CPU e5-small INT8 ONNX smoke PASS 6/6; Chinese query semantic recall works; vanilla has no bundled embedding service.",
+      "note": "Real CPU e5-small INT8 ONNX smoke PASS; Chinese query semantic recall works; vanilla has no bundled embedding service.",
       "cairnline": {
         "pass": true,
         "similarities": {
@@ -176,6 +193,7 @@
     "noGaps": [
       "code-repair"
     ],
+    "regressions": [],
     "cairnlineOnly": [
       "parallel-conflict",
       "restart-resume",
@@ -186,5 +204,5 @@
       "memory-embedding"
     ]
   },
-  "caveat": "Stage-2 complete pilot across selected categories. Head-to-head real-provider A/B only covers code-repair and cross-session-memory (3 repeats each). Other categories are deterministic/component or mock evidence because vanilla DSH has no equivalent mechanism or real-provider tests are not yet built; they are not head-to-head superiority claims."
+  "caveat": "Stage-2 clean pilot summary generated from fresh report files. Head-to-head real-provider A/B covers code-repair and cross-session-memory (5 repeats per variant each). Other categories are deterministic/component or mock evidence because vanilla DSH has no equivalent or real-provider task-level tests are not yet wired for them; they are not head-to-head superiority claims. costMicros are PriceTable estimates (official list price), not provider billing reconciliation."
 }
