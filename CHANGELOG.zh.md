@@ -205,6 +205,8 @@
 
 - **deleteBranch 命名空间测试**：新增用例验证 main/cairnline/wt-other/cairnline/bon-../x/cairnline/bon- 均被拒绝且分支保留，合法 cairnline/bon-candidate 可删除；worktree-merge 6/6；全量 node --test **385/385 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
 
+- **守卫修复（curl/wget helper + @file）**：ACCESS_HINT_RE 覆盖 curl/wget/fetch 等；SHELL_TOKEN_RE 支持 `@` 前缀并剥离 `@path` 后分类；`curl --data-binary @.env ...`、`curl --unix-socket /var/run/docker.sock ...` 写入 helper 脚本时命中 dotenv/local-service-socket；守卫测试 24/24；全量 node --test **386/386 pass**；check.mjs **205 JS modules**；eval.mjs exit 0。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

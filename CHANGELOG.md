@@ -205,6 +205,8 @@
 
 - **deleteBranch namespace test**: new test verifies main/cairnline/wt-other/cairnline/bon-../x/cairnline/bon- are rejected with branches kept, while cairnline/bon-candidate is deleted; worktree-merge 6/6; full suite 385/385 pass; check 205 JS modules; eval exit 0.
 
+- **Guard fix (curl/wget helpers + @file)**: ACCESS_HINT_RE covers curl/wget/fetch etc; SHELL_TOKEN_RE accepts @ prefix and strips @path before classification; `curl --data-binary @.env ...` and `curl --unix-socket /var/run/docker.sock ...` in written helpers hit dotenv/local-service-socket; guard tests 24/24; full suite 386/386 pass; check 205 JS modules; eval exit 0.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
