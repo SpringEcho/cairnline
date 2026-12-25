@@ -4,6 +4,8 @@
 // judge submitted attempts. Ships deterministic in-process adapters; external
 // DSH subagent/ACP/CLI adapters implement the same small interface later.
 
+import { BestOfNExecutor } from './best-of-n.js'
+
 export class FunctionWorkerAdapter {
   /** @param {{id?: string, sessionId?: string | ((input: any) => string | null) | null, run: (input: any) => Promise<any> | any}} options */
   constructor(options = {}) {
@@ -261,6 +263,55 @@ export class MissionDriver {
       maxStepsReached: steps >= maxSteps && finalMission.status === 'running',
       mergeResults: merge?.results ?? [], mergePending: merge?.pending ?? 0,
       mission: finalMission, trace,
+    }
+  }
+
+  /**
+   * ADR-0094: run a best-of-N round for one ready task. N isolated candidate
+   * attempts are executed and verified by the independent evaluator; a passing
+   * candidate (highest score if provided, otherwise first pass) is selected,
+   * recorded as the task's authoritative attempt/evaluation, and losing
+   * candidate worktrees are cleaned up. The selected output carries its
+   * branch/commit/worktreePath for a caller (e.g. AutoPilotRunner) to merge.
+   * @param {string} missionId
+   * @param {{worker: any, evaluator: any, candidates?: number, concurrency?: number, budget?: {maxCandidates?: number, maxCostMicros?: number}, worktrees?: any, taskId?: string|null, baseRef?: string, stopOnPass?: boolean, executor?: any}} options
+   */
+  async runBestOfN(missionId, options = {}) {
+    const { worker, evaluator, candidates = 3, concurrency = 2, budget = {}, worktrees = null, taskId = null, baseRef = 'HEAD', stopOnPass = true, executor = null } = options
+    if (!worker || typeof worker.run !== 'function') throw new TypeError('runBestOfN requires worker.run')
+    if (!evaluator || typeof evaluator.evaluate !== 'function') throw new TypeError('runBestOfN requires evaluator.evaluate')
+    const mission = this.runtime.getMission(missionId)
+    if (!mission) { const error = new Error(`mission not found: ${missionId}`); error.code = 'MISSION_NOT_FOUND'; throw error }
+    if (mission.status !== 'running') return { missionId, taskId, status: mission.status, skipped: true, skipReason: 'mission-not-running', trials: [], selected: null }
+    const ready = this.runtime.listTasks(missionId).filter((task) => task.status === 'ready' && (taskId == null || task.id === taskId))[0]
+    if (!ready) return { missionId, taskId, status: mission.status, skipped: true, skipReason: 'no-ready-task', trials: [], selected: null }
+    const handoff = typeof this.runtime.buildHandoffForTask === 'function' ? this.runtime.buildHandoffForTask(ready.id, { missionId }) : null
+    const runner = executor ?? new BestOfNExecutor({ runtime: this.runtime, clock: this.clock })
+    const outcome = await runner.run({ missionId, task: ready, worker, evaluator, candidates, concurrency, budget, worktrees, baseRef, handoff, stopOnPass, onCandidate: options.onCandidate })
+    const chosenTrial = outcome.trials.find((t) => outcome.selected && t.index === outcome.selected.index) ?? null
+    if (!chosenTrial) {
+      const finalMission = this.runtime.getMission(missionId)
+      return { missionId, taskId: ready.id, status: finalMission.status, skipped: false, steps: 0, candidateRuns: outcome.trials.length, ...outcome, feedbackDeliveries: 0, mission: finalMission }
+    }
+    const sessionId = typeof worker.sessionId === 'function' ? worker.sessionId({ missionId, task: structuredClone(ready), runtime: this.runtime }) : worker.sessionId ?? null
+    const attempt = this.runtime.claimTask(ready.id, { workerId: worker.id ?? 'worker', sessionId, missionId })
+    const submitted = this.runtime.submitAttempt(attempt.id, { epoch: attempt.epoch, output: chosenTrial.output, checkpoint: chosenTrial.output?.checkpoint ?? null, handoff: chosenTrial.output?.handoff ?? null, at: this.clock() })
+    const normalizedVerdict = chosenTrial.verdict === 'pass' ? 'pass' : 'fail'
+    const evaluation = this.runtime.recordEvaluation(ready.id, {
+      attemptId: attempt.id, epoch: attempt.epoch, evaluatorId: evaluator.id ?? chosenTrial.evaluatorId ?? 'evaluator',
+      verdict: normalizedVerdict, evidence: normalizedVerdict === 'pass' ? chosenTrial.evidence : (chosenTrial.evidence ?? []),
+      reason: chosenTrial.reason ?? '', at: this.clock(), missionId,
+    })
+    if (normalizedVerdict !== 'pass') this._captureFailure({ missionId, taskId: ready.id, attemptId: attempt.id, reason: chosenTrial.reason ?? 'best-of-n: no candidate passed', evidence: chosenTrial.evidence ?? [], targetVersion: evaluator.id ?? null, taskGoal: ready.goal })
+    const finalMission = this.runtime.getMission(missionId)
+    const trace = outcome.trials.map((t) => ({ taskId: ready.id, attemptId: t.candidateId, candidateIndex: t.index, verdict: t.verdict, score: t.score, reason: t.reason, branch: t.branch ?? null, commit: t.commit ?? null, durationMs: t.durationMs, costMicros: t.costMicros }))
+    return {
+      missionId, taskId: ready.id, status: finalMission.status, skipped: false, steps: 1, candidateRuns: outcome.trials.length, evaluations: outcome.trials.length,
+      candidatesRequested: outcome.candidatesRequested, candidatesStarted: outcome.candidatesStarted, concurrency: outcome.concurrency,
+      feedbackDeliveries: handoff?.failure ? outcome.trials.length : 0,
+      evaluationId: evaluation.evaluationId, attemptId: attempt.id, epoch: attempt.epoch, verdict: normalizedVerdict,
+      selected: outcome.selected, passing: outcome.passing, bestPass: outcome.bestPass, trials: outcome.trials, stopReason: outcome.stopReason, exhausted: outcome.exhausted, stoppedEarly: outcome.stoppedEarly, spentCostMicros: outcome.spentCostMicros, cleaned: outcome.cleaned, elapsedMs: outcome.elapsedMs,
+      mission: finalMission, trace, workerRuns: 1, retries: outcome.trials.length > 1 ? outcome.trials.length - 1 : 0,
     }
   }
 }

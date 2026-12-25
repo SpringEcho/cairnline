@@ -1,0 +1,53 @@
+# ADR-0094：Best-of-N 执行器（隔离候选 worktree / 验证器选优 / 预算上限）
+
+状态：Accepted；日期：2026-12-26；里程碑：M4 `0.4.0-alpha.0`
+
+## 背景
+
+ADR-0093 的路由已经把「可验证且复杂」的任务标为 `best-of-n` 并给出 candidates，但执行层尚未落地：AutoPilotRunner 仍只跑单候选 DAG（`driver.runParallel`）。没有执行器时，best-of-n 只是标签。要真正把推理算力换成可靠性，需要：N 个严格隔离的候选执行、每个候选由独立 evaluator 判定、按验证结果选优、受候选数/并发/成本上限约束、失败候选的 worktree 清理、赢家分支可交给 MergeQueue 集成。
+
+## 决策
+
+新增 `src/mission/best-of-n.js` 的 `BestOfNExecutor`，并在 `MissionDriver.runBestOfN` 与 `AutoPilotRunner.runBestOfN` 两层接入。
+
+### BestOfNExecutor.run(options)
+
+- 输入：`{ missionId?, task, worker, evaluator, candidates=3, concurrency=2, budget:{maxCandidates,maxCostMicros}, worktrees?, baseRef='HEAD', handoff?, stopOnPass=true, onCandidate? }`。
+- 候选数：`min(candidates, budget.maxCandidates)` clamp 到 1–9；`concurrency` clamp 到 1..候选数。
+- 隔离：每个候选生成唯一 `attemptId = <taskId>-bon-<tag>-<n>`；若传 `WorktreeManager`，用 `create({taskId, attemptId, baseRef, branch: 'cairnline/bon-'+attemptId})` 建独立 worktree+branch，worker 输入带 `cwd/worktreePath/branch`；worker 完成后 `commitWorktree` 提交该候选改动并把 `{branch, commit, worktreePath, candidateAttemptId}` 附到对象 output 上。
+- 评估：对每个候选调用独立 `evaluator.evaluate({ missionId, task, attempt: candidateAttempt, candidate:{index,number,total}, worktreePath, branch, baseRef, ... })`；pass 需满足 evaluator 契约（evidence 带非空 hash，由上层 runtime 最终校验）。
+- 选择：按 `concurrency` 分批运行；每批结束若有 pass，`stopOnPass=true` 时立即停止后续批次（`stopReason:'passed-early'`），在 pass 中按 evaluator 数字 `score` 降序（同分取较小 index）选出赢家；`stopOnPass=false` 则全部跑完再按分数选。若无 pass，选分数最高的失败候选作为 `selected` 供上层记录失败/重试，并在 `passing:false` 时清理全部候选 worktree。
+- 清理：非赢家候选 worktree 通过 `WorktreeManager.remove()` 移除；赢家 worktree+branch 保留给集成。
+- 预算：`budget.maxCostMicros` 限制累计观测成本（来自 `verdict.costMicros`/`result.costMicros`/`result.usage.costMicros`/`result.cost.micros`），达到上限后不再启动新批次（`stopReason:'cost-cap'`）；`budget.maxCandidates` 限制候选数。
+- 返回：`{ missionId, taskId, candidatesRequested, candidatesStarted, concurrency, selected:{index,candidateId,verdict,score,branch,commit,worktreePath,reason}, passing, bestPass, trials:[{index,candidateNo,candidateId,verdict,reason,evidence,score,output,branch,commit,changed,worktreePath,costMicros,durationMs,workerError,evaluatorError}], spentCostMicros, stopReason, exhausted, stoppedEarly, cleaned, elapsedMs }`。
+
+### MissionDriver.runBestOfN(missionId, options)
+
+- 选择 mission 首个 ready task（可 `taskId` 限定）；若 mission 非 running / 无 ready task 返回 `skipped:true`。
+- 构造 handoff（含上一轮 failure evidence；`verificationFeedback` 会随候选输入传给 worker）。
+- 调 `BestOfNExecutor.run`；选中的候选（pass 或最佳 fail）作为该任务**唯一权威 attempt**：`claimTask` → `submitAttempt`（output 含 branch/commit/worktreePath）→ `recordEvaluation`（pass 用赢家 evidence，fail 记录失败 evidence 并 `_captureFailure`）。
+- 返回 `selected/passing/bestPass/trials/stopReason/exhausted/stoppedEarly/spentCostMicros/cleaned/elapsedMs/evaluationId/attemptId/epoch/verdict/feedbackDeliveries/candidateRuns/candidatesStarted/...`；失败时任务按 runtime 规则回到 ready（有剩余 attempts）或被标 failed。
+
+### AutoPilotRunner.runBestOfN(missionId, { parent, signal, candidates, concurrency, budget, taskId, maxRounds })
+
+- 复用与 `run()` 相同的 DSH subagent worker/evaluator 适配器与 WorktreeManager/MergeQueue 配置；候选 worker 是虚拟 attempt（不绑定 runtime session），因此包装为 `runtime:null` 传给 `DshSubagentWorkerAdapter`，避免 `bindAttemptSession` 对虚拟 attempt 报错；选中的权威 attempt 由 driver 记录。
+- 每轮 `driver.runBestOfN` 若 `passing && selected.branch`，把 `{id, ref: commit||branch, taskId, attemptId}` 入 MergeQueue，drain 后主工作区只出现赢家改动；`maxRounds` 默认 `config.bestOfNRounds ?? 1`。
+- `AutoPilotRunner.run()` 现有 `runParallel` 行为不变；best-of-N 作为显式方法供 AutoPilot 路由为 `best-of-n` 时调用（`routing.mode/candidates` 已由 ADR-0093 返回）。
+
+## 证据
+
+- `tests/best-of-n.test.js` 5 项（真实本地 git worktree）：
+  1. 隔离 worktree、batch 2 早停（`passed-early`，只启动 2/3 候选）、`score` 选择、赢家 worktree/分支/commit 存在、输家 worktree 清理；
+  2. `stopOnPass:false` 全量评估并按分数选优；`maxCostMicros:150` 在 2 个候选（各 100）后 `cost-cap` 停止；失败轮清理全部 worktree；
+  3. `MissionDriver.runBestOfN`：选中候选落为唯一权威 attempt/evaluation，任务 done、mission completed，attempt.output 带 branch/worktreePath；
+  4. 失败轮将最佳失败记录的 `verificationFeedback.reason/evidence.note` 传给下一轮全部候选，第二轮 pass 后 completed；
+  5. `AutoPilotRunner.runBestOfN`：假 subagent 在隔离 worktree 写文件，候选 2 通过、候选 1 失败；赢家分支合并到 `cairnline/bon-test`，`cand-2.txt` 进入目标分支、`cand-1.txt` 未进入。
+- 全量 `node --test`（本轮）与 `check.mjs` 随后报告于最终答复/CHANGELOG。
+
+## 局限与后续
+
+- 候选成本上限只能依赖 worker/evaluator 返回的 cost 字段（当前 subagent 适配器输出通常无 cost），真实成本预算需从 runtime/ledger 注入；`maxCostMicros` 是批次级启发式。
+- 赢家选择按 evaluator `score`（若有）否则批次内顺序；同分/无分数时非全局最优，只是第一个通过的。
+- 非赢家 worktree 被移除，但对应 git 分支保留（审计）；大量 best-of-N 需定期清理分支。
+- 候选是并行批次而非滑动任务池：一个慢候选会拖住整批；`stopOnPass` 只在整批完成后生效。
+- 尚未用真实 provider 做 `single-pass vs verifier retry vs best-of-N` 的同预算 A/B（下一步）；示例中 worker 仅写文件，真实 subagent 候选仍需用真实 p<1 任务验证收益与成本。

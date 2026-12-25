@@ -57,6 +57,7 @@ export { AutoPilot, detectLongTask, buildAutoPlan, buildAutoPilotInjection, deci
 export { AutoPilotRunner } from './autopilot/auto-runner.js'
 export { EffectLedger, runToolEffect } from './mission/effect-ledger.js'
 export { MissionDriver, FunctionWorkerAdapter, FunctionEvaluator } from './mission/driver.js'
+export { BestOfNExecutor } from './mission/best-of-n.js'
 export { ArtifactStore, normalizeArtifactRef } from './mission/artifacts.js'
 export { buildHandoff, formatHandoff } from './mission/handoff.js'
 export { DshSubagentWorkerAdapter, DshSubagentEvaluator } from './mission/dsh-subagent-adapter.js'

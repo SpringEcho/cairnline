@@ -83,6 +83,16 @@
 - **验证**：`tests/orchestration-policy.test.js` 7/7、`tests/verifier-retry.test.js` 3/3、`tests/autopilot.test.js` 全过；全量 `node --test` **342/342 pass**；`check.mjs` **198 JS modules**；`eval.mjs` exit 0。
 - **局限**：best-of-n 目前只做路由决策与 candidates 记录，尚未接入实际并行采样/验证器选优执行器；路由为确定性启发式；verificationFeedback 只传最近一次失败；尚未用真实 provider 测 AutoPilot v2/重试的任务级收益。
 
+#### 第五轮：Best-of-N 执行器（ADR-0094）
+
+- **执行器**：新增 `src/mission/best-of-n.js` 的 `BestOfNExecutor`：N 个候选在独立 `WorktreeManager` worktree/branch（`cairnline/bon-<attempt>`）运行，worker 输入带 cwd/worktreePath/branch；每候选由独立 evaluator 判定；按 `concurrency` 分批，`stopOnPass=true` 在批次出现 pass 时早停，pass 中按 evaluator 数字 `score` 降序选优（无分数取最早）；`budget.maxCandidates`/`maxCostMicros` 上限（实测成本字段），超限 `cost-cap` 停止；非赢家 worktree 清理、赢家保留；失败轮清理全部候选。
+- **MissionDriver.runBestOfN**：选首个 ready task，带 handoff/verificationFeedback 跑候选；选中候选作为唯一权威 attempt（`claimTask`→`submitAttempt`→`recordEvaluation`），output 带 branch/commit/worktreePath；返回 `selected/passing/trials/candidatesStarted/spentCostMicros/stopReason/cleaned/feedbackDeliveries/...`；失败时按 runtime 规则回到 ready 或 failed。
+- **AutoPilotRunner.runBestOfN**：复用 DSH subagent worker/evaluator 适配器与 WorktreeManager/MergeQueue；候选为虚拟 attempt（不绑定 runtime session），赢家分支入 MergeQueue 并 drain 到目标分支，主工作区只出现赢家改动；配置 `bestOfNCandidates`/`bestOfNConcurrency`/`bestOfNBudget`/`bestOfNRounds`。
+- **验证**：新增 `tests/best-of-n.test.js` 5/5（真实 git worktree：早停、score 选优、cost-cap、driver 权威记录、失败证据回灌、AutoPilotRunner 合并赢家分支）。全量 `node --test` **347/347 pass**；`check.mjs` **200 JS modules**；`eval.mjs` exit 0。
+- **局限**：成本上限依赖 worker/evaluator 返回 cost 字段；按批次而非滑动池；非赢家分支保留待清理；尚未做真实 provider 同预算 A/B（single-pass vs verifier retry vs best-of-N）。
+
+- **CI 稳定性与告警修复**：Ubuntu CI 失败原因是 `npm ci` 中 `onnxruntime-node` postinstall 下载原生二进制时 CDN `ETIMEDOUT/ENETUNREACH`（与代码无关，Windows 通过）；`ci.yml` 的安装步骤与 `m4-benchmark.yml` 的 `npm ci` 现带最多 3 次重试（间隔 10s，重试时发 warning 注释）。`actions/upload-artifact` 从 v5（Node 20 目标、被迫跑在 Node 24 产生 deprecation warning）升级到 **v6**，消除该告警。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

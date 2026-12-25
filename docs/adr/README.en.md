@@ -102,3 +102,4 @@ This directory records the finalized architecture decisions for Cairnline. See [
 | [0091](0091-shell-network-ssrf-guard.md) | Bringing shell network egress under the SSRF guard (`builtin:ssrf-shell`) (Chinese only) | Accepted |
 | [0092](0092-sensitive-file-guard.md) | Built-in sensitive-file guard (`builtin:sensitive-file`, approval required by default) (Chinese only) | Accepted |
 | [0093](0093-adaptive-orchestration-verifier-retry.md) | Adaptive orchestration routing (OrchestrationPolicy / AutoPilot v2) and verifier-driven retry (Chinese only) | Accepted |
+| [0094](0094-best-of-n-executor.md) | Best-of-N executor (isolated candidate worktrees / verifier selection / budget caps; wired into MissionDriver and AutoPilotRunner) (Chinese only) | Accepted |

@@ -83,6 +83,16 @@
 - **Verification**:`tests/orchestration-policy.test.js` 7/7、`tests/verifier-retry.test.js` 3/3、`tests/autopilot.test.js` 全过；全量 `node --test` **342/342 pass**；`check.mjs` **198 JS modules**；`eval.mjs` exit 0。
 - **Limitations**:best-of-n 目前只做路由决策与 candidates 记录，尚未接入实际并行采样/验证器选优执行器；路由为确定性启发式；verificationFeedback 只传最近一次失败；尚未用真实 provider 测 AutoPilot v2/重试的任务级收益。
 
+#### Round 5: Best-of-N executor (ADR-0094)
+
+- Added `BestOfNExecutor` in `src/mission/best-of-n.js`: N candidates in isolated WorktreeManager worktrees/branches, independent evaluator per candidate, bounded batches with early stop on pass, score-based winner selection, maxCandidates/maxCostMicros caps, losing worktree cleanup, winner branch kept.
+- `MissionDriver.runBestOfN` records the selected candidate as the authoritative attempt/evaluation with branch/commit/worktreePath and returns selected/passing/trials/candidatesStarted/cost/stopReason/cleaned/feedbackDeliveries.
+- `AutoPilotRunner.runBestOfN` wires DSH subagent worker/evaluator adapters + WorktreeManager/MergeQueue; virtual candidate attempts do not bind runtime sessions; winner branch is enqueued and merged into target branch.
+- Tests: new `tests/best-of-n.test.js` 5/5; full `node --test` 347/347 pass; `check.mjs` 200 JS modules; `eval.mjs` exit 0.
+- Limits: cost cap relies on worker/evaluator cost fields; batch-based rather than sliding pool; losing branches kept for audit; real-provider same-budget A/B not yet run.
+
+- **CI stability and warning fix**: the Ubuntu failure was `npm ci` failing inside `onnxruntime-node` postinstall while downloading native binaries (`ETIMEDOUT`/`ENETUNREACH` from the CDN; unrelated to code, Windows passed). `ci.yml` install and `m4-benchmark.yml` `npm ci` now retry up to 3 times (10s backoff, emits a warning annotation per retry). `actions/upload-artifact` upgraded from v5 (Node 20 target, forced onto Node 24 causing a deprecation warning) to **v6**, removing that warning.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]

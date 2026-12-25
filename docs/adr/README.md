@@ -102,3 +102,4 @@
 | [0091](0091-shell-network-ssrf-guard.md) | 把 shell 网络出口纳入 SSRF 守卫（`builtin:ssrf-shell`） | Accepted |
 | [0092](0092-sensitive-file-guard.md) | 内置敏感文件守卫（`builtin:sensitive-file`，默认需审批） | Accepted |
 | [0093](0093-adaptive-orchestration-verifier-retry.md) | 自适应编排路由（OrchestrationPolicy / AutoPilot v2）与验证器驱动重试 | Accepted |
+| [0094](0094-best-of-n-executor.md) | Best-of-N 执行器（隔离候选 worktree / 验证器选优 / 预算上限，接入 MissionDriver 与 AutoPilotRunner） | Accepted |

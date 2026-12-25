@@ -23,7 +23,16 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Install runtime dependencies (ONNX embedding runtime/tokenizer)
-        run: npm ci --no-audit --no-fund
+        shell: bash
+        run: |
+          # onnxruntime-node's postinstall downloads native binaries from a CDN;
+          # retry the whole install to ride out transient ETIMEDOUT/ENETUNREACH.
+          for attempt in 1 2 3; do
+            if npm ci --no-audit --no-fund; then exit 0; fi
+            echo "::warning title=npm ci retry::attempt ${attempt} failed; retrying in 10s"
+            sleep 10
+          done
+          exit 1
       - name: Static checks
         run: node scripts/check.mjs
       - name: Unit and integration tests
@@ -44,7 +53,7 @@ jobs:
           node scripts/m4-stage4-longcontext-ab.mjs --self-test
       - name: Upload eval reports
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: eval-reports-${{ matrix.os }}
           path: evals/reports/

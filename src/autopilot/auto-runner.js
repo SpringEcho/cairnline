@@ -40,4 +40,55 @@ export class AutoPilotRunner {
       return result
     } catch (error) { this._log({ type: 'run.error', missionId, error: error?.message ?? String(error) }); throw error } finally { this.running.delete(missionId) }
   }
+
+  /**
+   * ADR-0094: best-of-N mode for one ready task. Candidates run in isolated
+   * WorktreeManager worktrees, each is judged by the independent evaluator, the
+   * winning branch/commit is enqueued into MergeQueue, and losing candidate
+   * worktrees are cleaned up by the executor. Candidate attempts are virtual
+   * until a winner is selected, so the raw subagent adapter is wrapped without
+   * runtime attempt binding (runtime is bound only after selection).
+   * @param {string} missionId
+   * @param {{parent?: any, signal?: AbortSignal, candidates?: number, concurrency?: number, budget?: any, taskId?: string|null, maxRounds?: number}} [options]
+   */
+  async runBestOfN(missionId, { parent, signal, candidates, concurrency, budget, taskId = null, maxRounds = null } = {}) {
+    if (!missionId) throw new Error('AutoPilotRunner.runBestOfN requires missionId')
+    if (this.running.has(missionId)) return { missionId, status: 'already-running' }
+    const subagents = typeof this.subagentsProvider === 'function' ? this.subagentsProvider() : this.subagentsProvider
+    if (!subagents || typeof subagents.startActivation !== 'function' || !parent) return { missionId, status: 'skipped', reason: !parent ? 'no-parent-agent' : 'subagents-service-unavailable' }
+    const mission = this.runtime.getMission(missionId)
+    if (!mission) return { missionId, status: 'skipped', reason: 'mission-not-found' }
+    this.running.add(missionId)
+    this._log({ type: 'run.bestofn.started', missionId, candidates: candidates ?? this.config.bestOfNCandidates ?? 3, concurrency: concurrency ?? this.config.bestOfNConcurrency ?? 2 })
+    try {
+      let worktrees = null; let mergeQueue = null
+      if (this.config.worktree !== false) {
+        worktrees = new WorktreeManager({ repoDir: this.repoDir, worktreeDir: this.config.worktreeDir || path.join(this.dataDir, 'autopilot', 'worktrees') })
+        if (worktrees.isGitRepo()) mergeQueue = new MergeQueue({ repoDir: this.repoDir, worktreeDir: worktrees.worktreeDir, targetBranch: this.config.targetBranch || 'cairnline/autopilot', baseRef: 'HEAD', queueFile: path.join(this.dataDir, 'autopilot', 'merge-queue.json') })
+        else worktrees = null
+      }
+      const workerPrompt = (input) => [`You are a Cairnline worker executing mission ${input.missionId}, task ${input.task.id}.`, `Task goal: ${input.task.goal}`, input.cwd ? `Work in this isolated worktree: ${input.cwd}` : 'Work in the current workspace.', 'Run relevant tests/checks for your change. Respond with your final result; include output/checkpoint/handoff when useful.', input.handoff ? `\n${formatHandoff(input.handoff)}` : ''].join('\n')
+      const evaluatorPrompt = (input) => { const out = input.attempt?.output ?? null; const wt = out && typeof out === 'object' ? out.worktreePath : null; return [`You are an independent Cairnline evaluator for mission ${input.missionId}, task ${input.task.id}.`, `Task goal: ${input.task.goal}`, wt ? `Worker worktree: ${wt}. Run relevant tests/checks there before judging.` : 'Inspect the worker output and repository evidence before judging.', `Worker output: ${JSON.stringify(out)}`, `Worker handoff: ${JSON.stringify(input.attempt?.handoff ?? null)}`, `Checkpoint: ${JSON.stringify(input.attempt?.checkpoint ?? null)}`, 'Do not trust the worker claim alone; cite actual test command output, diff, commit or file hash as evidence.', 'Return ONLY JSON: {"verdict":"pass"|"fail","evidence":[{"hash":"<actual evidence ref/hash>","note":"..."}],"reason":"..."}', 'A pass requires at least one non-empty real evidence hash; without evidence verdict must be fail.'].join('\n') }
+      const dshWorker = new DshSubagentWorkerAdapter({ id: 'cairnline-autopilot-worker', subagents, parent, provider: this.config.provider, label: 'cairnline-autopilot-worker', signal: signal ?? undefined, promptBuilder: workerPrompt, cwdBuilder: async (input) => input.cwd || this.repoDir })
+      const rawEvaluator = new DshSubagentEvaluator({ id: 'cairnline-autopilot-evaluator', subagents, parent, provider: this.config.provider, label: 'cairnline-autopilot-evaluator', signal: signal ?? undefined, artifacts: this.artifacts, promptBuilder: evaluatorPrompt, cwdBuilder: (input) => input.attempt?.output?.worktreePath || input.worktreePath || undefined })
+      // Virtual candidate attempts are not runtime attempts; do not bind them to the runtime.
+      const candidateWorker = { id: dshWorker.id, run: (input) => dshWorker.run({ ...input, runtime: null, effects: null }) }
+      const evaluator = { id: rawEvaluator.id, evaluate: (input) => rawEvaluator.evaluate({ ...input, runtime: null, effects: null }) }
+      const driver = new MissionDriver({ runtime: this.runtime, proposalPipeline: this.proposalPipeline, clock: this.clock })
+      const rounds = []; const limit = Math.max(1, Number.isFinite(maxRounds) ? maxRounds : (this.config.bestOfNRounds ?? 1))
+      for (let i = 0; i < limit; i++) {
+        const result = await driver.runBestOfN(missionId, { worker: candidateWorker, evaluator, candidates: candidates ?? this.config.bestOfNCandidates ?? 3, concurrency: concurrency ?? this.config.bestOfNConcurrency ?? 2, budget: budget ?? this.config.bestOfNBudget ?? {}, worktrees, taskId })
+        rounds.push(result)
+        if (result.skipped) break
+        if (result.passing && result.selected?.branch && mergeQueue) mergeQueue.enqueue({ id: `${result.taskId}:${result.attemptId}`, ref: result.selected.commit ?? result.selected.branch, taskId: result.taskId, attemptId: result.attemptId })
+        if (!result.passing) break
+      }
+      let merge = null
+      if (mergeQueue) { try { merge = await mergeQueue.drain({}) } catch { merge = null } }
+      const finalMission = this.runtime.getMission(missionId)
+      const summary = { missionId, status: finalMission?.status ?? null, rounds, mergeResults: merge?.results ?? [], mergePending: merge?.pending ?? 0 }
+      this._log({ type: 'run.bestofn.finished', missionId, status: summary.status, rounds: rounds.length, passing: rounds.filter((r) => r.passing).length, mergeResults: summary.mergeResults })
+      return summary
+    } catch (error) { this._log({ type: 'run.bestofn.error', missionId, error: error?.message ?? String(error) }); throw error } finally { this.running.delete(missionId) }
+  }
 }
