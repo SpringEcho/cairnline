@@ -197,3 +197,9 @@ ADR-0092 的 `builtin:sensitive-file` 守卫默认对 `.env*`、私钥、`.npmrc
 - 新增 SENSITIVE_REGISTRY_CONFIGS（category `package-registry-token`）：`~/.config/pip/pip.conf`、`/home/alice/.config/pip/pip.conf`、`C:\Users\alice\AppData\Roaming\pip\pip.ini`；`src/pip.conf`、`docs/pip.ini.md`、README 不误报。
 - SHELL_TOKEN_RE 同步覆盖 `cat ~/.config/pip/pip.conf | grep index-url`、`Get-Content ...\pip\pip.ini` 等 shell/helper/subagent/message 访问。
 - 测试：新增用例；守卫测试 32/32（hardening 28/28 + 原 4/4）。
+
+## 追加 30：Cargo / RubyGems 凭据文件（2026-12-26）
+
+- SENSITIVE_REGISTRY_CONFIGS（package-registry-token）新增 `~/.cargo/credentials`、`~/.cargo/credentials.toml`、`~/.gem/credentials`；`src/credentials.js`、`docs/gem-credentials.md`、README 不误报。
+- SHELL_TOKEN_RE 同步覆盖 `cat ~/.cargo/credentials.toml`、`Get-Content /home/alice/.gem/credentials`、`curl -H @.gem/credentials ...`（@file 剥离）等 shell/helper/subagent/message 访问。
+- 测试：新增用例；守卫测试 33/33（hardening 29/29 + 原 4/4）。
