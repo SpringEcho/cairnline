@@ -267,6 +267,8 @@
 
 - **STRONGER 安全摘要刷新**：docs/STRONGER.md/.en.md §6.4 安全加固条目从 367/367 + 旧覆盖列表更新为 2026-12-26 当前覆盖（凭据存储/环境读取/整体导出/helper 委派/shell SSRF，守卫用例 55，全量 410/410，206 modules）。
 
+- **健康审计（2026-12-26 第七十九轮）**：stage5 `--self-test` exit 0（6/6 PASS，离线无真实 provider 数据）；全量 node --test **410/410 pass**；check.mjs **206 JS modules**；eval.mjs exit 0；无代码改动，仅记录最终验证快照。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

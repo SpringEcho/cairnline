@@ -267,6 +267,8 @@
 
 - **STRONGER security summary refresh**: docs/STRONGER.md/.en.md §6.4 security bullet updated from stale 367/367 + old list to current 2026-12-26 coverage (credential stores/env reads/whole-env dumps/helper delegation/shell SSRF, 55 guard cases, full suite 410/410, 206 modules).
 
+- **Health audit (2026-12-26 round 79)**: stage5 `--self-test` exit 0 (6/6 PASS, offline without real-provider data); full suite 410/410 pass; check 206 JS modules; eval exit 0; no code changes, recording the final verification snapshot.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
