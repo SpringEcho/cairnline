@@ -271,6 +271,8 @@
 
 - **80/80 收口快照（2026-12-26）**：410/410 tests、206 modules、eval exit 0、stage5 self-test 6/6；50+ 轮安全加固后守卫用例 55 条；nightly 调度已接、真实结果待 secret；M4/1.0 外部退出条件（外部贡献者 0/3、独立物理机 clean install、真实 nightly secret）未满足，goal 保持 active。
 
+- **README/QUICKSTART 重写（面向使用者）**：README.md/.zh.md 重写首屏与全文结构——一句话定位（让 coding agent 的长任务可恢复、可验证、可审计）、真实 p<1 A/B 结果表（含无反馈 best-of-N 负结果与样本局限）、能力表、`npm run onboard` 快速开始、适合/不适合、状态与边界、文档地图；移除 README 中数千字 M4 证据墙，保留指向 STRONGER/m4-gates 的入口；QUICKSTART.md/.zh.md 增加「首次 5 分钟」、常见阻塞状态处理与默认项；package.json description/keywords 更新。
+
 本项目的所有重要变更均记录于此。格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；版本遵循 [语义化版本](https://semver.org/)。
 
 ## [未发布]

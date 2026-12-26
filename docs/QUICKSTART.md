@@ -1,6 +1,14 @@
 # Quickstart
 
-> [English](QUICKSTART.md) | [中文](QUICKSTART.zh.md)
+> English | [中文](QUICKSTART.zh.md)
+
+When you finish, you have a Cairnline-enabled DSH profile, working durable-mission/memory/proposal tools, verified QEMU microVM and local embedding runtimes, and a `doctor` command that tells you exactly what is still missing.
+
+## Requirements
+
+- Node `>=24.22.3`
+- DSH `0.3.x` (verified against `0.3.0-rc.2`; if `onboard` cannot find DSH it installs the pinned version)
+- Git and network access for the first online install (offline machines: use the community bundle below)
 
 ## One-command install and enable
 
@@ -31,6 +39,15 @@ npm run onboard -- --skip-embedding   # memory embedding reports EMBEDDING_MODEL
 
 If Cairnline is installed as a package, the same commands are available as `cairnline onboard` / `cairnline doctor`.
 
+## Check health
+
+```powershell
+npm run doctor
+npm run doctor -- --json
+```
+
+`doctor` verifies: Node version, DSH installation, npm dependencies, profile, linked Cairnline bundle, QEMU runtime manifest/files, embedding model files and optional local model.
+
 ## Offline community bundle (Windows x64)
 
 For offline / clean-machine installs, download `cairnline-community-<version>-win-x64.zip`, extract it and run from the extracted folder:
@@ -41,16 +58,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile web
 
 The installer runs `npm install -g cairnline-bundle-<version>.tgz` and `cairnline onboard --offline-bundle .\runtime-assets`; no network is needed for runtime assets because QEMU runtime, e5-small embedding model and optional local model are included in the bundle. Build the bundle locally with `npm run release:community`.
 
-## Check health
-
-```powershell
-npm run doctor
-npm run doctor -- --json
-```
-
-`doctor` verifies: Node version, DSH installation, npm dependencies, profile, linked Cairnline bundle, QEMU runtime manifest/files, embedding model files and optional local model.
-
-## First run
+## First five minutes
 
 After onboarding, the Cairnline tools are available in the profile:
 
@@ -61,7 +69,9 @@ After onboarding, the Cairnline tools are available in the profile:
 - `cairnline_dashboard` — dashboard state JSON
 - `cairnline_isolation` — container isolation policy/status
 
-Example memory session:
+### 1. Cross-session memory (fastest visible result)
+
+In any DSH session:
 
 ```text
 Remember in project memory: the release code is BLUE-42.
@@ -73,16 +83,31 @@ Then in a new session:
 Recall the release code from project memory.
 ```
 
+### 2. Hand a multi-step task to a durable mission
+
+Auto-Pilot defaults to `assist`: it detects long-task prompts locally (no extra model call), auto-generates an `analyze → implement → verify` plan and lists the mission id. Reply `确认执行` to arm/start it; ignore the notice to stay on the direct path. See [Auto-Pilot](#auto-pilot-l1) for configuration.
+
+> One-line edits should stay single-pass; multi-file, verifiable, recoverable work is what deserves a mission.
+
+### 3. Deterministic checks without an API key
+
+```powershell
+npm run check
+npm test
+npm run eval
+```
+
 ## Defaults after onboarding
 
 - data directory: `$DSH_HOME/cairnline/` (default `~/.dsh/cairnline`)
 - QEMU runtime: `$DSH_HOME/cairnline/runtime/qemu-container`
 - embedding model: `$DSH_HOME/cairnline/runtime/embedding-model/e5-small`
 - local generation model: `$DSH_HOME/cairnline/runtime/local-model`
-- default isolation: `mission.isolation.mode = container`, explicit blocked when runtime is absent/invalid
+- default isolation: `mission.isolation.mode = container`; explicit blocked (`QEMU_RUNTIME_UNAVAILABLE` / `QEMU_BUNDLE_INVALID`) when runtime is absent/invalid, never a silent worktree fallback
 - default local embedding: `memory.embedding.provider = neural-local`
+- default preset: `lean`
 
-See [README](../README.md), [m3-acceptance.md](m3-acceptance.md), [m4-gates.md](m4-gates.md) and [m4 benchmark stage-3](adr/0081-benchmark-stage3-gate-baseline.md) for details.
+Runtime paths can be overridden with `mission.isolation.runtimeDir`, `memory.embedding.runtimeDir`, `mission.localModel.runtimeDir`, or `CAIRNLINE_QEMU_RUNTIME_DIR` / `CAIRNLINE_EMBEDDING_MODEL_DIR` / `CAIRNLINE_LOCAL_MODEL_DIR`.
 
 ## Tool surface presets and provider routing
 
@@ -95,7 +120,9 @@ The default `preset` is `lean` to keep the resident tool surface small:
 | `balanced` | core + `cairnline_memory` + `cairnline_compact` |
 | `full` | all M4 tools (`memory`, `compact`, `proposals`, `dashboard`, `isolation`) |
 
-Under `lean`, `cairnline_memory` is resident by default, so cross-session memory needs no extra configuration; set `preset: balanced` explicitly when you need `cairnline_compact`. In the real headless mock A/B (`evals/reports/ab-mock-after-overhead.md`), the `lean` default uses 25 resident tools / 5064 estimated schema tokens (vanilla 24 / 5318), 4 tools and 392 tokens fewer than the previously recorded 29 / 5456. Set `preset: full` in the `cairnline` config to expose every M4 tool. Tiered model routing is **opt-in** (`modelRouting.enabled: false` by default) so Cairnline does not rewrite another provider's models; enable it with your own provider/tiers:
+Under `lean`, `cairnline_memory` is resident by default, so cross-session memory needs no extra configuration; set `preset: balanced` explicitly when you need `cairnline_compact`. In the real headless mock A/B (`evals/reports/ab-mock-after-overhead.md`), the `lean` default uses 25 resident tools / 5064 estimated schema tokens (vanilla 24 / 5318), 4 tools and 392 tokens fewer than the previously recorded 29 / 5456. Set `preset: full` in the `cairnline` config to expose every M4 tool.
+
+Tiered model routing is **opt-in** (`modelRouting.enabled: false` by default) so Cairnline does not rewrite another provider's models; enable it with your own provider/tiers:
 
 ```yaml
 - id: cairnline
@@ -113,11 +140,11 @@ Under `lean`, `cairnline_memory` is resident by default, so cross-session memory
 
 ## Auto-Pilot (L1)
 
-Cairnline now detects long multi-step prompts locally (no extra model call) and auto-creates a durable mission plan:
+Cairnline detects long multi-step prompts locally (no extra model call) and auto-creates a durable mission plan:
 
 ```yaml
 autoPilot:
-  mode: assist   # default: auto-create plan, ask once for "确认执行"
+  mode: assist   # default: auto-create plan, ask once for confirmation ("确认执行")
   # mode: auto   # auto-arm/start immediately
   # mode: off    # disable auto-detection
   concurrency: 2
@@ -131,3 +158,14 @@ autoPilot:
 In `assist` mode, the notice lists the generated `analyze → implement → verify` plan and mission id. Reply `确认执行` to arm/start it; ignore the notice to continue the direct path. `auto` mode arms/starts immediately. Once started, **L2 Auto-Pilot** asynchronously drives the DAG through DSH subagent workers plus an independent evaluator (concurrency/maxSteps above), records attempts/evaluations/retries/proposals and writes run telemetry to `$DSH_HOME/cairnline/autopilot/runs.jsonl`. If the DSH subagents service is unavailable, the runner logs `run.skipped` and leaves the mission for manual handling without blocking the conversation.
 
 With `worktree: true` (default) and a git repository, every task attempt gets its own `cairnline/wt-*` branch/worktree; dependent tasks base on their parent task's commit, evaluators run in the worker worktree and must cite actual command/diff/hash evidence, and passed leaf branches are integrated through `MergeQueue` into `targetBranch` (`cairnline/autopilot` by default, leaving your checked-out branch untouched). Non-git workspaces log `worktree.disabled` and fall back to the shared cwd. Mission budget limits come from `autoPilot.maxTokensIn/maxTokensOut/maxCostMicros` and `maxAttempts`.
+
+## Common states and what to do
+
+| Symptom | Meaning / action |
+|---|---|
+| `QEMU_RUNTIME_UNAVAILABLE` / `QEMU_BUNDLE_INVALID` | Container isolation is explicitly blocked; run `npm run provision:qemu-runtime` or install the offline zip, then re-run `doctor` |
+| `EMBEDDING_MODEL_UNAVAILABLE` | Local embedding model is missing; run `npm run provision:embedding-model` |
+| No mission auto-created | Short/simple prompts intentionally stay single-pass; check Auto-Pilot is not `off`, or call `cairnline_workflow` manually |
+| DSH subagents unavailable | Runner logs `run.skipped`, keeps the mission for manual handling and does not block the conversation |
+
+More details: [README](../README.md), [real A/B evidence](STRONGER.en.md), [M3 acceptance](m3-acceptance.en.md), [M4 gates](m4-gates.en.md), [policy docs](policy.md).

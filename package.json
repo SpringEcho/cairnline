@@ -1,7 +1,7 @@
 {
   "name": "@cairnline/bundle",
   "version": "0.4.0-alpha.0",
-  "description": "Cairnline — a durable mission runtime for DeepSeek Harness: M1 quick wins (budget ledger, CJK-aware token accounting, progressive tool disclosure, policy grants, SSRF guard, eval harness).",
+  "description": "Cairnline — a Harness+ plugin layer for DeepSeek Harness (DSH): durable missions, verifier-driven retries, isolated worktrees/QEMU microVMs, budget ledger, memory and policy guards.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -121,7 +121,13 @@
     "dsh",
     "dsh-plugin",
     "agent-harness",
+    "coding-agent",
+    "autonomous-agents",
+    "verifier",
+    "best-of-n",
     "durable-execution",
+    "sandbox",
+    "windows",
     "ai-agents",
     "budget",
     "policy",

@@ -271,6 +271,8 @@
 
 - **80/80 closing snapshot (2026-12-26)**: 410/410 tests, 206 modules, eval exit 0, stage5 self-test 6/6; 55 guard cases after 50+ hardening rounds; nightly schedule wired, real results await the secret; M4/1.0 external exit conditions (external contributors 0/3, independent physical clean install, real nightly secret) unmet, goal stays active.
 
+- **README/QUICKSTART rewrite (user-facing)**: README.md/.zh.md restructured with one-line positioning (long-running coding agents that survive crashes, prove their work, and stay within budget), the real p<1 A/B result table (including the negative feedback-free best-of-N result and sample limits), capability table, `npm run onboard` quickstart, who it is for / not for, status and boundaries, docs map; removed the multi-thousand-word M4 evidence wall from README while keeping links into STRONGER/m4-gates; QUICKSTART.md/.zh.md adds first-five-minutes flow, common blocked-state troubleshooting and defaults; package.json description/keywords updated.
+
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
